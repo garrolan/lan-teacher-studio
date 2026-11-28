@@ -1,5 +1,13 @@
 window.STUDIO_ITEMS = [
   {
+    title: "教學卓越製作控制台",
+    description: "規劃發表時長、章節配額與逐頁分鏡，整理團隊製作規格，並匯出交接資料。",
+    category: "tool",
+    href: "tools/teaching-excellence-studio/",
+    tag: "教學卓越",
+    icon: "clapperboard"
+  },
+  {
     title: "廚房粉末偵探｜三年級自然",
     description: "觀察八種廚房材料的特徵與用途，挑戰 24 題或選擇主題練習。每題都有解說，闖關後可以重做錯題。",
     category: "game",

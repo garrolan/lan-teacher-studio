@@ -138,6 +138,12 @@ window.STUDIO_ITEMS = [
     thumbnail: "https://i.ytimg.com/vi/jn-XJ7Rv-_Y/mqdefault.jpg"
   },
   {
+    title: "肉肉蟲國王的新衣 影音剪輯版",
+    category: "video",
+    href: "https://youtu.be/G3l0cEuOR9o",
+    thumbnail: "https://i.ytimg.com/vi/G3l0cEuOR9o/mqdefault.jpg"
+  },
+  {
     title: "讀創語文蝶 - 閱演蝶蝶樂成果展示",
     description: "南和國小讀創語文蝶課程成果展示網站。",
     category: "website",

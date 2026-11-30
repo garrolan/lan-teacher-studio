@@ -96,28 +96,46 @@ window.STUDIO_ITEMS = [
     featured: true
   },
   {
-    title: "YouTube 影片 1",
-    description: "藍老師提供的 YouTube 影片連結。",
+    title: "116年度教學卓越獎 蝶舞南和五力共學 三分鐘教學實況 FLYER學習旅程 20261130 v05",
+    category: "video",
+    href: "https://youtu.be/j0mayn8EMj0",
+    thumbnail: "https://i.ytimg.com/vi/j0mayn8EMj0/mqdefault.jpg"
+  },
+  {
+    title: "南和旅行社：夏日大冒險MV（南和國小夏日樂學主題曲）",
+    category: "video",
+    href: "https://youtu.be/5qFZv5iPi28",
+    thumbnail: "https://i.ytimg.com/vi/5qFZv5iPi28/mqdefault.jpg"
+  },
+  {
+    title: "新竹縣南和國小：讓閱讀走進每一天",
+    category: "video",
+    href: "https://youtu.be/C7MFuEY-Odg",
+    thumbnail: "https://i.ytimg.com/vi/C7MFuEY-Odg/mqdefault.jpg"
+  },
+  {
+    title: "2026年廣達游於藝『遇見大未來』在新竹縣南和國小，歌曲合輯",
+    category: "video",
+    href: "https://youtu.be/76YfOjtq9JQ",
+    thumbnail: "https://i.ytimg.com/vi/76YfOjtq9JQ/mqdefault.jpg"
+  },
+  {
+    title: "114畢業影片：南和時光展翅飛翔",
     category: "video",
     href: "https://www.youtube.com/watch?v=_zRKHxfw__k",
-    tag: "影片",
-    icon: "video"
+    thumbnail: "https://i.ytimg.com/vi/_zRKHxfw__k/mqdefault.jpg"
   },
   {
-    title: "YouTube 影片 2",
-    description: "藍老師提供的 YouTube 影片連結。",
+    title: "114畢業影片：南和盡興",
     category: "video",
     href: "https://www.youtube.com/watch?v=m_FvlLAh5Ok",
-    tag: "影片",
-    icon: "video"
+    thumbnail: "https://i.ytimg.com/vi/m_FvlLAh5Ok/mqdefault.jpg"
   },
   {
-    title: "YouTube 影片 3",
-    description: "藍老師提供的 YouTube 影片連結。",
+    title: "肉肉蟲國王的新衣",
     category: "video",
     href: "https://www.youtube.com/watch?v=jn-XJ7Rv-_Y",
-    tag: "影片",
-    icon: "video"
+    thumbnail: "https://i.ytimg.com/vi/jn-XJ7Rv-_Y/mqdefault.jpg"
   },
   {
     title: "讀創語文蝶 - 閱演蝶蝶樂成果展示",

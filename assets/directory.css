@@ -393,6 +393,79 @@ h3 {
   stroke-width: 2.2;
 }
 
+.tool-card.video-card {
+  min-height: 0;
+  padding: 0;
+}
+
+.video-card-link {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: inherit;
+  text-decoration: none;
+}
+
+.video-card-link:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+
+.video-preview {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: #1f2937;
+}
+
+.video-preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.video-preview::before,
+.video-preview::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  content: "";
+  transform: translate(-50%, -50%);
+}
+
+.video-preview::before {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: rgba(17, 24, 39, 0.82);
+}
+
+.video-preview::after {
+  margin-left: 2px;
+  border-top: 8px solid transparent;
+  border-bottom: 8px solid transparent;
+  border-left: 12px solid #ffffff;
+}
+
+.video-card h3 {
+  margin: 1rem 1rem 0.65rem;
+  font-size: 1.15rem;
+  line-height: 1.4;
+}
+
+.video-card-label {
+  margin: auto 1rem 1rem;
+  color: var(--blue);
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.video-card-link:hover .video-card-label,
+.video-card-link:focus-visible .video-card-label {
+  text-decoration: underline;
+}
+
 .page-title {
   display: grid;
   gap: 0.45rem;

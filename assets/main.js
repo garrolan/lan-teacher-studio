@@ -19,6 +19,41 @@
     );
     card.setAttribute("data-category", item.category);
 
+    var title = document.createElement("h3");
+    title.textContent = item.title;
+
+    if (item.category === "video" && item.thumbnail) {
+      card.classList.add("video-card");
+
+      var videoLink = document.createElement("a");
+      videoLink.className = "video-card-link";
+      videoLink.href = item.href;
+      videoLink.target = "_blank";
+      videoLink.rel = "noopener";
+
+      var preview = document.createElement("div");
+      preview.className = "video-preview";
+      preview.setAttribute("aria-hidden", "true");
+
+      var thumbnail = document.createElement("img");
+      thumbnail.alt = "";
+      thumbnail.width = 320;
+      thumbnail.height = 180;
+      thumbnail.loading = "lazy";
+      thumbnail.src = item.thumbnail;
+      preview.appendChild(thumbnail);
+
+      var videoLabel = document.createElement("span");
+      videoLabel.className = "video-card-label";
+      videoLabel.textContent = "在 YouTube 觀看";
+
+      videoLink.appendChild(preview);
+      videoLink.appendChild(title);
+      videoLink.appendChild(videoLabel);
+      card.appendChild(videoLink);
+      return card;
+    }
+
     var cardTop = document.createElement("div");
     cardTop.className = "card-top";
 
@@ -36,9 +71,6 @@
 
     cardTop.appendChild(iconWrap);
     cardTop.appendChild(tag);
-
-    var title = document.createElement("h3");
-    title.textContent = item.title;
 
     var description = document.createElement("p");
     description.textContent = item.description;

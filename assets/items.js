@@ -24,6 +24,14 @@ window.STUDIO_ITEMS = [
     icon: "flask-conical"
   },
   {
+    title: "南和國小｜本土教育網",
+    description: "從客語課、社區共學到版畫創作，看見南和孩子在生活中學客語、認識客家文化。",
+    category: "website",
+    href: "https://sites.google.com/view/nhes-hakka/%E9%A6%96%E9%A0%81",
+    tag: "本土教育",
+    icon: "globe"
+  },
+  {
     title: "一張蛇蛻，打開一堂生命教育課｜南和國小",
     description: "從校園發現蛇蛻出發，透過觀察與互動，探索蛇的生命及人與自然的相處。",
     category: "website",

@@ -1,0 +1,760 @@
+{
+  "version": "2.0.0",
+  "gameTitle": "南和好客庄——消失的聲音",
+  "subtitle": "南和九大教育宇宙 04｜本土語（海陸腔客語）3D 校園情境探索遊戲",
+  "modes": {
+    "beginner": {
+      "id": "beginner",
+      "label": "初學模式",
+      "icon": "🌱",
+      "desc": "顯示客語漢字＋海陸拼音＋華語翻譯，慢速播放（0.85x），開啟光柱導航。",
+      "speechRate": 0.85,
+      "showHakka": true,
+      "showPinyin": true,
+      "showZh": true,
+      "showBeacon": true
+    },
+    "explore": {
+      "id": "explore",
+      "label": "自由探索模式",
+      "icon": "🧭",
+      "desc": "自由漫步 10 大校園場域與 2 間教室，點擊物品聽客語、進行日常對話與隨機任務。",
+      "speechRate": 1.0,
+      "showHakka": true,
+      "showPinyin": true,
+      "showZh": false,
+      "showBeacon": true
+    },
+    "listening": {
+      "id": "listening",
+      "label": "聽力挑戰模式",
+      "icon": "🎧",
+      "desc": "優先以海陸腔原音辨識對話、物品與方向；隨時可點「顯示提示」，答錯不扣分！",
+      "speechRate": 1.0,
+      "showHakka": false,
+      "showPinyin": false,
+      "showZh": false,
+      "showBeacon": false
+    }
+  },
+  "zones": [
+    {
+      "id": "gate",
+      "name": "校門口",
+      "hakkaTag": "來尞・承蒙・食朝・當好",
+      "icon": "🏫",
+      "theme": "日常問候、時間與禮貌對話",
+      "pos": { "x": 0, "z": 45 },
+      "spawnPos": { "x": 0, "z": 48 },
+      "radius": 11,
+      "color": "#e11d48",
+      "npc": {
+        "id": "npc_principal",
+        "title": "校長",
+        "role": "校門口迎賓導覽",
+        "avatar": "🎓",
+        "pos": { "x": 2.6, "z": 42.5 },
+        "shirtColor": 1981066,
+        "hairColor": 3618615
+      },
+      "quest": {
+        "id": "q_gate",
+        "type": "listen_match",
+        "title": "找回校門口的問候聲",
+        "summary": "聆聽校長播放的海陸腔禮貌用語，幫校門口找回「來尞」「承蒙」「當歡喜」的聲音！",
+        "introZh": "小朋友你好！今天早上校園裡熟悉的客家聲音變成 117 片碎片散落各地了。先聽聽這三個問候與禮貌的客語，一起把校門口的聲音找回來吧！",
+        "targetVocabIds": ["loi_liau", "shin_mung", "dong_fon_hi"],
+        "rewardFragmentIds": ["gau_zhong", "do_cia", "ciang", "gim_bu_ngid", "co_bu_ngid"],
+        "completeZh": "太棒了！校門口的問候聲回來了！你也可以和旁邊的「導護同學」練習早起吃早餐的日常對話，再前往中廊與教室探索喔！"
+      }
+    },
+    {
+      "id": "corridor",
+      "name": "中廊",
+      "hakkaTag": "去哪位・愛細義・毋怕・保平安",
+      "icon": "🧭",
+      "theme": "校園安全與問路日常對話",
+      "pos": { "x": 0, "z": 17 },
+      "spawnPos": { "x": 0, "z": 24 },
+      "radius": 9,
+      "color": "#2563eb",
+      "npc": {
+        "id": "npc_student_affairs",
+        "title": "學務老師",
+        "role": "中廊校園安全引導",
+        "avatar": "🧑‍💼",
+        "pos": { "x": 2.4, "z": 17.5 },
+        "shirtColor": 2450411,
+        "hairColor": 2042167
+      },
+      "quest": {
+        "id": "q_corridor",
+        "type": "dialogue_roleplay",
+        "title": "中廊的日常問路與安全對話",
+        "summary": "和學務老師進行 3 回合海陸腔日常對話，學會「去哪位」「愛細義」「毋怕」「做得」！",
+        "introZh": "歡迎來到中廊！這裡是連結教室、圖書室和操場的通道。一起用海陸腔練習日常問路和提醒同學小心的對話吧！",
+        "turns": [
+          {
+            "situationZh": "情境 1：學務老師在中廊微笑看著你，想知道你接下來打算去哪個教室或場域，聽聽老師怎麼問：",
+            "npcVocabId": "hi_nai_vui",
+            "questionZh": "老師說的是「去哪裡」的意思！你想禮貌回應「可以，非常好」或跟老師問好，請選出最合適的客語回應：",
+            "correctVocabId": "dong_ho",
+            "options": ["dong_ho", "died_do", "du_tung"]
+          },
+          {
+            "situationZh": "情境 2：下課時走廊人很多，學務老師溫柔提醒大家走路不要奔跑，聽聽這句校園安全用語：",
+            "npcVocabId": "oi_se_ngi",
+            "questionZh": "老師提醒大家「愛細義（要小心）」，你答應老師「可以，沒問題」，應該說哪一個？",
+            "correctVocabId": "zo_ded",
+            "options": ["zo_ded", "gam_mo", "log_shui"]
+          },
+          {
+            "situationZh": "情境 3：不小心輕輕碰到同學的書包，你想先道謝並安慰大家「沒關係、不要緊」，請選出「沒關係／不要緊」的客語：",
+            "npcVocabId": "m_pa",
+            "questionZh": "請點擊剛才聽到的「毋怕（沒關係）」來完成中廊對話！",
+            "correctVocabId": "m_pa",
+            "options": ["m_pa", "kiang", "bo_pin_on"]
+          }
+        ],
+        "rewardFragmentIds": ["hi_nai_vui", "oi_se_ngi", "zo_ded", "m_pa", "bo_pin_on", "kiang"],
+        "completeZh": "慶（kiang11）喔！你把中廊最實用的日常問路與安全提醒對話都學會了，祝福大家保平安！"
+      }
+    },
+    {
+      "id": "classroom_west",
+      "name": "一甲／二甲教室",
+      "hakkaTag": "坐・聽・四・五・十・散學",
+      "icon": "🎒",
+      "theme": "低年級課堂日常對話與數字",
+      "pos": { "x": -20, "z": 18 },
+      "spawnPos": { "x": -20, "z": 24 },
+      "radius": 10,
+      "color": "#d97706",
+      "npc": {
+        "id": "npc_homeroom_west",
+        "title": "低年級導師",
+        "role": "一甲／二甲班級導師",
+        "avatar": "👩‍🏫",
+        "pos": { "x": -20, "z": 15.2 },
+        "shirtColor": 14251782,
+        "hairColor": 2696228
+      },
+      "quest": {
+        "id": "q_classroom_west",
+        "type": "dialogue_roleplay",
+        "title": "低年級教室的早自習與放學對話",
+        "summary": "走進一甲／二甲教室，和低年級導師練習上課坐好、仔細聽、算數與放學的日常客語！",
+        "introZh": "歡迎走進一甲／二甲教室！快來聽聽老師平常在教室裡說的客語指令，一起練習上課和放學的日常對話吧！",
+        "turns": [
+          {
+            "situationZh": "情境 1：上課鐘響了，低年級導師請小朋友回到座位上，聽聽老師說的動作：",
+            "npcVocabId": "co",
+            "questionZh": "老師說「坐（co53）」，接著要大家用耳朵專心接收聲音，請問「聽」的客語是哪一個？",
+            "correctVocabId": "tang",
+            "options": ["tang", "ted", "zhu_pon"]
+          },
+          {
+            "situationZh": "情境 2：數學課開始了，老師問大家會不會做加減計算，聽聽這個課堂用語：",
+            "npcVocabId": "son_sii",
+            "questionZh": "我們一起來數數看！請問海陸腔的數字「五（ng24）」是哪一張卡片？",
+            "correctVocabId": "num_5",
+            "options": ["num_4", "num_5", "num_10"]
+          },
+          {
+            "situationZh": "情境 3：下午最後一節課結束，背起書包準備回家囉！聽聽客語怎麼說「放學回家」：",
+            "npcVocabId": "san_hog",
+            "questionZh": "請選出剛才聽到的「散學（放學）」，和老師同學道別吧！",
+            "correctVocabId": "san_hog",
+            "options": ["san_hog", "shid_zhau", "hied_kun"]
+          }
+        ],
+        "rewardFragmentIds": ["co", "son_sii", "san_hog", "num_4", "num_5", "num_10", "chong_den"],
+        "completeZh": "當好！一甲／二甲教室裡充滿了元氣滿滿的讀書與數數聲，旁邊還有一年級小同學可以聊聊天喔！"
+      }
+    },
+    {
+      "id": "classroom",
+      "name": "三甲／四甲教室",
+      "hakkaTag": "書・筆・尺・簿仔・鉸刀・膠水",
+      "icon": "✏️",
+      "theme": "文具、黑板與借還物品對話",
+      "pos": { "x": 20, "z": 18 },
+      "spawnPos": { "x": 20, "z": 24 },
+      "radius": 10,
+      "color": "#ea580c",
+      "npc": {
+        "id": "npc_academic_dir",
+        "title": "教導主任",
+        "role": "三甲／四甲課程引導",
+        "avatar": "👨‍🏫",
+        "pos": { "x": 20, "z": 15.2 },
+        "shirtColor": 16096779,
+        "hairColor": 2696228
+      },
+      "quest": {
+        "id": "q_classroom",
+        "type": "fetch_item",
+        "title": "聽客語找文具",
+        "summary": "聆聽教導主任的客語指令，在教室書桌上找出對應的 3 件文具並交付！",
+        "introZh": "歡迎來到三甲／四甲教室！請仔細「聽（tang11）」客語發音，去課桌上把這三樣文具拿過來給主任，也可以和教室裡的班級導師與同班同學練習借文具對話喔！",
+        "requiredItems": ["bid", "chag", "pu_er"],
+        "rewardFragmentIds": ["shu", "zog_er", "tang", "num_1", "num_2", "num_3", "fun_pai", "gau_do", "gau_shui", "zia"],
+        "completeZh": "承蒙你！文具和上課的客語聲音都恢復了，別忘了找旁邊的「同班同學」練習借剪刀與膠水的日常對話喔！"
+      }
+    },
+    {
+      "id": "health_center",
+      "name": "健康中心",
+      "hakkaTag": "肚痛・感冒・飲水・歇睏・洗手",
+      "icon": "🏥",
+      "theme": "身體照顧與健康對話",
+      "pos": { "x": -41, "z": 18 },
+      "spawnPos": { "x": -41, "z": 24 },
+      "radius": 9,
+      "color": "#f43f5e",
+      "npc": {
+        "id": "npc_nurse",
+        "title": "護理師",
+        "role": "健康中心守護者",
+        "avatar": "👩‍⚕️",
+        "pos": { "x": -38.5, "z": 18 },
+        "shirtColor": 16007006,
+        "hairColor": 2042167
+      },
+      "quest": {
+        "id": "q_health_center",
+        "type": "dialogue_roleplay",
+        "title": "健康中心的關心與照顧對話",
+        "summary": "和護理師練習表達身體不舒服、喝水休息與勤洗手刷牙的日常客語！",
+        "introZh": "小朋友來健康中心別緊張！學會用海陸腔表達哪裡不舒服，還有多喝水、勤洗手，就能讓身體一直保持「健康（kien33 kong53）」喔！",
+        "turns": [
+          {
+            "situationZh": "情境 1：有位同學覺得肚子不舒服來找護理師，聽聽海陸腔怎麼說「肚子痛」：",
+            "npcVocabId": "du_tung",
+            "questionZh": "護理師溫柔請同學先多喝溫開水，請問「喝水（飲水）」是哪一個？",
+            "correctVocabId": "rhim_shui",
+            "options": ["rhim_shui", "shid_rha", "lim_shui"]
+          },
+          {
+            "situationZh": "情境 2：如果同學有點感冒、咳嗽，護理師會請他在床鋪上躺一下，聽聽「休息」的客語：",
+            "npcVocabId": "hied_kun",
+            "questionZh": "請選出剛才聽到的「歇睏（休息）」，讓同學好好恢復體力！",
+            "correctVocabId": "hied_kun",
+            "options": ["hied_kun", "zeu", "tiau"]
+          },
+          {
+            "situationZh": "情境 3：要預防感冒，吃飯前和上廁所後一定要做好衛生習慣！聽聽這個日常動作：",
+            "npcVocabId": "se_shiu",
+            "questionZh": "「洗手（se24 shiu24）」超重要！做好衛生習慣就能保持什麼狀態呢？請選出「健康」：",
+            "correctVocabId": "kien_kong",
+            "options": ["kien_kong", "kied_cug", "gam_mo"]
+          }
+        ],
+        "rewardFragmentIds": ["du_shi", "du_tung", "gam_mo", "kied_cug", "rhim_shui", "shid_rhog", "hied_kun", "se_shiu", "se_nga_chi", "kien_kong", "died_do"],
+        "completeZh": "太棒了！健康中心的溫柔關心聲都找回來了！記得每天勤洗手、洗牙齒、多飲水，身體最健康！"
+      }
+    },
+    {
+      "id": "butterfly",
+      "name": "蝴蝶館與蝴蝶生態園",
+      "hakkaTag": "蝶・鳥仔・蜂仔・落水・涼爽",
+      "icon": "🦋",
+      "theme": "動物、顏色、天氣與自然環境",
+      "pos": { "x": 58, "z": 18 },
+      "spawnPos": { "x": 50, "z": 18 },
+      "radius": 11,
+      "color": "#9333ea",
+      "npc": {
+        "id": "npc_eco_student",
+        "title": "生態解說學生",
+        "role": "南和蝴蝶小尖兵",
+        "avatar": "🦋",
+        "pos": { "x": 54.2, "z": 18 },
+        "shirtColor": 9646570,
+        "hairColor": 2042167
+      },
+      "quest": {
+        "id": "q_butterfly",
+        "type": "nature_identify",
+        "title": "蝴蝶館的色彩與自然之聲",
+        "summary": "根據海陸腔聲音線索，辨識蝴蝶館周邊的動物、顏色與自然景物！",
+        "introZh": "這裡是南和國小最有特色的蝴蝶館！請聽聽看海陸腔說的是哪一種動物或顏色，點選正確的生態卡片就能喚醒蝴蝶館的聲音；西南方的蝴蝶生態園還有志工老師等你去聊自然天氣喔！",
+        "targetVocabIds": ["tiab", "vong", "liug", "kio_sed"],
+        "rewardFragmentIds": ["diau_er", "pung_er", "shu_er", "bag_fa", "rhab_er", "pag", "fun_fung"],
+        "completeZh": "好厲害！蝴蝶、小鳥、蜜蜂和百花的客語聲音都在校園裡飛舞起來了！"
+      }
+    },
+    {
+      "id": "farm",
+      "name": "和童農場",
+      "hakkaTag": "菜頭・淋水・甜粄・還好食",
+      "icon": "🥕",
+      "theme": "蔬果、澆水與客家飲食",
+      "pos": { "x": 58, "z": 4 },
+      "spawnPos": { "x": 49, "z": 4 },
+      "radius": 10,
+      "color": "#65a30d",
+      "npc": {
+        "id": "npc_general_dir",
+        "title": "總務主任",
+        "role": "和童農場食農指導",
+        "avatar": "🧑‍🌾",
+        "pos": { "x": 53.2, "z": 4 },
+        "shirtColor": 6660877,
+        "hairColor": 4934475
+      },
+      "quest": {
+        "id": "q_farm",
+        "type": "fetch_item",
+        "title": "和童農場客家點心準備",
+        "summary": "聆聽總務主任需要的食材客語，在和童農場菜圃採收正確蔬果！",
+        "introZh": "和童農場今天要準備客家米食體驗！請聽聽看主任唸的食材名稱，幫我在菜圃裡找到這三種新鮮蔬果拿回來，還可以和旁邊的「農場小農夫」聊澆水與點心喔！",
+        "requiredItems": ["coi_teu", "go_li_coi", "kio_er"],
+        "rewardFragmentIds": ["gua_er", "coi_teu_ban", "ci_ba", "shui_ban", "tiam_ban", "gam_er", "rhiu_er", "tiam", "bau"],
+        "completeZh": "多謝你！有了菜頭、高麗菜和茄仔，我們可以一起品嚐菜頭粄、水粄、甜粄和粢粑，還好食喔！"
+      }
+    },
+    {
+      "id": "playground",
+      "name": "下操場",
+      "hakkaTag": "左片・右・走・跳・拍球・打贏",
+      "icon": "🏀",
+      "theme": "方向、位置與操場動作",
+      "pos": { "x": 0, "z": -13 },
+      "spawnPos": { "x": 0, "z": -4 },
+      "radius": 18,
+      "color": "#16a34a",
+      "npc": {
+        "id": "npc_pe_teacher",
+        "title": "體育老師",
+        "role": "操場體能與方向導師",
+        "avatar": "🏃",
+        "pos": { "x": -5.5, "z": -13 },
+        "shirtColor": 15357964,
+        "hairColor": 1118481
+      },
+      "quest": {
+        "id": "q_playground",
+        "type": "direction_treasure",
+        "title": "客語方向尋寶與動一動",
+        "summary": "聽體育老師的海陸腔方向與動作提示，找到操場上的神祕聲音寶箱並完成跳躍！",
+        "introZh": "操場上藏著神祕的聲音寶箱！先聽聽老師說的方向（左片／右），走到正確的那一側打開寶箱，再跟著客語指令跳一跳！東側還有「運動小隊長」等你一起聊球賽喔！",
+        "treasureSteps": [
+          {
+            "vocabId": "zo_pien",
+            "hintZh": "往操場的「左片」（西側籃球框旁）尋找發光寶箱！",
+            "targetPos": { "x": -22, "z": -13 }
+          },
+          {
+            "vocabId": "rhiu",
+            "hintZh": "往操場的「右」（東側籃球框旁）尋找發光寶箱！",
+            "targetPos": { "x": 22, "z": -13 }
+          },
+          {
+            "vocabId": "tiau",
+            "hintZh": "聽見「跳（tiau55）」了嗎？按空白鍵或「跳躍」按鈕跳起來！",
+            "action": "jump"
+          }
+        ],
+        "rewardFragmentIds": ["dang_go", "dai_ha", "zeu", "pog_kiu", "hang", "zhon", "kuai", "man"],
+        "completeZh": "讚喔！你聽懂了左片、右片還有跳躍，下操場充滿活力的客語加油聲都回來了！"
+      }
+    },
+    {
+      "id": "library",
+      "name": "圖書室",
+      "hakkaTag": "細人仔・月光・阿爸・客家莊",
+      "icon": "📚",
+      "theme": "童謠、家庭稱謂與客家故事",
+      "pos": { "x": -11, "z": 6 },
+      "spawnPos": { "x": -11, "z": 12 },
+      "radius": 9,
+      "color": "#0284c7",
+      "npc": {
+        "id": "npc_lib_student",
+        "title": "閱讀小志工",
+        "role": "圖書室故事小天使",
+        "avatar": "📚",
+        "pos": { "x": -7.5, "z": 6.2 },
+        "shirtColor": 165063,
+        "hairColor": 4528643
+      },
+      "quest": {
+        "id": "q_library",
+        "type": "listen_match",
+        "title": "圖書室的客家童謠與文化聲",
+        "summary": "聆聽圖書室的客家文化詞彙，喚醒「月光」「細人仔」「客家音」「客家莊」的故事聲！",
+        "introZh": "圖書室裡收藏著好多客家童謠與故事！請仔細聽海陸腔發音，把這四個文化聲音放回故事書裡，也可以找旁邊的「故事老師」學家庭稱謂喔！",
+        "targetVocabIds": ["ngied_gong", "se_ngin_er", "hag_ga_rhim", "hag_ga_zong"],
+        "rewardFragmentIds": ["vug_ha", "go", "a_ba", "a_gung_po", "lo_tai", "lo_moi"],
+        "completeZh": "太感動了！圖書室裡又響起了溫暖的客家故事與童謠聲！"
+      }
+    },
+    {
+      "id": "activity_center",
+      "name": "活動中心",
+      "hakkaTag": "唱・打銅鑼・笛仔・補天穿・暢快",
+      "icon": "🎤",
+      "theme": "客家音樂、樂器與天穿日節慶",
+      "pos": { "x": 24, "z": 6 },
+      "spawnPos": { "x": 24, "z": 11 },
+      "radius": 12,
+      "color": "#ca8a04",
+      "npc": {
+        "id": "npc_music_teacher",
+        "title": "音樂老師",
+        "role": "活動中心客家歌謠指導",
+        "avatar": "🎵",
+        "pos": { "x": 24, "z": 7.5 },
+        "shirtColor": 13273604,
+        "hairColor": 2696228
+      },
+      "quest": {
+        "id": "q_activity_center",
+        "type": "dialogue_roleplay",
+        "title": "活動中心的客家音樂與天穿日慶典",
+        "summary": "和音樂老師用海陸腔認識傳統樂器、客家節慶「補天穿」與熱鬧表演對話！",
+        "introZh": "歡迎來到活動中心大舞台！我們正在準備南和好客庄音樂會，快來聽聽音樂老師介紹的傳統樂器和客家節慶，一起把熱鬧的歌聲找回來！",
+        "turns": [
+          {
+            "situationZh": "情境 1：舞台上準備開場囉，音樂老師介紹第一個響亮的傳統打擊動作，聽聽這是什麼：",
+            "npcVocabId": "da_tung_lo",
+            "questionZh": "打銅鑼好熱鬧！除了打銅鑼，舞台上還有人吹奏直笛、拉胡琴，請問「唱歌（唱）」是哪一個？",
+            "correctVocabId": "chong",
+            "options": ["chong", "died_do", "gam_mo"]
+          },
+          {
+            "situationZh": "情境 2：農曆正月二十是客家人很重要的傳統節日，家家戶戶會煎甜粄慶祝，聽聽這個節慶名稱：",
+            "npcVocabId": "bu_tien_chon",
+            "questionZh": "「補天穿（天穿日）」是客家特有的文化節日！過年時大家還會貼紅紙祝福，請問「春聯」是哪一個？",
+            "correctVocabId": "chun_lien",
+            "options": ["chun_lien", "coi_teu", "zog_er"]
+          },
+          {
+            "situationZh": "情境 3：音樂會圓滿成功，大家來看表演都好開心！聽聽海陸腔怎麼形容「舒暢快樂」：",
+            "npcVocabId": "chong_kuai",
+            "questionZh": "請選出剛才聽到的「暢快（舒暢快樂）」，為活動中心點亮歡樂的歌聲吧！",
+            "correctVocabId": "chong_kuai",
+            "options": ["chong_kuai", "du_tung", "man"]
+          }
+        ],
+        "rewardFragmentIds": ["da_tung_lo", "tag_er", "hien_er", "chong", "bu_tien_chon", "bai_ngien", "chun_lien", "kon_nau_ngied", "chong_kuai"],
+        "completeZh": "太精彩了！整個活動中心響起打銅鑼、吹笛仔、拉弦仔和快樂的客家歌聲，大家真是當暢快！"
+      }
+    }
+  ],
+  "dialogueNpcs": [
+    {
+      "id": "npc_gate_student",
+      "zoneId": "gate",
+      "title": "導護同學",
+      "role": "校門口早安小尖兵",
+      "avatar": "🎒",
+      "pos": { "x": -3.2, "z": 42.2 },
+      "shirtColor": 3718648,
+      "hairColor": 2042167,
+      "introZh": "早安！今天早上我有準時「早䟘（早起）」喔！來練習我們每天進校門最常聊的生活對話吧：",
+      "turns": [
+        {
+          "situationZh": "導護同學問你早上起來吃過飯了嗎？先聽聽「吃早餐」的海陸腔：",
+          "npcVocabId": "shid_zhau",
+          "questionZh": "你開心地回答「非常好（當好）」，要選哪一個？",
+          "correctVocabId": "dong_ho",
+          "options": ["dong_ho", "kied_cug", "died_do"]
+        },
+        {
+          "situationZh": "同學跟你約明天再一起來學校玩，聽聽「明天」的海陸腔：",
+          "npcVocabId": "tien_gong_ngid",
+          "questionZh": "請選出「天光日（明天）」來跟導護同學打勾勾約定！",
+          "correctVocabId": "tien_gong_ngid",
+          "options": ["tien_gong_ngid", "co_bu_ngid", "gim_bu_ngid"]
+        }
+      ],
+      "rewardFragmentIds": ["shid_zhau", "shid_rha", "zo_hong", "dong_ho", "tien_gong_ngid"]
+    },
+    {
+      "id": "npc_cls_classmate",
+      "zoneId": "classroom",
+      "title": "同班同學",
+      "role": "三甲／四甲好夥伴",
+      "avatar": "🧒",
+      "pos": { "x": 24.5, "z": 19.2 },
+      "shirtColor": 2278750,
+      "hairColor": 2696228,
+      "introZh": "美勞課要開始了！我們來練習跟同學借剪刀和膠水的日常客語對話吧！",
+      "turns": [
+        {
+          "situationZh": "同學忘了帶剪刀，有禮貌地跟你開口，先聽聽「借」的海陸腔：",
+          "npcVocabId": "zia",
+          "questionZh": "同學想借的是「剪刀（鉸刀）」，請問哪一張是「鉸刀」？",
+          "correctVocabId": "gau_do",
+          "options": ["gau_do", "gau_shui", "fun_pai"]
+        },
+        {
+          "situationZh": "你大方把剪刀借給他，同學說「承蒙（謝謝）」！你想回答「可以（做得）」，應該選哪一個？",
+          "npcVocabId": "zo_ded",
+          "questionZh": "請選出「做得（可以）」完成溫暖的同學互助對話！",
+          "correctVocabId": "zo_ded",
+          "options": ["zo_ded", "m_pa", "san_hog"]
+        }
+      ],
+      "rewardFragmentIds": ["zia", "gau_do", "gau_shui", "fun_pai", "zo_ded"]
+    },
+    {
+      "id": "npc_cls_west_student",
+      "zoneId": "classroom_west",
+      "title": "一年級小同學",
+      "role": "一甲／二甲開心果",
+      "avatar": "👧",
+      "pos": { "x": -16.5, "z": 19.2 },
+      "shirtColor": 16019894,
+      "hairColor": 4528643,
+      "introZh": "嗨！我最喜歡坐在一甲教室的長凳上聽故事！一起聽聽我最喜歡的兩個客語吧：",
+      "turns": [
+        {
+          "situationZh": "小同學邀請你下課來座位旁玩，聽聽這個親切的邀請語：",
+          "npcVocabId": "loi_liau",
+          "questionZh": "收到邀請覺得「相當高興（當歡喜）」，請選出這一句！",
+          "correctVocabId": "dong_fon_hi",
+          "options": ["dong_fon_hi", "gam_mo", "man"]
+        }
+      ],
+      "rewardFragmentIds": ["loi_liau", "dong_fon_hi", "chong_den"]
+    },
+    {
+      "id": "npc_hc_student",
+      "zoneId": "health_center",
+      "title": "來休息的同學",
+      "role": "剛擦完藥的小朋友",
+      "avatar": "🩹",
+      "pos": { "x": -43.0, "z": 18.2 },
+      "shirtColor": 6190335,
+      "hairColor": 2042167,
+      "introZh": "剛才在操場跑太快不小心跌倒了，還好護理師幫我擦藥！一起來聽聽安慰同學的客語吧：",
+      "turns": [
+        {
+          "situationZh": "聽聽「跌倒」的海陸腔發音：",
+          "npcVocabId": "died_do",
+          "questionZh": "你想安慰同學「沒關係，下次小心就好」，請選出「毋怕（沒關係）」：",
+          "correctVocabId": "m_pa",
+          "options": ["m_pa", "oi_se_ngi", "du_tung"]
+        }
+      ],
+      "rewardFragmentIds": ["died_do", "m_pa", "oi_se_ngi"]
+    },
+    {
+      "id": "npc_garden_volunteer",
+      "zoneId": "butterfly",
+      "title": "生態園志工老師",
+      "role": "蝴蝶生態園自然導覽",
+      "avatar": "🌿",
+      "pos": { "x": -57.5, "z": 36.0 },
+      "shirtColor": 1483594,
+      "hairColor": 3618615,
+      "introZh": "歡迎走來西南方的蝴蝶生態園！這裡有好多花草、小動物和涼爽的微風，來聊聊今天的天氣和生態吧：",
+      "turns": [
+        {
+          "situationZh": "如果天空飄起毛毛雨，海陸腔會說「落水（下雨）」，聽聽看：",
+          "npcVocabId": "log_shui",
+          "questionZh": "雨過天晴後微風吹來好舒服，請問「涼爽」的海陸腔是哪一個？",
+          "correctVocabId": "liong_song",
+          "options": ["liong_song", "rhun", "siang_er"]
+        },
+        {
+          "situationZh": "池塘邊傳來呱呱叫聲，聽聽客語怎麼稱呼青蛙／蛤蟆：",
+          "npcVocabId": "ha_ma",
+          "questionZh": "水裡還有可愛的小魚游來游去，請問「魚仔（小魚）」是哪一個？",
+          "correctVocabId": "ng_er",
+          "options": ["ng_er", "gieu_er", "ngiau_er"]
+        }
+      ],
+      "rewardFragmentIds": ["log_shui", "liong_song", "rhun", "siang_er", "ha_ma", "ng_er", "gieu_er", "ngiau_er"]
+    },
+    {
+      "id": "npc_farm_student",
+      "zoneId": "farm",
+      "title": "農場小農夫",
+      "role": "和童農場小小園丁",
+      "avatar": "🌻",
+      "pos": { "x": 63.0, "z": 2.0 },
+      "shirtColor": 15364886,
+      "hairColor": 2042167,
+      "introZh": "我每天早上都會來幫和童農場的菜澆水！收成以後還可以吃客家點心，快來聊聊農場日常吧：",
+      "turns": [
+        {
+          "situationZh": "太陽出來了，菜園的土有點乾，聽聽「澆水（淋水）」怎麼說：",
+          "npcVocabId": "lim_shui",
+          "questionZh": "辛苦種完菜，大家一起吃甜甜的「甜粄（年糕）」和橘子，覺得超美味！請問「真好吃（還好食）」是哪一個？",
+          "correctVocabId": "han_ho_shid",
+          "options": ["han_ho_shid", "zhu_pon", "bau"]
+        }
+      ],
+      "rewardFragmentIds": ["lim_shui", "zhu_pon", "han_ho_shid", "tiam_ban", "gam_er", "rhiu_er", "tiam", "bau"]
+    },
+    {
+      "id": "npc_pg_captain",
+      "zoneId": "playground",
+      "title": "運動小隊長",
+      "role": "下操場活力加油團",
+      "avatar": "⚽",
+      "pos": { "x": 9.5, "z": -13.0 },
+      "shirtColor": 3718648,
+      "hairColor": 1118481,
+      "introZh": "耶！下課就是要來操場踢球、接球！來聽聽我們比賽時最常喊的客語吧：",
+      "turns": [
+        {
+          "situationZh": "隊友把球傳過來了！先聽聽「接球（接）」的海陸腔：",
+          "npcVocabId": "ziab",
+          "questionZh": "大家團結合作贏得友誼賽！請問「打贏／獲勝」是哪一個？",
+          "correctVocabId": "da_rhang",
+          "options": ["da_rhang", "ted", "man"]
+        },
+        {
+          "situationZh": "隊友表現超棒，你想用客語稱讚他「好厲害、好能幹（慶）」：",
+          "npcVocabId": "kiang",
+          "questionZh": "請選出剛才聽到的「慶（kiang11）」，幫隊友加油喝采！",
+          "correctVocabId": "kiang",
+          "options": ["kiang", "kuai", "hang"]
+        }
+      ],
+      "rewardFragmentIds": ["ziab", "ted", "da_rhang", "kiang", "kuai", "man", "hang", "zhon"]
+    },
+    {
+      "id": "npc_story_teacher",
+      "zoneId": "library",
+      "title": "故事老師",
+      "role": "圖書室客語說書人",
+      "avatar": "📖",
+      "pos": { "x": -14.5, "z": 6.2 },
+      "shirtColor": 9646570,
+      "hairColor": 3618615,
+      "introZh": "小朋友喜歡聽故事嗎？今天的故事講的是一個溫馨的客家家庭，來聽聽這些親切的家人稱謂吧：",
+      "turns": [
+        {
+          "situationZh": "故事裡的主角每天晚上都會跟爸爸一起看月亮，先聽聽「爸爸（阿爸）」：",
+          "npcVocabId": "a_ba",
+          "questionZh": "他還有可愛的弟弟和妹妹，請問「妹妹（老妹）」的海陸腔是哪一個？",
+          "correctVocabId": "lo_moi",
+          "options": ["lo_moi", "lo_tai", "a_gung_po"]
+        }
+      ],
+      "rewardFragmentIds": ["a_ba", "a_gung_po", "lo_tai", "lo_moi"]
+    }
+  ],
+  "worldObjects": [
+    { "id": "obj_gate_plaque", "vocabId": "loi_liau", "zone": "gate", "x": -3.5, "y": 1.2, "z": 43.2, "shape": "lantern", "color": 14753096 },
+    { "id": "obj_gate_welcome", "vocabId": "shin_mung", "zone": "gate", "x": 5.5, "y": 1.2, "z": 43.2, "shape": "crystal", "color": 16096779 },
+    { "id": "obj_gate_happy", "vocabId": "dong_fon_hi", "zone": "gate", "x": -5.5, "y": 1.2, "z": 36.5, "shape": "crystal", "color": 16416882 },
+    { "id": "obj_gate_breakfast", "vocabId": "shid_zhau", "zone": "gate", "x": 6.5, "y": 1.1, "z": 36.5, "shape": "ricecake", "color": 16705434 },
+    { "id": "obj_gate_today", "vocabId": "gim_bu_ngid", "zone": "gate", "x": 0.0, "y": 1.2, "z": 35.0, "shape": "crystal", "color": 3718648 },
+
+    { "id": "obj_cor_where", "vocabId": "hi_nai_vui", "zone": "corridor", "x": -2.4, "y": 1.2, "z": 20.0, "shape": "crystal", "color": 2450411 },
+    { "id": "obj_cor_careful", "vocabId": "oi_se_ngi", "zone": "corridor", "x": 2.4, "y": 1.2, "z": 12.0, "shape": "lantern", "color": 16096779 },
+    { "id": "obj_cor_ok", "vocabId": "zo_ded", "zone": "corridor", "x": -2.4, "y": 1.2, "z": 12.0, "shape": "crystal", "color": 2278750 },
+    { "id": "obj_cor_safe", "vocabId": "bo_pin_on", "zone": "corridor", "x": 0.0, "y": 1.2, "z": 6.0, "shape": "lantern", "color": 14753096 },
+
+    { "id": "obj_clsw_sit", "vocabId": "co", "zone": "classroom_west", "x": -23.5, "y": 1.15, "z": 17.2, "shape": "crystal", "color": 16096779 },
+    { "id": "obj_clsw_math", "vocabId": "son_sii", "zone": "classroom_west", "x": -20.0, "y": 1.15, "z": 17.2, "shape": "book", "color": 3718648 },
+    { "id": "obj_clsw_num4", "vocabId": "num_4", "zone": "classroom_west", "x": -24.5, "y": 1.2, "z": 14.8, "shape": "crystal", "color": 2278750 },
+    { "id": "obj_clsw_num5", "vocabId": "num_5", "zone": "classroom_west", "x": -20.0, "y": 1.2, "z": 14.8, "shape": "crystal", "color": 16435989 },
+    { "id": "obj_clsw_num10", "vocabId": "num_10", "zone": "classroom_west", "x": -15.5, "y": 1.2, "z": 14.8, "shape": "crystal", "color": 14753096 },
+    { "id": "obj_clsw_dismiss", "vocabId": "san_hog", "zone": "classroom_west", "x": -23.0, "y": 1.15, "z": 19.8, "shape": "crystal", "color": 11032055 },
+
+    { "id": "obj_cls_pencil", "vocabId": "bid", "zone": "classroom", "x": 16.5, "y": 1.15, "z": 17.2, "shape": "pencil", "color": 16435989, "pickup": true },
+    { "id": "obj_cls_ruler", "vocabId": "chag", "zone": "classroom", "x": 20.0, "y": 1.15, "z": 17.2, "shape": "ruler", "color": 3718648, "pickup": true },
+    { "id": "obj_cls_notebook", "vocabId": "pu_er", "zone": "classroom", "x": 23.5, "y": 1.15, "z": 17.2, "shape": "book", "color": 2278750, "pickup": true },
+    { "id": "obj_cls_book", "vocabId": "shu", "zone": "classroom", "x": 18.2, "y": 1.15, "z": 19.3, "shape": "book", "color": 15684432 },
+    { "id": "obj_cls_scissors", "vocabId": "gau_do", "zone": "classroom", "x": 21.5, "y": 1.15, "z": 19.3, "shape": "crystal", "color": 14753096 },
+    { "id": "obj_cls_glue", "vocabId": "gau_shui", "zone": "classroom", "x": 15.2, "y": 1.15, "z": 19.3, "shape": "crystal", "color": 3899382 },
+    { "id": "obj_cls_board", "vocabId": "fun_pai", "zone": "classroom", "x": 20.0, "y": 1.35, "z": 14.3, "shape": "crystal", "color": 2278750 },
+    { "id": "obj_cls_num1", "vocabId": "num_1", "zone": "classroom", "x": 15.0, "y": 1.2, "z": 14.8, "shape": "crystal", "color": 3899382 },
+    { "id": "obj_cls_num2", "vocabId": "num_2", "zone": "classroom", "x": 17.5, "y": 1.2, "z": 14.8, "shape": "crystal", "color": 16435989 },
+    { "id": "obj_cls_num3", "vocabId": "num_3", "zone": "classroom", "x": 25.0, "y": 1.2, "z": 14.8, "shape": "crystal", "color": 16011641 },
+
+    { "id": "obj_hc_water", "vocabId": "rhim_shui", "zone": "health_center", "x": -40.0, "y": 1.1, "z": 16.0, "shape": "crystal", "color": 3718648 },
+    { "id": "obj_hc_wash", "vocabId": "se_shiu", "zone": "health_center", "x": -44.2, "y": 1.1, "z": 20.0, "shape": "crystal", "color": 2278750 },
+    { "id": "obj_hc_rest", "vocabId": "hied_kun", "zone": "health_center", "x": -43.8, "y": 1.3, "z": 15.8, "shape": "crystal", "color": 16019894 },
+    { "id": "obj_hc_healthy", "vocabId": "kien_kong", "zone": "health_center", "x": -37.2, "y": 1.1, "z": 20.5, "shape": "lantern", "color": 14753096 },
+
+    { "id": "obj_bf_butterfly", "vocabId": "tiab", "zone": "butterfly", "x": 58.0, "y": 2.3, "z": 18.0, "shape": "crystal", "color": 3718648 },
+    { "id": "obj_bf_bird", "vocabId": "diau_er", "zone": "butterfly", "x": 62.5, "y": 1.4, "z": 15.0, "shape": "crystal", "color": 16435989 },
+    { "id": "obj_bf_bee", "vocabId": "pung_er", "zone": "butterfly", "x": 62.5, "y": 1.4, "z": 21.0, "shape": "crystal", "color": 16096779 },
+    { "id": "obj_bf_yellow", "vocabId": "vong", "zone": "butterfly", "x": 53.5, "y": 0.4, "z": 22.0, "shape": "flower", "color": 16435989 },
+    { "id": "obj_bf_green", "vocabId": "liug", "zone": "butterfly", "x": 53.5, "y": 0.4, "z": 14.0, "shape": "flower", "color": 2278750 },
+    { "id": "obj_bf_purple", "vocabId": "kio_sed", "zone": "butterfly", "x": 63.0, "y": 0.4, "z": 18.0, "shape": "flower", "color": 11032055 },
+    { "id": "obj_bf_tree", "vocabId": "shu_er", "zone": "butterfly", "x": 57.0, "y": 1.5, "z": 31.5, "shape": "crystal", "color": 3047218 },
+    { "id": "obj_bf_flowers", "vocabId": "bag_fa", "zone": "butterfly", "x": -62.0, "y": 0.6, "z": 36.0, "shape": "flower", "color": 16019894 },
+    { "id": "obj_bf_rain", "vocabId": "log_shui", "zone": "butterfly", "x": -64.5, "y": 1.2, "z": 31.0, "shape": "crystal", "color": 3718648 },
+    { "id": "obj_bf_cool", "vocabId": "liong_song", "zone": "butterfly", "x": -64.5, "y": 1.2, "z": 41.0, "shape": "flower", "color": 2278750 },
+    { "id": "obj_bf_fish", "vocabId": "ng_er", "zone": "butterfly", "x": 49.0, "y": 1.1, "z": -24.5, "shape": "crystal", "color": 3899382 },
+
+    { "id": "obj_farm_radish", "vocabId": "coi_teu", "zone": "farm", "x": 55.5, "y": 0.75, "z": 0.0, "shape": "radish", "color": 16777215, "pickup": true },
+    { "id": "obj_farm_cabbage", "vocabId": "go_li_coi", "zone": "farm", "x": 58.5, "y": 0.75, "z": 4.0, "shape": "cabbage", "color": 8703037, "pickup": true },
+    { "id": "obj_farm_eggplant", "vocabId": "kio_er", "zone": "farm", "x": 61.5, "y": 0.75, "z": 8.0, "shape": "eggplant", "color": 8270517, "pickup": true },
+    { "id": "obj_farm_melon", "vocabId": "gua_er", "zone": "farm", "x": 55.5, "y": 0.75, "z": 8.0, "shape": "cabbage", "color": 15364886 },
+    { "id": "obj_farm_radishcake", "vocabId": "coi_teu_ban", "zone": "farm", "x": 61.5, "y": 0.85, "z": 0.0, "shape": "ricecake", "color": 16705434 },
+    { "id": "obj_farm_mochi", "vocabId": "ci_ba", "zone": "farm", "x": 55.5, "y": 0.85, "z": 4.0, "shape": "ricecake", "color": 16773848 },
+    { "id": "obj_farm_shuiban", "vocabId": "shui_ban", "zone": "farm", "x": 61.5, "y": 0.85, "z": 4.0, "shape": "ricecake", "color": 16565656 },
+    { "id": "obj_farm_water", "vocabId": "lim_shui", "zone": "farm", "x": 58.5, "y": 0.85, "z": 0.0, "shape": "crystal", "color": 3718648 },
+    { "id": "obj_farm_tangerine", "vocabId": "gam_er", "zone": "farm", "x": 58.5, "y": 0.85, "z": 8.0, "shape": "ball", "color": 16347926 },
+    { "id": "obj_farm_yummy", "vocabId": "han_ho_shid", "zone": "farm", "x": 52.0, "y": 1.1, "z": 8.0, "shape": "ricecake", "color": 16096779 },
+
+    { "id": "obj_pg_left", "vocabId": "zo_pien", "zone": "playground", "x": -18.0, "y": 1.1, "z": -13.0, "shape": "crystal", "color": 3718648 },
+    { "id": "obj_pg_right", "vocabId": "rhiu", "zone": "playground", "x": 18.0, "y": 1.1, "z": -13.0, "shape": "crystal", "color": 16096779 },
+    { "id": "obj_pg_ball", "vocabId": "pog_kiu", "zone": "playground", "x": 5.0, "y": 0.9, "z": -13.0, "shape": "ball", "color": 16347926 },
+    { "id": "obj_pg_run", "vocabId": "zeu", "zone": "playground", "x": 0.0, "y": 1.1, "z": -18.0, "shape": "crystal", "color": 2278750 },
+    { "id": "obj_pg_kick", "vocabId": "ted", "zone": "playground", "x": 13.0, "y": 0.9, "z": -16.0, "shape": "ball", "color": 14753096 },
+    { "id": "obj_pg_win", "vocabId": "da_rhang", "zone": "playground", "x": -12.0, "y": 1.1, "z": -16.0, "shape": "crystal", "color": 16435989 },
+
+    { "id": "obj_lib_moon", "vocabId": "ngied_gong", "zone": "library", "x": -11.0, "y": 1.3, "z": 6.2, "shape": "lantern", "color": 16705434 },
+    { "id": "obj_lib_child", "vocabId": "se_ngin_er", "zone": "library", "x": -14.5, "y": 1.1, "z": 4.2, "shape": "book", "color": 3899382 },
+    { "id": "obj_lib_home", "vocabId": "vug_ha", "zone": "library", "x": -14.5, "y": 1.1, "z": 8.5, "shape": "book", "color": 16096779 },
+    { "id": "obj_lib_sound", "vocabId": "hag_ga_rhim", "zone": "library", "x": -8.2, "y": 1.1, "z": 9.2, "shape": "crystal", "color": 14753096 },
+    { "id": "obj_lib_village", "vocabId": "hag_ga_zong", "zone": "library", "x": -11.0, "y": 1.1, "z": 9.2, "shape": "crystal", "color": 11032055 },
+    { "id": "obj_lib_dad", "vocabId": "a_ba", "zone": "library", "x": -9.2, "y": 1.1, "z": 4.2, "shape": "book", "color": 2278750 },
+
+    { "id": "obj_act_gong", "vocabId": "da_tung_lo", "zone": "activity_center", "x": 19.5, "y": 1.3, "z": 8.5, "shape": "crystal", "color": 16096779 },
+    { "id": "obj_act_flute", "vocabId": "tag_er", "zone": "activity_center", "x": 28.5, "y": 1.3, "z": 8.5, "shape": "pencil", "color": 2278750 },
+    { "id": "obj_act_erhu", "vocabId": "hien_er", "zone": "activity_center", "x": 24.0, "y": 1.3, "z": 4.2, "shape": "crystal", "color": 14753096 },
+    { "id": "obj_act_skyday", "vocabId": "bu_tien_chon", "zone": "activity_center", "x": 19.5, "y": 1.3, "z": 4.2, "shape": "lantern", "color": 14753096 },
+    { "id": "obj_act_couplet", "vocabId": "chun_lien", "zone": "activity_center", "x": 28.5, "y": 1.3, "z": 4.2, "shape": "lantern", "color": 16416882 }
+  ],
+  "pendingReviewItems": [
+    {
+      "id": "pending_nanhe_school",
+      "proposedZh": "南和國小（校名專詞）",
+      "hakka": "待母語教師校對",
+      "pinyin": "待確認海陸腔標音",
+      "zone": "gate",
+      "status": "pending_review",
+      "note": "教育部辭典未收錄校名專詞，建議由校內客語支援教師錄製海陸腔真人音檔，或透過臺灣客語語音資料庫合成後經教師審核替換。"
+    },
+    {
+      "id": "pending_hetong_farm",
+      "proposedZh": "和童農場（校訂課程場域專名）",
+      "hakka": "待母語教師校對",
+      "pinyin": "待確認海陸腔標音",
+      "zone": "farm",
+      "status": "pending_review",
+      "note": "屬南和國小校本特色地名，保留於待校對清單中，可於圖鑑『教師校對』分頁測試匯入自錄音檔。"
+    },
+    {
+      "id": "pending_full_sentences",
+      "proposedZh": "校本長句對話錄音（如：校長早安、老師好）",
+      "hakka": "待母語教師錄製",
+      "pinyin": "待確認海陸腔連讀變調",
+      "zone": "classroom",
+      "status": "pending_review",
+      "note": "目前已採用 117 筆教育部辭典真人海陸腔詞彙與日常短語（如去哪位、愛細義、還好食、食朝、散學等）；若需更長的校本情境完整對話句，建議由客語教師錄音或透過學校申請客委會 TTS API 補齊。"
+    },
+    {
+      "id": "pending_sixian_pack",
+      "proposedZh": "四縣腔選配音檔包",
+      "hakka": "已預留 sixian 欄位與 audio/sixian/ 資料夾",
+      "pinyin": "待匯入教育部四縣腔詞庫對應音檔",
+      "zone": "library",
+      "status": "pending_review",
+      "note": "資料結構已支援海陸腔／四縣腔即時切換，後續只需填入 pinyin.sixian 與 audio.sixian 即可啟用。"
+    }
+  ]
+}

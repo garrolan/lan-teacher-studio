@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>南和好客庄——消失的聲音｜南和九大教育宇宙 04</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="vendor/three.min.js"></script>
+</head>
+<body>
+  <!-- 3D Canvas Container -->
+  <div id="game-container"></div>
+
+  <!-- Title / Start Overlay -->
+  <div id="title-screen" class="overlay-screen">
+    <div class="title-card">
+      <div class="title-badge">南和九大教育宇宙 04｜本土語 3D 校園情境探索遊戲</div>
+      <h1>🌸 南和好客庄——消失的聲音</h1>
+      <p class="subtitle">海陸腔客語情境冒險・好客聲音圖鑑</p>
+      <p class="story-intro">
+        有一天，南和國小校園裡熟悉的<strong>客家聲音</strong>突然消失，化成了 <strong>117 片神祕聲音碎片與日常對話</strong>，散落在 10 大校園場域與兩間教室裡！<br />
+        快來探索 3D 校園、點擊 67 項物品聽海陸腔客語、和 <strong>18 位師長與同學</strong>進行日常情境對話，一起建立屬於你的<strong>「好客聲音圖鑑」</strong>吧！
+      </p>
+
+      <div class="setup-grid">
+        <fieldset class="picker-box">
+          <legend>選擇探索角色</legend>
+          <label><input type="radio" name="avatar-style" value="boy" checked /><span>🧢 藍衫小探險家</span></label>
+          <label><input type="radio" name="avatar-style" value="girl" /><span>🌸 花布小探險家</span></label>
+        </fieldset>
+
+        <fieldset class="picker-box">
+          <legend>選擇客語腔調</legend>
+          <label><input type="radio" name="dialect-style" value="hailu" checked /><span>🎙️ 海陸腔（南和主推・真人原音）</span></label>
+          <label><input type="radio" name="dialect-style" value="sixian" /><span>🧩 四縣腔（預留選配）</span></label>
+        </fieldset>
+      </div>
+
+      <div class="mode-section">
+        <div class="section-label">選擇遊玩模式（答錯皆不扣分、不懲罰）：</div>
+        <div class="mode-grid">
+          <button class="mode-card active" data-mode="beginner">
+            <div class="mode-icon">🌱</div>
+            <div class="mode-title">初學模式</div>
+            <div class="mode-desc">客語漢字＋海陸拼音＋華語<br />慢速發音 (0.85x)＋光柱引導</div>
+          </button>
+          <button class="mode-card" data-mode="explore">
+            <div class="mode-icon">🧭</div>
+            <div class="mode-title">自由探索模式</div>
+            <div class="mode-desc">自由漫步 6 大場景點物品<br />接取隨機生活任務・彈性字幕</div>
+          </button>
+          <button class="mode-card" data-mode="listening">
+            <div class="mode-icon">🎧</div>
+            <div class="mode-title">聽力挑戰模式</div>
+            <div class="mode-desc">先聽海陸腔原音辨識物品<br />可隨時偷看提示・零壓力練習</div>
+          </button>
+        </div>
+      </div>
+
+      <div class="title-actions">
+        <button id="btn-start-game" class="btn-primary btn-large">🎵 開始找回客家聲音</button>
+        <button id="btn-continue-game" class="btn-secondary btn-large hidden">▶️ 繼續上次冒險</button>
+      </div>
+
+      <p class="privacy-note">🔒 無須登入、不蒐集學生個資，學習紀錄僅儲存在本機瀏覽器。客語詞條與海陸腔真人音檔取自教育部《臺灣客語辭典》（CC BY-ND 3.0 TW）。</p>
+      <div class="controls-hint-bar">
+        <span><kbd>WASD</kbd>／方向鍵 移動</span>
+        <span><kbd>Shift</kbd> 跑步</span>
+        <span><kbd>Space</kbd> 跳躍</span>
+        <span><kbd>E</kbd>／點擊物品 互動聽客語</span>
+        <span>手機平板：左搖桿移動・右滑轉視角</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-Game HUD -->
+  <div id="hud" class="hidden">
+    <!-- Top Left: Zone & Quest Tracker -->
+    <div id="hud-top-left">
+      <div class="zone-pill">
+        <span id="zone-icon">🏫</span>
+        <div>
+          <div id="zone-name">校門口</div>
+          <div id="zone-sub">來尞・承蒙</div>
+        </div>
+      </div>
+
+      <div id="quest-tracker" class="hud-panel">
+        <div class="tracker-header">
+          <span>🎵 聲音恢復進度</span>
+          <span id="fragment-progress-count">0 / 43</span>
+        </div>
+        <div id="tracker-title">前往校門口與校長交談</div>
+        <div id="tracker-objective">靠近發光物品或師長，按 E 或直接點擊即可聽客語！</div>
+        <div id="tracker-audio-bar" class="hidden">
+          <button id="btn-replay-tracker" class="btn-mini">🔊 重聽海陸腔提示</button>
+        </div>
+      </div>
+
+      <!-- Quick Display Toggle Pills -->
+      <div class="display-toggle-bar">
+        <button id="tog-hakka" class="tog-pill active" title="切換客語漢字顯示">漢字</button>
+        <button id="tog-pinyin" class="tog-pill active" title="切換海陸腔拼音顯示">拼音</button>
+        <button id="tog-zh" class="tog-pill active" title="切換華語翻譯顯示">華語</button>
+      </div>
+    </div>
+
+    <!-- Top Right: Toolbar & Minimap -->
+    <div id="hud-top-right">
+      <div class="hud-toolbar">
+        <button id="btn-open-codex" class="hud-btn" title="好客聲音圖鑑 (C)">
+          📖 圖鑑 <span id="codex-badge-count" class="pill-count">0/43</span>
+        </button>
+        <button id="btn-random-mission" class="hud-btn" title="隨機生活任務">
+          🎲 隨機任務
+        </button>
+        <button id="btn-open-map" class="hud-btn" title="校園地圖與QR Code (M)">
+          🗺️ 地圖
+        </button>
+        <button id="btn-toggle-sound" class="hud-btn" title="音效開關">🔊</button>
+        <button id="btn-open-settings" class="hud-btn" title="模式與設定">⚙️</button>
+      </div>
+      <div id="minimap-wrapper">
+        <canvas id="minimap-canvas" width="176" height="176"></canvas>
+        <div class="minimap-legend">藍點:你｜紅點:師長｜黃點:目標</div>
+      </div>
+    </div>
+
+    <!-- Floating Sound Speech Card (when clicking any 3D object) -->
+    <div id="sound-card" class="hidden">
+      <div class="sound-card-left">
+        <span id="sc-icon" class="sc-icon">🦋</span>
+        <div class="sc-text">
+          <div id="sc-hakka" class="sc-hakka">蝶</div>
+          <div id="sc-pinyin" class="sc-pinyin">tiab2（海陸腔）</div>
+          <div id="sc-zh" class="sc-zh">蝴蝶</div>
+        </div>
+      </div>
+      <div class="sound-card-actions">
+        <button id="btn-sc-replay" class="btn-replay">🔊 重播</button>
+        <button id="btn-sc-close" class="btn-close-sm">✕</button>
+      </div>
+    </div>
+
+    <!-- Mission Banner (Direction Treasure / Action Prompt) -->
+    <div id="mission-banner" class="hidden">
+      <div id="mission-banner-main"></div>
+      <div id="mission-banner-sub"></div>
+      <button id="btn-banner-replay" class="btn-mini">🔊 再聽一次</button>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container"></div>
+
+    <!-- Interaction Prompt -->
+    <div id="interaction-prompt" class="hidden">
+      <span class="key-badge">E</span>
+      <span id="interaction-text">與校長交談</span>
+    </div>
+
+    <!-- Touch Joystick (Left) & Action Buttons (Right) -->
+    <div id="touch-joystick" role="group" aria-label="移動搖桿">
+      <span class="joy-dir joy-up">▲</span><span class="joy-dir joy-down">▼</span>
+      <span class="joy-dir joy-left">◀</span><span class="joy-dir joy-right">▶</span>
+      <div id="touch-stick"></div>
+    </div>
+    <div id="touch-look-hint">右側滑動轉視角・輕點物品聽客語</div>
+
+    <div id="quick-action-bar">
+      <button id="btn-action-jump" class="action-pill">⬆️ 跳躍<span class="keyboard-suffix"> (Space)</span></button>
+      <button id="btn-action-run" class="action-pill">🏃 跑步<span class="keyboard-suffix"> (Shift)</span></button>
+      <button id="btn-action-interact" class="action-pill primary">✋ 互動<span class="keyboard-suffix"> (E)</span></button>
+    </div>
+  </div>
+
+  <!-- NPC Dialogue & Interactive Quest Modal -->
+  <div id="dialogue-modal" class="modal-backdrop hidden">
+    <div class="dialogue-box">
+      <div class="dialogue-header">
+        <div class="npc-avatar" id="dlg-avatar">🎓</div>
+        <div class="npc-info">
+          <div class="npc-name" id="dlg-name">校長</div>
+          <div class="npc-role" id="dlg-role">校門口迎賓導覽</div>
+        </div>
+        <button id="btn-dlg-replay" class="btn-speak hidden">🔊 重播海陸腔</button>
+        <button id="btn-dlg-close" class="btn-close">✕</button>
+      </div>
+
+      <div class="dialogue-body">
+        <div id="dlg-prompt-card" class="dlg-prompt-card hidden">
+          <div id="dlg-hakka" class="dlg-hakka"></div>
+          <div id="dlg-pinyin" class="dlg-pinyin"></div>
+          <div id="dlg-zh-hint" class="dlg-zh-hint"></div>
+          <div class="dlg-prompt-tools">
+            <button id="btn-dlg-slow" class="btn-mini">🐢 慢速聽 (0.8x)</button>
+            <button id="btn-dlg-peek" class="btn-mini">💡 顯示提示</button>
+          </div>
+        </div>
+        <div id="dlg-message" class="dlg-message"></div>
+        <div id="dlg-feedback" class="dlg-feedback hidden"></div>
+      </div>
+
+      <div id="dlg-options" class="dialogue-options"></div>
+    </div>
+  </div>
+
+  <!-- 好客聲音圖鑑 Modal -->
+  <div id="codex-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-wide">
+      <div class="modal-header codex-header">
+        <h2>📖 好客聲音圖鑑（海陸腔）</h2>
+        <button class="btn-close" data-close="codex-modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="codex-tabs">
+          <button class="tab-btn active" data-tab="all">全部聲音碎片 (<span id="codex-count-label">0/43</span>)</button>
+          <button class="tab-btn" data-tab="pending">待校對與音檔替換</button>
+          <button class="tab-btn" data-tab="license">素材來源與授權清單</button>
+        </div>
+
+        <div id="codex-tab-all" class="codex-tab-pane">
+          <div class="zone-filter-row" id="codex-zone-filters"></div>
+          <div id="codex-grid" class="codex-grid"></div>
+        </div>
+
+        <div id="codex-tab-pending" class="codex-tab-pane hidden">
+          <p class="modal-desc">
+            以下列出尚未納入教育部辭典的南和校本專詞與四縣腔選配項目，明確標記為<strong>待校對</strong>。教師可於下方任一已收錄詞彙或待校對項目上傳本機 <code>.mp3</code>／<code>.wav</code> 進行即時試聽與替換驗證（僅存於本次瀏覽器工作階段，不修改原檔）。
+          </p>
+          <div id="pending-list" class="pending-list"></div>
+        </div>
+
+        <div id="codex-tab-license" class="codex-tab-pane hidden">
+          <div class="license-box">
+            <h3>📜 客語語料與音檔授權來源</h3>
+            <ul>
+              <li><strong>教育部《臺灣客語辭典》</strong>（<a href="https://hakkadict.moe.edu.tw/" target="_blank" rel="noopener">hakkadict.moe.edu.tw</a>）：本遊戲 117 個海陸腔詞彙與日常用語詞目、拼音、釋義、例句及真人 MP3 發音音檔皆取自官方下載資源，依 <strong>創用CC 姓名標示－禁止改作 3.0 臺灣授權條款（CC BY-ND 3.0 TW）</strong> 原檔使用，未經改作。</li>
+              <li><strong>臺灣客語語音資料庫</strong>（<a href="https://speech.hakka.gov.tw/" target="_blank" rel="noopener">speech.hakka.gov.tw</a>）：已確認支援海陸腔／四縣腔語音合成，後續擴充校本長句時，學校可依管理要點申請 API（金鑰須置於後端代理，不得暴露於前端）。</li>
+              <li><strong>3D 渲染引擎 Three.js r128</strong>：採用 MIT License（附於 <code>vendor/three-LICENSE.txt</code>）。</li>
+              <li><strong>3D 校園場景模型</strong>：重複利用既有南和國小 3D 遊戲程序化低多邊形模組，依實際校園平面配置建置。</li>
+            </ul>
+            <p class="modal-desc"><strong>原則宣告：</strong>本遊戲絕不使用華語 TTS 冒充客語，亦不杜撰未查證之客語漢字或拼音。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Campus Map & QR Code Modal -->
+  <div id="map-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h2>🗺️ 南和國小 3D 校園導航地圖與 QR Code 入口</h2>
+        <button class="btn-close" data-close="map-modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">點擊任一場景可「快速前往」，或複製該場景專屬網址（支援 HTTPS 部署與實體海報 QR Code 掃碼直達指定場景）。</p>
+        <div id="campus-map-grid" class="campus-map-grid"></div>
+        <div id="qr-share-box" class="qr-share-box hidden">
+          <div>
+            <div class="qr-title" id="qr-scene-title">場景直達網址</div>
+            <input id="qr-url-input" type="text" readonly />
+            <div class="qr-actions">
+              <button id="btn-copy-qr-url" class="btn-mini">📋 複製直達網址</button>
+              <span id="qr-copy-status" class="qr-status"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>⚙️ 模式、腔調與顯示設定</h2>
+        <button class="btn-close" data-close="settings-modal">✕</button>
+      </div>
+      <div class="modal-body settings-body">
+        <div class="setting-group">
+          <label>遊玩模式</label>
+          <div class="setting-btn-row" id="settings-mode-row">
+            <button class="btn-chip" data-set-mode="beginner">🌱 初學</button>
+            <button class="btn-chip" data-set-mode="explore">🧭 自由探索</button>
+            <button class="btn-chip" data-set-mode="listening">🎧 聽力挑戰</button>
+          </div>
+        </div>
+        <div class="setting-group">
+          <label>客語腔調</label>
+          <div class="setting-btn-row" id="settings-dialect-row">
+            <button class="btn-chip active" data-set-dialect="hailu">海陸腔（主推）</button>
+            <button class="btn-chip" data-set-dialect="sixian">四縣腔（選配）</button>
+          </div>
+        </div>
+        <div class="setting-group">
+          <label>客語播放語速</label>
+          <div class="setting-btn-row" id="settings-rate-row">
+            <button class="btn-chip" data-set-rate="0.85">🐢 慢速 (0.85x)</button>
+            <button class="btn-chip active" data-set-rate="1.0">🎙️ 標準 (1.0x)</button>
+          </div>
+        </div>
+        <div class="setting-group">
+          <label>觸控虛擬搖桿</label>
+          <div class="setting-btn-row">
+            <button id="btn-toggle-joystick" class="btn-chip">📱 顯示／隱藏螢幕搖桿</button>
+          </div>
+        </div>
+        <div class="setting-group danger-zone">
+          <button id="btn-reset-save" class="btn-danger">🗑️ 清除本機學習紀錄（重新開始）</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fallback data bundle for file:// offline playback + core modules -->
+  <script src="data/hakka_bundle.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

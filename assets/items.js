@@ -8,6 +8,14 @@ window.STUDIO_ITEMS = [
     icon: "clapperboard"
   },
   {
+    title: "南和好客庄——消失的聲音",
+    description: "探索 3D 南和校園，聽海陸腔客語真人發音，透過對話和聽力任務找回聲音碎片。可選初學、自由探索或聽力挑戰。",
+    category: "game",
+    href: "games/nanhe-hakka-missing-sounds/",
+    tag: "海陸腔客語",
+    icon: "headphones"
+  },
+  {
     title: "南和校園防災小英雄｜平板版",
     description: "從 8 種校園地震情境中選一關，練習趴下、掩護、穩住，並依疏散路線抵達集合點。",
     category: "game",

@@ -8,6 +8,14 @@ window.STUDIO_ITEMS = [
     icon: "clapperboard"
   },
   {
+    title: "關西東安古橋（彩鳳橋）｜3D 互動導覽",
+    description: "旋轉、縮放東安古橋的 3D 模型，跟著六個導覽站認識五孔石拱橋的歷史，切換結構模式觀察橋拱受力。",
+    category: "game",
+    href: "games/dongan-bridge-3d.html",
+    tag: "在地文化",
+    icon: "landmark"
+  },
+  {
     title: "廚房粉末偵探｜三年級自然",
     description: "觀察八種廚房材料的特徵與用途，挑戰 24 題或選擇主題練習。每題都有解說，闖關後可以重做錯題。",
     category: "game",

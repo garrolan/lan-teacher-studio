@@ -1,0 +1,2165 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>關西東安古橋（彩鳳橋）｜3D 建築結構與歷史解說</title>
+  <style>
+    :root {
+      --bg-panel: rgba(18, 24, 32, 0.82);
+      --bg-panel-solid: #141b24;
+      --border-panel: rgba(255, 255, 255, 0.14);
+      --text-main: #f4f1ea;
+      --text-sub: #c6ccd4;
+      --accent: #e8a854;
+      --accent-soft: rgba(232, 168, 84, 0.18);
+      --cyan: #58c9e8;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", system-ui, -apple-system, sans-serif;
+      background: #1b2838;
+      color: var(--text-main);
+      user-select: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+
+    /* Loading Overlay */
+    #loading-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: linear-gradient(135deg, #16222f 0%, #243647 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      transition: opacity 0.5s ease, visibility 0.5s ease;
+    }
+    #loading-screen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .loader-ring {
+      width: 48px;
+      height: 48px;
+      border: 4px solid rgba(232, 168, 84, 0.22);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .loading-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--text-main);
+    }
+    .loading-sub {
+      font-size: 0.9rem;
+      color: var(--text-sub);
+    }
+
+    /* Top Left Header */
+    .header-card {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      z-index: 20;
+      background: var(--bg-panel);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border-panel);
+      border-radius: var(--radius);
+      padding: 12px 18px;
+      box-shadow: var(--shadow);
+      max-width: 420px;
+    }
+    .header-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--accent);
+      letter-spacing: 0.06em;
+      margin-bottom: 4px;
+    }
+    .header-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      line-height: 1.3;
+    }
+    .header-subtitle {
+      font-size: 0.8rem;
+      color: var(--text-sub);
+      margin-top: 3px;
+    }
+
+    /* Top Right Toolbar */
+    .toolbar {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+      max-width: 560px;
+    }
+    .tool-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border-panel);
+      background: var(--bg-panel);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--text-main);
+      font-size: 0.84rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+      transition: all 0.2s ease;
+    }
+    .tool-btn:hover {
+      background: rgba(36, 48, 64, 0.92);
+      border-color: rgba(232, 168, 84, 0.55);
+      transform: translateY(-1px);
+    }
+    .tool-btn.active {
+      background: rgba(232, 168, 84, 0.24);
+      border-color: var(--accent);
+      color: #ffe2b3;
+    }
+    .tool-btn.active-cyan {
+      background: rgba(88, 201, 232, 0.22);
+      border-color: var(--cyan);
+      color: #c8f1ff;
+    }
+
+    /* 3D Floating Hotspots */
+    #hotspots-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      overflow: hidden;
+    }
+    .hotspot-pin {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: opacity 0.25s ease, transform 0.2s ease;
+    }
+    .hotspot-dot {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: rgba(20, 27, 36, 0.88);
+      border: 2px solid var(--accent);
+      color: #fff;
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 0 4px rgba(232, 168, 84, 0.2), 0 4px 12px rgba(0,0,0,0.4);
+      transition: all 0.2s ease;
+    }
+    .hotspot-label {
+      background: rgba(18, 24, 32, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #f4f1ea;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 8px;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      opacity: 0.92;
+      transition: all 0.2s ease;
+    }
+    .hotspot-pin:hover .hotspot-dot,
+    .hotspot-pin.active .hotspot-dot {
+      background: var(--accent);
+      color: #161d26;
+      transform: scale(1.14);
+      box-shadow: 0 0 0 7px rgba(232, 168, 84, 0.32), 0 6px 16px rgba(0,0,0,0.45);
+    }
+    .hotspot-pin.active .hotspot-label {
+      border-color: var(--accent);
+      color: #ffe2b3;
+    }
+    .hotspot-pin.hidden-pin {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+
+    /* Bottom Guided Tour Card */
+    .guide-panel {
+      position: fixed;
+      left: 16px;
+      bottom: 16px;
+      z-index: 20;
+      width: 430px;
+      max-width: calc(100vw - 32px);
+      background: var(--bg-panel);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-panel);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      transition: transform 0.3s ease;
+    }
+    .guide-panel.collapsed .guide-body {
+      display: none;
+    }
+    .guide-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: rgba(255, 255, 255, 0.04);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .guide-step-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .step-badge {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(232, 168, 84, 0.45);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .step-counter {
+      font-size: 0.8rem;
+      color: var(--text-sub);
+      font-weight: 600;
+    }
+    .collapse-btn {
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.16);
+      color: var(--text-sub);
+      border-radius: 7px;
+      padding: 3px 9px;
+      font-size: 0.76rem;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .collapse-btn:hover {
+      color: #fff;
+      border-color: rgba(255,255,255,0.35);
+    }
+    .guide-body {
+      padding: 15px 16px 14px;
+    }
+    .guide-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 8px;
+    }
+    .guide-desc {
+      font-size: 0.88rem;
+      line-height: 1.65;
+      color: #dfe4ea;
+      margin-bottom: 11px;
+    }
+    .guide-tip {
+      background: rgba(88, 201, 232, 0.1);
+      border-left: 3px solid var(--cyan);
+      padding: 8px 11px;
+      border-radius: 0 8px 8px 0;
+      font-size: 0.8rem;
+      line-height: 1.5;
+      color: #d0f0fa;
+      margin-bottom: 13px;
+    }
+    .guide-tip strong {
+      color: #7ee0fa;
+    }
+    .guide-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .nav-group {
+      display: flex;
+      gap: 6px;
+    }
+    .nav-btn {
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.07);
+      color: #fff;
+      font-size: 0.82rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .nav-btn:hover {
+      background: rgba(232, 168, 84, 0.25);
+      border-color: var(--accent);
+    }
+    .nav-btn.primary {
+      background: var(--accent);
+      color: #161d26;
+      border-color: var(--accent);
+    }
+    .nav-btn.primary:hover {
+      background: #f3b868;
+    }
+    .step-dots {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .step-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.25);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .step-dot.active {
+      width: 20px;
+      border-radius: 4px;
+      background: var(--accent);
+    }
+
+    /* Voice Narration Bar */
+    .voice-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      margin-bottom: 11px;
+      border-radius: 9px;
+      background: rgba(232, 168, 84, 0.1);
+      border: 1px solid rgba(232, 168, 84, 0.28);
+    }
+    .voice-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .voice-play-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: 7px;
+      border: 1px solid rgba(232, 168, 84, 0.55);
+      background: rgba(232, 168, 84, 0.22);
+      color: #ffe7bf;
+      font-size: 0.78rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .voice-play-btn:hover {
+      background: var(--accent);
+      color: #161d26;
+    }
+    .voice-play-btn.speaking {
+      background: #e86b54;
+      border-color: #ff8f7a;
+      color: #fff;
+    }
+    .voice-wave {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 14px;
+      opacity: 0.35;
+    }
+    .voice-wave span {
+      width: 3px;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--accent);
+      transition: height 0.15s ease;
+    }
+    .voice-wave.active {
+      opacity: 1;
+    }
+    .voice-wave.active span {
+      animation: waveBounce 0.75s ease-in-out infinite;
+    }
+    .voice-wave.active span:nth-child(2) { animation-delay: 0.15s; }
+    .voice-wave.active span:nth-child(3) { animation-delay: 0.3s; }
+    .voice-wave.active span:nth-child(4) { animation-delay: 0.45s; }
+    @keyframes waveBounce {
+      0%, 100% { height: 4px; }
+      50% { height: 14px; }
+    }
+    .voice-status-text {
+      font-size: 0.75rem;
+      color: var(--text-sub);
+    }
+    .voice-rate-btn {
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.06);
+      color: var(--text-main);
+      font-size: 0.74rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .voice-rate-btn:hover {
+      border-color: var(--accent);
+    }
+
+    /* Legend for Force Mode */
+    .force-legend {
+      position: fixed;
+      right: 16px;
+      bottom: 58px;
+      z-index: 20;
+      background: var(--bg-panel);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(88, 201, 232, 0.4);
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 0.8rem;
+      box-shadow: var(--shadow);
+      display: none;
+      flex-direction: column;
+      gap: 7px;
+      max-width: 260px;
+    }
+    .force-legend.visible {
+      display: flex;
+    }
+    .legend-title {
+      font-weight: 700;
+      color: #7ee0fa;
+      margin-bottom: 2px;
+    }
+    .legend-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #e4ebf2;
+    }
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    /* Bottom Right Hint */
+    .controls-hint {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 15;
+      background: rgba(18, 24, 32, 0.72);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.75rem;
+      color: var(--text-sub);
+    }
+
+    /* Info Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(8, 12, 18, 0.65);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-card {
+      background: var(--bg-panel-solid);
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 16px;
+      max-width: 620px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 22px 24px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.55);
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    .modal-head h2 {
+      font-size: 1.15rem;
+      color: var(--accent);
+    }
+    .close-modal {
+      background: rgba(255,255,255,0.08);
+      border: none;
+      color: #fff;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .spec-item {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .spec-label {
+      font-size: 0.74rem;
+      color: var(--text-sub);
+      margin-bottom: 3px;
+    }
+    .spec-val {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #fff;
+    }
+    .teach-box {
+      background: rgba(232, 168, 84, 0.09);
+      border: 1px solid rgba(232, 168, 84, 0.3);
+      border-radius: 10px;
+      padding: 13px 15px;
+      font-size: 0.85rem;
+      line-height: 1.65;
+      color: #eee6d8;
+    }
+    .teach-box h3 {
+      font-size: 0.92rem;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+    .teach-box ul {
+      padding-left: 18px;
+    }
+    .teach-box li {
+      margin-bottom: 4px;
+    }
+
+    @media (max-width: 1100px) {
+      .header-card { max-width: 310px; padding: 10px 14px; }
+      .header-title { font-size: 1.05rem; }
+      .header-subtitle { display: none; }
+      .toolbar { max-width: calc(100vw - 350px); gap: 6px; }
+      .tool-btn { padding: 7px 10px; font-size: 0.78rem; }
+      .controls-hint { display: none; }
+    }
+
+    @media (max-width: 768px) {
+      .header-card { max-width: calc(100vw - 32px); padding: 10px 14px; }
+      .toolbar { top: 76px; right: 16px; left: 16px; max-width: none; justify-content: flex-start; }
+      .controls-hint { display: none; }
+      .spec-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div id="loading-screen">
+    <div class="loader-ring"></div>
+    <div class="loading-title">正在建構關西東安古橋 3D 模型…</div>
+    <div class="loading-sub">五孔方解石連拱橋・牛欄河親水公園</div>
+  </div>
+
+  <div id="canvas-container"></div>
+  <div id="hotspots-layer"></div>
+
+  <!-- Header -->
+  <div class="header-card">
+    <div class="header-kicker">🏛️ 新竹縣縣定古蹟・關西在地走讀 3D 教材</div>
+    <div class="header-title">關西東安古橋（彩鳳橋）</div>
+    <div class="header-subtitle">昭和八年（1933）完工・五孔方解石砌連拱橋・橫跨牛欄河</div>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <button class="tool-btn active" id="btn-voice-toggle" title="切換導覽時是否自動播放中文語音解說">
+      🔊 語音解說：開
+    </button>
+    <button class="tool-btn active" id="btn-new-bridge" title="顯示或隱藏民國92年增建之平行新橋">
+      🌉 新舊雙橋：開
+    </button>
+    <button class="tool-btn" id="btn-force-mode" title="開啟結構剖面與壓力線、分水尖水流透視">
+      ⚡ 力學透視
+    </button>
+    <button class="tool-btn" id="btn-time" title="切換晨光、午後、夕照、夜色">
+      ☀️ 午後暖陽
+    </button>
+    <button class="tool-btn" id="btn-pins" title="顯示或隱藏 3D 解說標記">
+      📍 標記：開
+    </button>
+    <button class="tool-btn" id="btn-reset" title="回到全景視角 (快捷鍵 R)">
+      🔄 全景
+    </button>
+    <button class="tool-btn" id="btn-specs" title="查看古蹟尺寸數據與課堂提問">
+      📋 數據與教學
+    </button>
+  </div>
+
+  <!-- Force Mode Legend -->
+  <div class="force-legend" id="force-legend">
+    <div class="legend-title">⚡ 結構力學與水文圖例</div>
+    <div class="legend-row">
+      <span class="legend-swatch" style="background:#ffb830;"></span>
+      <span>拱圈壓力線：載重沿楔形拱石向橋墩傳遞</span>
+    </div>
+    <div class="legend-row">
+      <span class="legend-swatch" style="background:#ff5e5e;"></span>
+      <span>拱心石鎖固：頂端楔石將兩側壓力鎖緊</span>
+    </div>
+    <div class="legend-row">
+      <span class="legend-swatch" style="background:#4be3ff;"></span>
+      <span>分水尖導流：切分洪水、降低橋墩正面衝擊</span>
+    </div>
+  </div>
+
+  <!-- Guided Tour Card -->
+  <div class="guide-panel" id="guide-panel">
+    <div class="guide-header">
+      <div class="guide-step-meta">
+        <span class="step-badge" id="step-badge">建築全貌</span>
+        <span class="step-counter" id="step-counter">1 / 6</span>
+      </div>
+      <button class="collapse-btn" id="btn-collapse">收合</button>
+    </div>
+    <div class="guide-body">
+      <div class="guide-title" id="guide-title">五孔石砌連拱・百年工藝</div>
+      <div class="voice-bar">
+        <div class="voice-left">
+          <button class="voice-play-btn" id="btn-speak" title="朗讀或停止本段語音解說 (快捷鍵 Space)">🔊 朗讀本段</button>
+          <div class="voice-wave" id="voice-wave" aria-hidden="true">
+            <span></span><span></span><span></span><span></span>
+          </div>
+          <span class="voice-status-text" id="voice-status">點擊開始語音導覽</span>
+        </div>
+        <button class="voice-rate-btn" id="btn-voice-rate" title="切換語音朗讀速度">語速 1.0x</button>
+      </div>
+      <div class="guide-desc" id="guide-desc"></div>
+      <div class="guide-tip" id="guide-tip"></div>
+      <div class="guide-nav">
+        <div class="nav-group">
+          <button class="nav-btn" id="btn-prev">← 上一步</button>
+          <button class="nav-btn primary" id="btn-next">下一步 →</button>
+        </div>
+        <div class="step-dots" id="step-dots"></div>
+        <button class="nav-btn" id="btn-auto" title="自動依序導覽六大重點">▶ 自動</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls-hint">左鍵旋轉・滾輪縮放・右鍵平移・點擊數字標記聚焦・鍵盤 ← / → 切換解說</div>
+
+  <!-- Specs & Teaching Modal -->
+  <div class="modal-backdrop" id="specs-modal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>📋 關西東安古橋・基本數據與教學引導</h2>
+        <button class="close-modal" id="btn-close-modal">✕</button>
+      </div>
+      <div class="spec-grid">
+        <div class="spec-item">
+          <div class="spec-label">文資身分與舊名</div>
+          <div class="spec-val">新竹縣定古蹟（舊名「彩鳳橋」）</div>
+        </div>
+        <div class="spec-item">
+          <div class="spec-label">興建與完工年代</div>
+          <div class="spec-val">昭和2年籌建・昭和8年（1933）完工</div>
+        </div>
+        <div class="spec-item">
+          <div class="spec-label">設計與石匠</div>
+          <div class="spec-val">日本技師設計・在地名匠「李鎮」領工</div>
+        </div>
+        <div class="spec-item">
+          <div class="spec-label">主要建材</div>
+          <div class="spec-val">牛欄河在地「方解石」手工打鑿砌築</div>
+        </div>
+        <div class="spec-item">
+          <div class="spec-label">橋長與橋寬</div>
+          <div class="spec-val">全長約 41 公尺・古橋寬約 6 公尺</div>
+        </div>
+        <div class="spec-item">
+          <div class="spec-label">結構配置</div>
+          <div class="spec-val">5 座半圓石拱（孔徑約 6.7m）・4 墩・2 橋台</div>
+        </div>
+        <div class="spec-item">
+          <div class="spec-label">橋墩尺寸</div>
+          <div class="spec-val">寬約 1.78 公尺・長約 5.54 公尺（錐形擴大）</div>
+        </div>
+        <div class="spec-item">
+          <div class="spec-label">新舊雙橋年代</div>
+          <div class="spec-val">民國 92 年（2003）旁建同造型五拱新橋</div>
+        </div>
+      </div>
+      <div class="teach-box">
+        <h3>🎓 課堂互動提問建議（適用國小中高年級～國中）</h3>
+        <ul>
+          <li><strong>為什麼要改建石橋？</strong>早期木橋常被夏季山洪沖毀，請學生觀察「力學透視」中的橋墩分水尖，想想看它如何保護橋梁。</li>
+          <li><strong>石頭沒有鋼筋水泥怎麼不會掉下來？</strong>切換至「拱心石與拱圈力學」，觀察每塊楔形石頭如何彼此擠壓、把重量傳到兩側橋墩。</li>
+          <li><strong>為什麼石頭顏色深淺不一？</strong>就地取材牛欄河的方解石，每一塊都是獨一無二的自然紋理，這也是古橋最有魅力的地方。</li>
+          <li><strong>古蹟遇到交通需求怎麼辦？</strong>切換「新舊雙橋」開關，討論關西鎮為何選擇「保留古橋、旁建新橋」而非拆除重建。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Load Three.js & OrbitControls (UMD builds work reliably on both http:// and local file://) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script>
+    (function () {
+      if (typeof THREE === "undefined") {
+        document.querySelector(".loading-title").textContent = "無法載入 3D 引擎（請確認網路連線）";
+        document.querySelector(".loading-sub").textContent = "本頁需連線載入 Three.js 函式庫，請連上網路後重新整理。";
+        return;
+      }
+
+      // ============================================================
+      // 1. GUIDED TOUR DATA (關西東安古橋 6 大解說主題)
+      // ============================================================
+      const TOUR_STOPS = [
+        {
+          id: 1,
+          badge: "建築全貌",
+          pinLabel: "五孔石砌連拱",
+          title: "五孔石砌連拱・橫跨牛欄河的百年古橋",
+          desc: "關西東安古橋（舊名「彩鳳橋」）橫跨牛欄河，早期原為克難木橋，每逢夏季山洪便遭沖毀。地方人士遂募捐興建，由日本技師設計、在地知名石匠李鎮領工，於昭和八年（1933年）底完工。全橋長約 41 公尺、寬約 6 公尺，由 2 座橋台、4 座橋墩與 5 個半圓形拱孔構成，是全臺少數保存完好的五孔石拱橋。",
+          narration: "歡迎來到新竹縣關西鎮的縣定古蹟，東安古橋，舊名彩鳳橋。這座橋橫跨在牛欄河上，早期原本只是一座克難木橋，每逢夏天山洪暴發就會被沖毀。於是地方人士發起募捐，聘請日本技師設計，並由當地名匠李鎮師傅領工砌築，在昭和八年、也就是西元一九三三年完工。整座橋全長約四十一公尺，由兩座橋台、四座橋墩與五個半圓形石拱組成，是臺灣少數保存非常完整的五孔石拱橋。",
+          tip: "觀察重點：由側面遠眺五座連續半圓石拱與水面倒影，感受古典對稱的比例之美。",
+          pinPos: [0, 7.2, -2.6],
+          camPos: [20, 12.5, -24],
+          target: [0, 3.0, 0],
+          forceHint: false
+        },
+        {
+          id: 2,
+          badge: "在地建材",
+          pinLabel: "牛欄河方解石",
+          title: "取材自牛欄河的「方解石」砌石工藝",
+          desc: "東安古橋最迷人的特色，在於橋身外層全部採用關西牛欄河當地的「方解石」手工打鑿砌築。由於每塊石材的礦物成分與風化程度不同，呈現出米黃、灰褐、淡赭與微帶青苔的天然色澤。歷經九十餘年風雨洗禮，形成層次豐富、古樸典雅的質感。",
+          narration: "現在我們拉近觀察橋身的石塊。東安古橋最迷人的特色，就是整座橋外層全部就地取材，使用牛欄河當地出產的方解石，由石匠一塊一塊手工打鑿砌築。因為每一塊方解石的色澤與紋理都不一樣，經過九十多年的風吹雨打，讓整座古橋散發出自然斑駁、古樸典雅的藝術質感。",
+          tip: "觀察重點：拉近細看拱圈與拱肩牆面，每一塊石頭的深淺與紋理皆獨一無二。",
+          pinPos: [-8.5, 4.9, -3.1],
+          camPos: [-11.5, 5.2, -11.5],
+          target: [-8.5, 3.8, -2.5],
+          forceHint: false
+        },
+        {
+          id: 3,
+          badge: "力學原理",
+          pinLabel: "拱心石與拱圈",
+          title: "不用鋼筋也穩固：楔形拱石與拱心石鎖固",
+          desc: "每個橋孔跨距約 6.7 公尺，拱圈由一塊塊「上寬下窄」的楔形石塊（拱石）精準卡合而成，正中央頂端再嵌入關鍵的「拱心石」。當車輛與橋面重量往下壓時，拱石之間會產生緊密擠壓力，將垂直載重轉化為沿拱圈兩側傳遞的壓力線，越壓越密實。",
+          narration: "大家有沒有想過，這些石頭之間沒有鋼筋，為什麼不會掉下來呢？關鍵就在拱圈的力學設計！每個橋孔跨距約六點七公尺，由一塊塊上寬下窄的楔形拱石排列而成，最頂端再放上關鍵的拱心石鎖緊。當上方有重量往下壓時，石塊會彼此緊密擠壓，把重量沿著弧形拱圈傳遞到兩側的橋墩，反而越壓越穩固。你可以點選右上角的力學透視，看見金色壓力線的傳遞方向喔！",
+          tip: "觀察重點：可點擊右上角「⚡ 力學透視」，觀看金色壓力線如何從拱心石傳遞至兩側橋墩！",
+          pinPos: [0, 5.2, -3.1],
+          camPos: [0.5, 4.4, -10.8],
+          target: [0, 3.8, -1.5],
+          forceHint: true
+        },
+        {
+          id: 4,
+          badge: "水利智慧",
+          pinLabel: "錐形橋墩與分水尖",
+          title: "抵禦山洪的秘密：下大上小橋墩與分水尖",
+          desc: "四座橋墩寬約 1.78 公尺、長約 5.54 公尺，造型採「下大上小」的錐形擴大設計，能將上方拱圈與橋面的龐大重量均勻分散到河床地基。橋墩迎水面更砌出銳利的三角「分水尖」，當暴雨山洪襲來時能將湍急水流往兩側切分導引，大幅減輕河水正面撞擊。",
+          narration: "接著看看橋下方的四座橋墩。它們採用下大上小的錐形擴大設計，能穩穩承載上方橋面的重量，把力量均勻分散到河床地基。更重要的是，面向河水上游這一側砌出了尖尖的三角形分水尖，每當豪雨引發山洪，分水尖就能把湍急的溪水切開導流到兩旁，減少洪水對橋墩的正面衝擊，這正是古橋屹立近百年的水利智慧。",
+          tip: "觀察重點：開啟「⚡ 力學透視」可看見青色水流線如何順著分水尖平滑繞過橋墩。",
+          pinPos: [4.24, 1.8, -4.3],
+          camPos: [10.5, 3.2, -11.2],
+          target: [4.24, 1.3, -2.5],
+          forceHint: true
+        },
+        {
+          id: 5,
+          badge: "文資保存",
+          pinLabel: "新舊雙橋並行",
+          title: "與時俱進的古蹟守護：新舊雙橋並行",
+          desc: "隨著關西鎮發展與車流量增加，原有 6 公尺寬的古橋逐漸不敷使用。民國 92 年（2003年），地方政府為避免拆除珍貴古蹟，改採「新舊並存」方案，在古橋旁另建一座同為五孔拱橋造型的新橋分擔車流。新舊兩橋並肩跨河，成為臺灣文化資產保存的經典範例。",
+          narration: "隨著關西的交通量越來越大，原本六公尺寬的古橋已經不夠使用。在民國九十二年、也就是西元二〇〇三年，地方政府為了不拆除珍貴的古蹟，決定在古橋旁邊另外興建一座同樣是五孔拱橋造型的新橋。這樣一來，既解決了交通問題，又完整保留了歷史記憶，形成全臺灣相當罕見的新舊雙橋並行景觀。",
+          tip: "觀察重點：比較前景古樸斑駁的 1933 年方解石古橋，與後方 2003 年增建的淺色平行新橋。",
+          pinPos: [8.5, 6.2, 6.2],
+          camPos: [25, 11.5, 14],
+          target: [2, 3.2, 4.2],
+          forceHint: false
+        },
+        {
+          id: 6,
+          badge: "人文景觀",
+          pinLabel: "牛欄河親水公園",
+          title: "關西八景與牛欄河親水公園",
+          desc: "古橋下方的牛欄河經整治後，規劃為綠樹成蔭、步道完善的「牛欄河親水公園」，行人可沿石階漫步穿行於拱橋之下，近距離欣賞百年石砌工法。因古橋與河岸風光雅致，不僅名列「關西八景」，也是電影《我的少女時代》取景地，是結合生態與歷史的絕佳戶外教室。",
+          narration: "最後我們來到橋下的牛欄河親水公園。經過整治後的牛欄河水清岸綠，大家可以沿著親水步道走進拱橋底下，抬頭近距離欣賞百年石砌拱圈。因為景色優美又富有懷舊氣息，東安古橋不但是關西八景之一，也是知名國片我的少女時代的取景地，非常適合帶著同學一起來實地走讀喔！",
+          tip: "觀察重點：切換右上角「☀️ 光影時段」到「🌇 黃昏夕照」或「🌙 夜間燈火」，欣賞不同時刻的親水河岸！",
+          pinPos: [-16.8, 2.8, -5.5],
+          camPos: [-23.5, 5.2, -16.5],
+          target: [-5.5, 2.8, 0],
+          forceHint: false
+        }
+      ];
+
+      // ============================================================
+      // 2. SCENE, RENDERER, CAMERA & CONTROLS
+      // ============================================================
+      const container = document.getElementById("canvas-container");
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x9bc7e6);
+      scene.fog = new THREE.FogExp2(0x9bc7e6, 0.0085);
+
+      const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.2, 300);
+      camera.position.set(20, 12.5, -24);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+      container.appendChild(renderer.domElement);
+
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.maxPolarAngle = Math.PI * 0.485;
+      controls.minDistance = 5;
+      controls.maxDistance = 75;
+      controls.target.set(0, 3.0, 0);
+
+      // Smooth camera transition state
+      let camAnim = null;
+      function flyTo(posArr, targetArr, duration = 1100) {
+        camAnim = {
+          startPos: camera.position.clone(),
+          endPos: new THREE.Vector3(...posArr),
+          startTarget: controls.target.clone(),
+          endTarget: new THREE.Vector3(...targetArr),
+          startTime: performance.now(),
+          duration
+        };
+      }
+      controls.addEventListener("start", () => {
+        camAnim = null;
+        if (autoTourActive) toggleAutoTour(false);
+      });
+
+      // ============================================================
+      // 3. LIGHTING & TIME-OF-DAY PRESETS
+      // ============================================================
+      const hemiLight = new THREE.HemisphereLight(0xd9f0ff, 0x5c6b4e, 0.72);
+      scene.add(hemiLight);
+
+      const sunLight = new THREE.DirectionalLight(0xfff4df, 1.35);
+      sunLight.position.set(28, 36, -24);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.width = 2048;
+      sunLight.shadow.mapSize.height = 2048;
+      sunLight.shadow.camera.near = 5;
+      sunLight.shadow.camera.far = 110;
+      const d = 38;
+      sunLight.shadow.camera.left = -d;
+      sunLight.shadow.camera.right = d;
+      sunLight.shadow.camera.top = d;
+      sunLight.shadow.camera.bottom = -d;
+      sunLight.shadow.bias = -0.0006;
+      scene.add(sunLight);
+
+      const fillLight = new THREE.DirectionalLight(0x8bb8e8, 0.35);
+      fillLight.position.set(-22, 14, 24);
+      scene.add(fillLight);
+
+      const lampLights = [];
+      const lampBulbs = [];
+
+      const TIME_MODES = [
+        {
+          name: "☀️ 午後暖陽",
+          sky: 0x93c3e8,
+          fog: 0x9ec8e6,
+          fogDensity: 0.0075,
+          sunColor: 0xfff3db,
+          sunInt: 1.38,
+          sunPos: [28, 36, -24],
+          hemiSky: 0xd9f0ff,
+          hemiGround: 0x5d6e4c,
+          hemiInt: 0.75,
+          waterColor: 0x2d7b8c,
+          lamps: 0.0,
+          exposure: 1.08
+        },
+        {
+          name: "🌫️ 清晨薄霧",
+          sky: 0xc8dce6,
+          fog: 0xc8dce6,
+          fogDensity: 0.013,
+          sunColor: 0xffebd2,
+          sunInt: 0.95,
+          sunPos: [-32, 18, -22],
+          hemiSky: 0xe6f2f8,
+          hemiGround: 0x67756a,
+          hemiInt: 0.85,
+          waterColor: 0x457c85,
+          lamps: 0.15,
+          exposure: 1.04
+        },
+        {
+          name: "🌇 黃昏夕照",
+          sky: 0xd98a5b,
+          fog: 0xd18a62,
+          fogDensity: 0.0095,
+          sunColor: 0xff9a4d,
+          sunInt: 1.45,
+          sunPos: [-36, 11, -18],
+          hemiSky: 0xffc899,
+          hemiGround: 0x4a3b34,
+          hemiInt: 0.62,
+          waterColor: 0x3b5868,
+          lamps: 0.8,
+          exposure: 1.02
+        },
+        {
+          name: "🌙 夜間燈火",
+          sky: 0x101c2c,
+          fog: 0x111d2e,
+          fogDensity: 0.011,
+          sunColor: 0x7da4db,
+          sunInt: 0.35,
+          sunPos: [20, 30, 18],
+          hemiSky: 0x2a4163,
+          hemiGround: 0x161f29,
+          hemiInt: 0.42,
+          waterColor: 0x102838,
+          lamps: 2.2,
+          exposure: 1.12
+        }
+      ];
+      let currentTimeIdx = 0;
+
+      // ============================================================
+      // 4. PROCEDURAL TEXTURES (牛欄河方解石砌石 / 新橋石磚 / 路面 / 草地)
+      // ============================================================
+      function createCalciteMasonryTexture(variant = "historic") {
+        const canvas = document.createElement("canvas");
+        canvas.width = 512;
+        canvas.height = 512;
+        const ctx = canvas.getContext("2d");
+
+        // Mortar base
+        ctx.fillStyle = variant === "historic" ? "#5a554c" : "#9c9890";
+        ctx.fillRect(0, 0, 512, 512);
+
+        const rows = variant === "historic" ? 10 : 12;
+        const rowH = 512 / rows;
+
+        // Historic palette: variegated Niulan River calcite/sandstone hues
+        const historicColors = [
+          [166, 150, 126], // warm buff
+          [142, 134, 121], // weathered grey-beige
+          [178, 152, 118], // honey ochre calcite
+          [124, 121, 114], // dark stone grey
+          [158, 141, 117], // sandstone
+          [136, 140, 122], // subtle moss tint
+          [184, 171, 149]  // pale cream calcite
+        ];
+        const modernColors = [
+          [194, 189, 179],
+          [186, 181, 172],
+          [201, 196, 186],
+          [179, 175, 168]
+        ];
+        const palette = variant === "historic" ? historicColors : modernColors;
+
+        // Deterministic pseudo-random so textures look consistent
+        let seed = variant === "historic" ? 1933 : 2003;
+        function rand() {
+          seed = (seed * 16807) % 2147483647;
+          return (seed - 1) / 2147483646;
+        }
+
+        for (let r = 0; r < rows; r++) {
+          let x = (r % 2 === 0) ? 0 : -Math.floor(28 + rand() * 30);
+          while (x < 512) {
+            const w = variant === "historic" ? (54 + rand() * 44) : (64 + rand() * 20);
+            const c = palette[Math.floor(rand() * palette.length)];
+            const jitter = (rand() - 0.5) * 16;
+            const cr = Math.min(255, Math.max(0, c[0] + jitter));
+            const cg = Math.min(255, Math.max(0, c[1] + jitter));
+            const cb = Math.min(255, Math.max(0, c[2] + jitter));
+
+            const pad = variant === "historic" ? 2.2 : 1.5;
+            ctx.fillStyle = `rgb(${cr|0},${cg|0},${cb|0})`;
+            ctx.fillRect(x + pad, r * rowH + pad, w - pad * 2, rowH - pad * 2);
+
+            // Subtle chisel/grain texture inside each block
+            for (let g = 0; g < 18; g++) {
+              const gx = x + pad + rand() * (w - pad * 2);
+              const gy = r * rowH + pad + rand() * (rowH - pad * 2);
+              const alpha = 0.04 + rand() * 0.08;
+              ctx.fillStyle = rand() > 0.5 ? `rgba(255,250,240,${alpha})` : `rgba(30,26,20,${alpha})`;
+              ctx.fillRect(gx, gy, 3 + rand() * 8, 2 + rand() * 4);
+            }
+
+            // Subtle bevel highlight & shadow
+            ctx.fillStyle = "rgba(255,255,255,0.08)";
+            ctx.fillRect(x + pad, r * rowH + pad, w - pad * 2, 2);
+            ctx.fillStyle = "rgba(0,0,0,0.14)";
+            ctx.fillRect(x + pad, (r + 1) * rowH - pad - 2, w - pad * 2, 2);
+
+            x += w;
+          }
+        }
+
+        // Subtle weathering streaks for historic bridge
+        if (variant === "historic") {
+          for (let i = 0; i < 45; i++) {
+            const sx = rand() * 512;
+            const sy = rand() * 512;
+            const sh = 30 + rand() * 90;
+            const grad = ctx.createLinearGradient(sx, sy, sx, sy + sh);
+            grad.addColorStop(0, "rgba(48, 56, 40, 0.14)");
+            grad.addColorStop(1, "rgba(48, 56, 40, 0)");
+            ctx.fillStyle = grad;
+            ctx.fillRect(sx, sy, 3 + rand() * 6, sh);
+          }
+        }
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.anisotropy = 4;
+        return tex;
+      }
+
+      function createRoadTexture() {
+        const canvas = document.createElement("canvas");
+        canvas.width = 256;
+        canvas.height = 256;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#4b4f54";
+        ctx.fillRect(0, 0, 256, 256);
+        for (let i = 0; i < 3500; i++) {
+          const x = Math.random() * 256;
+          const y = Math.random() * 256;
+          const v = 60 + Math.random() * 35;
+          ctx.fillStyle = `rgb(${v|0},${v|0},${(v+3)|0})`;
+          ctx.fillRect(x, y, 2, 2);
+        }
+        // Subtle dashed center line
+        ctx.fillStyle = "rgba(225, 215, 185, 0.55)";
+        ctx.fillRect(10, 125, 50, 5);
+        ctx.fillRect(100, 125, 50, 5);
+        ctx.fillRect(190, 125, 50, 5);
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(8, 1);
+        return tex;
+      }
+
+      const historicStoneTex = createCalciteMasonryTexture("historic");
+      historicStoneTex.repeat.set(6, 1.5);
+      const pierStoneTex = historicStoneTex.clone();
+      pierStoneTex.needsUpdate = true;
+      pierStoneTex.repeat.set(1.5, 1.2);
+
+      const modernStoneTex = createCalciteMasonryTexture("modern");
+      modernStoneTex.repeat.set(6, 1.5);
+
+      const roadTex = createRoadTexture();
+
+      // ============================================================
+      // 5. BUILD HISTORIC DONG'AN BRIDGE (1933 五孔方解石連拱橋)
+      // ============================================================
+      // Accurate proportions (1 unit = 1 meter):
+      // 5 arches, clear span = 6.7m (R = 3.35m), 4 piers width = 1.78m
+      // Total center-to-center pitch = 6.7 + 1.78 = 8.48m
+      // Arch centers X = [-16.96, -8.48, 0, 8.48, 16.96]
+      // Pier centers X = [-12.72, -4.24, 4.24, 12.72]
+      // Total masonry length between outer abutment faces ~ 41.0m
+      const ARCH_R = 3.35;
+      const PIER_W = 1.78;
+      const PITCH = ARCH_R * 2 + PIER_W; // 8.48m
+      const ARCH_CENTERS = [-2 * PITCH, -PITCH, 0, PITCH, 2 * PITCH];
+      const PIER_CENTERS = [-1.5 * PITCH, -0.5 * PITCH, 0.5 * PITCH, 1.5 * PITCH];
+      const SPRING_Y = 1.55; // Arch springing height above water
+      const DECK_Y = 5.75;   // Roadway deck height
+      const BRIDGE_W = 6.0;  // Historic bridge width = 6m
+
+      const historicBridgeGroup = new THREE.Group();
+      scene.add(historicBridgeGroup);
+
+      // Materials that respond to Force/X-Ray mode
+      const spandrelMat = new THREE.MeshStandardMaterial({
+        map: historicStoneTex,
+        roughness: 0.88,
+        metalness: 0.04,
+        transparent: true,
+        opacity: 1.0
+      });
+
+      const pierMat = new THREE.MeshStandardMaterial({
+        map: pierStoneTex,
+        roughness: 0.9,
+        metalness: 0.03
+      });
+
+      const copingMat = new THREE.MeshStandardMaterial({
+        color: 0xb9ae9c,
+        roughness: 0.85,
+        metalness: 0.04
+      });
+
+      const roadMat = new THREE.MeshStandardMaterial({
+        map: roadTex,
+        roughness: 0.92,
+        metalness: 0.02,
+        transparent: true,
+        opacity: 1.0
+      });
+
+      // Helper to build a full 5-arch bridge (used for both 1933 Historic & 2003 New Bridge)
+      const historicKeystones = [];
+      const historicVoussoirs = [];
+
+      function buildFiveArchBridge({ zCenter, width, isHistoric }) {
+        const group = new THREE.Group();
+        group.position.z = zCenter;
+
+        const halfLen = 22.8; // includes abutments into banks
+        const matSpandrel = isHistoric ? spandrelMat : new THREE.MeshStandardMaterial({
+          map: modernStoneTex,
+          color: 0xe6e1d8,
+          roughness: 0.82,
+          metalness: 0.05
+        });
+        const matPier = isHistoric ? pierMat : new THREE.MeshStandardMaterial({
+          map: modernStoneTex,
+          color: 0xd8d3c9,
+          roughness: 0.85
+        });
+
+        // 5A. Extruded 5-arch spandrel body (front-to-back solid with 5 semicircular arch cutouts)
+        const shape = new THREE.Shape();
+        shape.moveTo(-halfLen, SPRING_Y);
+        shape.lineTo(-halfLen, DECK_Y);
+        shape.lineTo(halfLen, DECK_Y);
+        shape.lineTo(halfLen, SPRING_Y);
+
+        // Cut out 5 arches from right to left along bottom edge
+        for (let i = ARCH_CENTERS.length - 1; i >= 0; i--) {
+          const cx = ARCH_CENTERS[i];
+          shape.lineTo(cx + ARCH_R, SPRING_Y);
+          shape.absarc(cx, SPRING_Y, ARCH_R, 0, Math.PI, false);
+          shape.lineTo(cx - ARCH_R, SPRING_Y);
+        }
+        shape.lineTo(-halfLen, SPRING_Y);
+
+        const extrudeGeom = new THREE.ExtrudeGeometry(shape, {
+          depth: width,
+          bevelEnabled: false,
+          curveSegments: 28
+        });
+        // Center along Z
+        extrudeGeom.translate(0, 0, -width / 2);
+
+        // Adjust UVs so stone masonry tiles nicely across the 45m span
+        const uvAttr = extrudeGeom.attributes.uv;
+        const posAttr = extrudeGeom.attributes.position;
+        for (let i = 0; i < uvAttr.count; i++) {
+          const px = posAttr.getX(i);
+          const py = posAttr.getY(i);
+          uvAttr.setXY(i, px * 0.045, py * 0.16);
+        }
+        uvAttr.needsUpdate = true;
+
+        const spandrelMesh = new THREE.Mesh(extrudeGeom, matSpandrel);
+        spandrelMesh.castShadow = true;
+        spandrelMesh.receiveShadow = true;
+        group.add(spandrelMesh);
+
+        // 5B. Individual Wedged Voussoirs (楔形拱石) & Keystones (拱心石) on both faces
+        const voussoirPalette = isHistoric
+          ? [0xb59f81, 0x9b8e7b, 0xc3a882, 0x878279, 0xa89477, 0x939683, 0xc8b99f]
+          : [0xd2cdc3, 0xc9c4ba, 0xd8d3c9];
+
+        const numStones = 19; // Odd number so middle index (9) is the exact Keystone!
+        const ringInner = ARCH_R - 0.02;
+        const ringOuter = ARCH_R + 0.56;
+        const ringDepth = width + (isHistoric ? 0.14 : 0.08);
+
+        let vSeed = isHistoric ? 777 : 2003;
+        function vRand() {
+          vSeed = (vSeed * 16807) % 2147483647;
+          return (vSeed - 1) / 2147483646;
+        }
+
+        ARCH_CENTERS.forEach((cx) => {
+          for (let s = 0; s < numStones; s++) {
+            const isKeystone = (s === Math.floor(numStones / 2));
+            const a0 = (s / numStones) * Math.PI;
+            const a1 = ((s + 1) / numStones) * Math.PI;
+            const gap = 0.008;
+
+            const rIn = ringInner;
+            const rOut = isKeystone ? ringOuter + (isHistoric ? 0.16 : 0.08) : ringOuter + (isHistoric ? (vRand() - 0.5) * 0.05 : 0);
+
+            const vShape = new THREE.Shape();
+            vShape.moveTo(Math.cos(a0 + gap) * rIn, Math.sin(a0 + gap) * rIn);
+            vShape.lineTo(Math.cos(a0 + gap) * rOut, Math.sin(a0 + gap) * rOut);
+            vShape.lineTo(Math.cos(a1 - gap) * rOut, Math.sin(a1 - gap) * rOut);
+            vShape.lineTo(Math.cos(a1 - gap) * rIn, Math.sin(a1 - gap) * rIn);
+            vShape.closePath();
+
+            const dStone = isKeystone ? ringDepth + (isHistoric ? 0.12 : 0.06) : ringDepth;
+            const vGeo = new THREE.ExtrudeGeometry(vShape, { depth: dStone, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 1 });
+            vGeo.translate(0, 0, -dStone / 2);
+
+            const baseCol = voussoirPalette[Math.floor(vRand() * voussoirPalette.length)];
+            const vMat = new THREE.MeshStandardMaterial({
+              color: isKeystone && isHistoric ? 0xcab18b : baseCol,
+              roughness: 0.86,
+              metalness: 0.04
+            });
+
+            const vMesh = new THREE.Mesh(vGeo, vMat);
+            vMesh.position.set(cx, SPRING_Y, 0);
+            vMesh.castShadow = true;
+            vMesh.receiveShadow = true;
+            group.add(vMesh);
+
+            if (isHistoric) {
+              if (isKeystone) {
+                historicKeystones.push({ mesh: vMesh, baseColor: vMat.color.clone() });
+              } else {
+                historicVoussoirs.push({ mesh: vMesh, baseColor: vMat.color.clone() });
+              }
+            }
+          }
+        });
+
+        // 5C. 4 Tapered Piers (下大上小錐形橋墩) with Upstream Pointed Cutwaters (分水尖)
+        function createPierMesh(px) {
+          const pierGroup = new THREE.Group();
+          pierGroup.position.set(px, 0, 0);
+
+          const pierHeight = SPRING_Y + 1.35; // from y = -1.35 to SPRING_Y (1.55)
+          const bodyLen = width * 0.94;       // ~5.6m along Z
+          const cutwaterNose = isHistoric ? 1.55 : 1.1; // Upstream (-Z) pointed nose
+
+          // Build tapered pier by stacking 3 slightly stepped/tapered stone tiers (下大上小)
+          const tiers = [
+            { y0: -1.35, h: 1.15, scaleW: 1.24, scaleL: 1.18 }, // Submerged/waterline widened footing
+            { y0: -0.20, h: 1.05, scaleW: 1.10, scaleL: 1.08 }, // Middle tapered shaft
+            { y0: 0.85,  h: 0.70, scaleW: 1.00, scaleL: 1.00 }  // Upper pier under arch springing
+          ];
+
+          tiers.forEach((t) => {
+            const hw = (PIER_W * 0.5) * t.scaleW;
+            const hl = (bodyLen * 0.5) * t.scaleL;
+            const nose = cutwaterNose * t.scaleL;
+
+            const pShape = new THREE.Shape();
+            // Upstream (-Z) sharp pointed cutwater (分水尖)
+            pShape.moveTo(0, -hl - nose);
+            pShape.lineTo(hw, -hl);
+            pShape.lineTo(hw, hl);
+            // Downstream (+Z) slightly tapered/rounded tail
+            pShape.lineTo(0, hl + nose * 0.45);
+            pShape.lineTo(-hw, hl);
+            pShape.lineTo(-hw, -hl);
+            pShape.closePath();
+
+            const pGeo = new THREE.ExtrudeGeometry(pShape, {
+              depth: t.h,
+              bevelEnabled: true,
+              bevelThickness: 0.04,
+              bevelSize: 0.03,
+              bevelSegments: 1
+            });
+            // ExtrudeGeometry extrudes along +Z; rotate so shape is in XZ and depth is along +Y
+            pGeo.rotateX(Math.PI / 2);
+            // After rotateX(PI/2): local (x, y, z) -> (x, -z, y). So translate Y up by t.h
+            pGeo.translate(0, t.y0 + t.h, 0);
+
+            const mesh = new THREE.Mesh(pGeo, matPier);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            pierGroup.add(mesh);
+          });
+
+          // Sloped stone cap on the upstream cutwater (分水尖帽石)
+          const capGeo = new THREE.ConeGeometry(PIER_W * 0.58, 0.55, 4);
+          capGeo.rotateY(Math.PI / 4);
+          const capMesh = new THREE.Mesh(capGeo, copingMat);
+          capMesh.position.set(0, SPRING_Y + 0.25, -bodyLen * 0.5 - cutwaterNose * 0.35);
+          capMesh.scale.set(0.88, 1, 1.35);
+          capMesh.castShadow = true;
+          pierGroup.add(capMesh);
+
+          return pierGroup;
+        }
+
+        PIER_CENTERS.forEach((px) => {
+          group.add(createPierMesh(px));
+        });
+
+        // 5D. Two Stone Abutments (橋台) anchoring the bridge into riverbanks
+        [-1, 1].forEach((side) => {
+          const abutW = 5.4;
+          const abutGeo = new THREE.BoxGeometry(abutW, SPRING_Y + 1.5, width + 0.5);
+          const abutMesh = new THREE.Mesh(abutGeo, matPier);
+          abutMesh.position.set(side * (2 * PITCH + ARCH_R + abutW * 0.5 - 0.1), (SPRING_Y - 1.5) * 0.5, 0);
+          abutMesh.castShadow = true;
+          abutMesh.receiveShadow = true;
+          group.add(abutMesh);
+        });
+
+        // 5E. Stone Cornice / Stringcourse (簷口石條) & Roadway Deck
+        const corniceGeo = new THREE.BoxGeometry(halfLen * 2 + 0.3, 0.26, width + 0.32);
+        const corniceMesh = new THREE.Mesh(corniceGeo, copingMat);
+        corniceMesh.position.set(0, DECK_Y + 0.12, 0);
+        corniceMesh.castShadow = true;
+        corniceMesh.receiveShadow = true;
+        group.add(corniceMesh);
+
+        const deckGeo = new THREE.BoxGeometry(halfLen * 2 + 0.2, 0.14, width - 0.45);
+        const deckMesh = new THREE.Mesh(deckGeo, isHistoric ? roadMat : new THREE.MeshStandardMaterial({ map: roadTex, color: 0x62676d, roughness: 0.9 }));
+        deckMesh.position.set(0, DECK_Y + 0.24, 0);
+        deckMesh.receiveShadow = true;
+        group.add(deckMesh);
+
+        // 5F. Parapets (石砌護欄與望柱)
+        const parapetH = isHistoric ? 0.88 : 0.96;
+        const parapetMat = isHistoric ? copingMat : new THREE.MeshStandardMaterial({ color: 0xd5d2cb, roughness: 0.8 });
+
+        [-1, 1].forEach((side) => {
+          const pz = side * (width * 0.5 - 0.16);
+          // Continuous stone wall
+          const wallGeo = new THREE.BoxGeometry(halfLen * 2, parapetH, 0.28);
+          const wallMesh = new THREE.Mesh(wallGeo, isHistoric ? matSpandrel : parapetMat);
+          wallMesh.position.set(0, DECK_Y + 0.25 + parapetH * 0.5, pz);
+          wallMesh.castShadow = true;
+          wallMesh.receiveShadow = true;
+          group.add(wallMesh);
+
+          // Top coping stone rail
+          const topRailGeo = new THREE.BoxGeometry(halfLen * 2 + 0.1, 0.12, 0.36);
+          const topRail = new THREE.Mesh(topRailGeo, copingMat);
+          topRail.position.set(0, DECK_Y + 0.25 + parapetH + 0.05, pz);
+          topRail.castShadow = true;
+          group.add(topRail);
+
+          // Stone pillar posts (望柱) aligned above each pier and bridge ends
+          const postXs = [-halfLen + 0.3, ...PIER_CENTERS, halfLen - 0.3];
+          postXs.forEach((px, idx) => {
+            const isEndPost = (idx === 0 || idx === postXs.length - 1);
+            const pw = isEndPost ? 0.56 : 0.42;
+            const ph = isEndPost ? parapetH + 0.42 : parapetH + 0.22;
+            const postGeo = new THREE.BoxGeometry(pw, ph, pw);
+            const postMesh = new THREE.Mesh(postGeo, copingMat);
+            postMesh.position.set(px, DECK_Y + 0.25 + ph * 0.5, pz);
+            postMesh.castShadow = true;
+            group.add(postMesh);
+
+            // Pyramid cap on end posts
+            if (isEndPost) {
+              const pCapGeo = new THREE.ConeGeometry(pw * 0.72, 0.22, 4);
+              pCapGeo.rotateY(Math.PI / 4);
+              const pCap = new THREE.Mesh(pCapGeo, copingMat);
+              pCap.position.set(px, DECK_Y + 0.25 + ph + 0.11, pz);
+              group.add(pCap);
+            }
+          });
+        });
+
+        // 5G. Historic Bridge Name Plaque ("東安橋") at West Entrance
+        if (isHistoric) {
+          const signCanvas = document.createElement("canvas");
+          signCanvas.width = 128;
+          signCanvas.height = 256;
+          const sctx = signCanvas.getContext("2d");
+          sctx.fillStyle = "#d9cfbe";
+          sctx.fillRect(0, 0, 128, 256);
+          sctx.strokeStyle = "#6c6151";
+          sctx.lineWidth = 8;
+          sctx.strokeRect(8, 8, 112, 240);
+          sctx.fillStyle = "#2b241c";
+          sctx.font = "bold 52px serif";
+          sctx.textAlign = "center";
+          sctx.fillText("東", 64, 78);
+          sctx.fillText("安", 64, 146);
+          sctx.fillText("橋", 64, 214);
+          const signTex = new THREE.CanvasTexture(signCanvas);
+          const plaqueGeo = new THREE.BoxGeometry(0.08, 0.85, 0.42);
+          const plaqueMat = [
+            new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.7 }),
+            new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.7 }),
+            copingMat, copingMat, copingMat, copingMat
+          ];
+          const plaque = new THREE.Mesh(plaqueGeo, plaqueMat);
+          plaque.position.set(-halfLen + 0.02, DECK_Y + 0.92, -(width * 0.5 - 0.16));
+          group.add(plaque);
+        }
+
+        return group;
+      }
+
+      // Build Historic 1933 Bridge at Z = 0
+      const oldBridge = buildFiveArchBridge({ zCenter: 0, width: BRIDGE_W, isHistoric: true });
+      historicBridgeGroup.add(oldBridge);
+
+      // Build Parallel 2003 New Bridge at Z = +8.0 (gap ~1.8m between bridges)
+      const newBridgeGroup = buildFiveArchBridge({ zCenter: 8.0, width: 6.4, isHistoric: false });
+      scene.add(newBridgeGroup);
+
+      // ============================================================
+      // 6. NIULAN RIVER WATERFRONT PARK (牛欄河親水公園環境)
+      // ============================================================
+      const envGroup = new THREE.Group();
+      scene.add(envGroup);
+
+      // Riverbed
+      const bedGeo = new THREE.PlaneGeometry(160, 160);
+      bedGeo.rotateX(-Math.PI / 2);
+      const bedMat = new THREE.MeshStandardMaterial({ color: 0x4b5247, roughness: 0.95 });
+      const bedMesh = new THREE.Mesh(bedGeo, bedMat);
+      bedMesh.position.y = -1.25;
+      bedMesh.receiveShadow = true;
+      envGroup.add(bedMesh);
+
+      // Animated Flowing River Water
+      const waterGeo = new THREE.PlaneGeometry(52, 160, 40, 80);
+      waterGeo.rotateX(-Math.PI / 2);
+      const waterMat = new THREE.MeshStandardMaterial({
+        color: 0x2d7b8c,
+        roughness: 0.18,
+        metalness: 0.25,
+        transparent: true,
+        opacity: 0.84
+      });
+      const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+      waterMesh.position.set(0, 0.02, 4);
+      waterMesh.receiveShadow = true;
+      envGroup.add(waterMesh);
+      const waterPosAttr = waterGeo.attributes.position;
+      const waterBaseY = new Float32Array(waterPosAttr.count);
+      for (let i = 0; i < waterPosAttr.count; i++) waterBaseY[i] = waterPosAttr.getY(i);
+
+      // Riverbank Stone Embankments & Waterfront Walking Paths (親水步道與階梯護岸)
+      const grassMat = new THREE.MeshStandardMaterial({ color: 0x567d46, roughness: 0.92 });
+      const pathMat = new THREE.MeshStandardMaterial({ color: 0xc2b9aa, roughness: 0.88 });
+      const bankStoneMat = new THREE.MeshStandardMaterial({ map: pierStoneTex, color: 0x9b968d, roughness: 0.9 });
+
+      [-1, 1].forEach((side) => {
+        // Lower waterfront walkway (親水石板步道, passes right beside end arches!)
+        const walkGeo = new THREE.BoxGeometry(4.6, 1.5, 130);
+        const walkMesh = new THREE.Mesh(walkGeo, pathMat);
+        walkMesh.position.set(side * 20.6, 0.25, 4);
+        walkMesh.receiveShadow = true;
+        envGroup.add(walkMesh);
+
+        // Stone embankment retaining wall
+        const retainGeo = new THREE.BoxGeometry(2.0, 5.2, 130);
+        const retainMesh = new THREE.Mesh(retainGeo, bankStoneMat);
+        retainMesh.position.set(side * 23.6, 2.2, 4);
+        retainMesh.receiveShadow = true;
+        retainMesh.castShadow = true;
+        envGroup.add(retainMesh);
+
+        // Upper green riverbank park terrace
+        const terraceGeo = new THREE.BoxGeometry(62, 6.2, 140);
+        const terraceMesh = new THREE.Mesh(terraceGeo, grassMat);
+        terraceMesh.position.set(side * 55.2, 2.65, 4);
+        terraceMesh.receiveShadow = true;
+        envGroup.add(terraceMesh);
+
+        // Approach Roadway leading onto the bridges
+        const appRoad1 = new THREE.Mesh(new THREE.BoxGeometry(58, 0.16, BRIDGE_W - 0.3), roadMat);
+        appRoad1.position.set(side * 51.5, DECK_Y + 0.18, 0);
+        appRoad1.receiveShadow = true;
+        envGroup.add(appRoad1);
+
+        const appRoad2 = new THREE.Mesh(new THREE.BoxGeometry(58, 0.16, 6.1), roadMat);
+        appRoad2.position.set(side * 51.5, DECK_Y + 0.18, 8.0);
+        appRoad2.receiveShadow = true;
+        newBridgeGroup.add(appRoad2);
+      });
+
+      // Riverbank Boulders (河畔卵石)
+      const rockMat = new THREE.MeshStandardMaterial({ color: 0x86857f, roughness: 0.92 });
+      const rockPositions = [
+        [-17.8, -0.25, -10], [-17.2, -0.35, -14], [-18.1, -0.15, -6],
+        [17.6, -0.25, -12], [18.0, -0.2, -7], [17.4, -0.3, 15],
+        [-17.6, -0.2, 14], [17.9, -0.25, 19], [-18.0, -0.3, -20]
+      ];
+      rockPositions.forEach(([rx, ry, rz], idx) => {
+        const rGeo = new THREE.DodecahedronGeometry(0.55 + (idx % 3) * 0.25, 1);
+        const rock = new THREE.Mesh(rGeo, rockMat);
+        rock.position.set(rx, ry, rz);
+        rock.scale.set(1.3, 0.65, 1.1);
+        rock.rotation.y = idx * 1.1;
+        rock.castShadow = true;
+        rock.receiveShadow = true;
+        envGroup.add(rock);
+      });
+
+      // Stylized Riverside Trees (河岸垂柳與綠樹)
+      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c4632, roughness: 0.95 });
+      const foliageMats = [
+        new THREE.MeshStandardMaterial({ color: 0x45733b, roughness: 0.85 }),
+        new THREE.MeshStandardMaterial({ color: 0x548543, roughness: 0.85 }),
+        new THREE.MeshStandardMaterial({ color: 0x3b6636, roughness: 0.85 })
+      ];
+
+      function addTree(x, y, z, scale = 1.0, idx = 0) {
+        const tree = new THREE.Group();
+        tree.position.set(x, y, z);
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * scale, 0.3 * scale, 2.8 * scale, 7), trunkMat);
+        trunk.position.y = 1.4 * scale;
+        trunk.castShadow = true;
+        tree.add(trunk);
+
+        const fMat = foliageMats[idx % foliageMats.length];
+        const crowns = [
+          [0, 3.4, 0, 1.65],
+          [-0.85, 2.85, 0.5, 1.15],
+          [0.85, 2.95, -0.4, 1.2],
+          [0.2, 3.1, 0.85, 1.05]
+        ];
+        crowns.forEach(([cx, cy, cz, cr]) => {
+          const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(cr * scale, 1), fMat);
+          leaf.position.set(cx * scale, cy * scale, cz * scale);
+          leaf.scale.y = 0.82;
+          leaf.castShadow = true;
+          leaf.receiveShadow = true;
+          tree.add(leaf);
+        });
+        envGroup.add(tree);
+      }
+
+      const treeCoords = [
+        [-27, 5.7, -9, 1.15], [-31, 5.7, -17, 1.35], [-26.5, 5.7, -24, 1.05],
+        [-28, 5.7, 16, 1.25], [-33, 5.7, 25, 1.4],
+        [27, 5.7, -10, 1.2], [30, 5.7, -19, 1.3], [26.5, 5.7, -27, 1.0],
+        [28, 5.7, 17, 1.3], [32, 5.7, 26, 1.15],
+        [-21.2, 1.0, -14, 0.78], [21.2, 1.0, -15, 0.82], [-21.2, 1.0, 17, 0.8]
+      ];
+      treeCoords.forEach(([tx, ty, tz, ts], i) => addTree(tx, ty, tz, ts, i));
+
+      // Park Lanterns along Waterfront Walkway (河岸路燈，夜色模式會亮起)
+      const poleMat = new THREE.MeshStandardMaterial({ color: 0x2a3138, metalness: 0.5, roughness: 0.5 });
+      const lampCoords = [
+        [-19.5, 1.0, -10], [-19.5, 1.0, -20], [-19.5, 1.0, 14],
+        [19.5, 1.0, -10], [19.5, 1.0, -20], [19.5, 1.0, 14]
+      ];
+      lampCoords.forEach(([lx, ly, lz]) => {
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 2.8, 8), poleMat);
+        pole.position.set(lx, ly + 1.4, lz);
+        envGroup.add(pole);
+
+        const bulbMat = new THREE.MeshStandardMaterial({
+          color: 0xfff0cc,
+          emissive: 0xffb84d,
+          emissiveIntensity: 0.0
+        });
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 10), bulbMat);
+        bulb.position.set(lx, ly + 2.85, lz);
+        envGroup.add(bulb);
+        lampBulbs.push(bulbMat);
+
+        const pLight = new THREE.PointLight(0xffb855, 0.0, 18, 1.8);
+        pLight.position.set(lx, ly + 2.85, lz);
+        envGroup.add(pLight);
+        lampLights.push(pLight);
+      });
+
+      // Distant Guanxi Hills (關西遠山輪廓)
+      const hillMat = new THREE.MeshStandardMaterial({ color: 0x5c7c68, roughness: 0.98 });
+      const hills = [
+        [-45, 0, 72, 42, 18], [5, 0, 82, 52, 24], [58, 0, 70, 44, 19],
+        [-50, 0, -76, 46, 17], [15, 0, -84, 55, 22], [62, 0, -72, 42, 16]
+      ];
+      hills.forEach(([hx, hy, hz, hr, hh]) => {
+        const hGeo = new THREE.ConeGeometry(hr, hh, 7);
+        const hMesh = new THREE.Mesh(hGeo, hillMat);
+        hMesh.position.set(hx, hy + hh * 0.42, hz);
+        hMesh.scale.set(1.4, 1, 0.8);
+        envGroup.add(hMesh);
+      });
+
+      // ============================================================
+      // 7. STRUCTURAL FORCE-FLOW & CUTWATER STREAMLINE VISUALIZATION
+      // ============================================================
+      const forceGroup = new THREE.Group();
+      forceGroup.visible = false;
+      scene.add(forceGroup);
+
+      const forceParticles = [];
+      const streamParticles = [];
+
+      // 7A. Arch Compression Force Arcs (拱圈壓力線)
+      const archCurveMat = new THREE.MeshBasicMaterial({ color: 0xffb830 });
+      ARCH_CENTERS.forEach((cx) => {
+        // Left & right half-arch compression curves flowing down from keystone to piers
+        [-1, 1].forEach((dir) => {
+          const pts = [];
+          for (let i = 0; i <= 16; i++) {
+            const t = i / 16;
+            const angle = Math.PI * 0.5 - dir * t * (Math.PI * 0.5);
+            const r = ARCH_R + 0.28;
+            pts.push(new THREE.Vector3(cx + Math.cos(angle) * r, SPRING_Y + Math.sin(angle) * r, -BRIDGE_W * 0.5 - 0.18));
+          }
+          // Continue vertically down into pier foundation
+          pts.push(new THREE.Vector3(cx + dir * (ARCH_R + 0.45), 0.2, -BRIDGE_W * 0.5 - 0.18));
+          pts.push(new THREE.Vector3(cx + dir * (ARCH_R + 0.65), -0.9, -BRIDGE_W * 0.5 - 0.18));
+
+          const curve = new THREE.CatmullRomCurve3(pts);
+          const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 28, 0.075, 8, false), archCurveMat);
+          forceGroup.add(tube);
+
+          // Animated glowing beads traveling along the compression path
+          for (let b = 0; b < 3; b++) {
+            const bead = new THREE.Mesh(
+              new THREE.SphereGeometry(0.16, 10, 10),
+              new THREE.MeshBasicMaterial({ color: 0xffe484 })
+            );
+            forceGroup.add(bead);
+            forceParticles.push({ mesh: bead, curve, offset: b / 3, speed: 0.28 });
+          }
+        });
+
+        // Vertical Deck Load Arrows pressing down toward the Keystone
+        const arrowGeo = new THREE.ConeGeometry(0.22, 0.55, 8);
+        arrowGeo.rotateX(Math.PI);
+        const arrow = new THREE.Mesh(arrowGeo, new THREE.MeshBasicMaterial({ color: 0xff5e5e }));
+        arrow.position.set(cx, DECK_Y + 0.55, -BRIDGE_W * 0.5 - 0.18);
+        forceGroup.add(arrow);
+      });
+
+      // 7B. Water Flow Streamlines Splitting Around Upstream Cutwaters (分水尖導流線)
+      const streamMat = new THREE.MeshBasicMaterial({ color: 0x4be3ff, transparent: true, opacity: 0.82 });
+      PIER_CENTERS.forEach((px) => {
+        [-1, 1].forEach((side) => {
+          const pts = [
+            new THREE.Vector3(px + side * 0.18, 0.22, -10.5),
+            new THREE.Vector3(px + side * 0.35, 0.22, -5.8),
+            new THREE.Vector3(px + side * 1.45, 0.22, -3.5),
+            new THREE.Vector3(px + side * 1.65, 0.22, 0.0),
+            new THREE.Vector3(px + side * 1.35, 0.22, 3.8),
+            new THREE.Vector3(px + side * 0.85, 0.22, 6.8)
+          ];
+          const curve = new THREE.CatmullRomCurve3(pts);
+          const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.055, 6, false), streamMat);
+          forceGroup.add(tube);
+
+          for (let b = 0; b < 2; b++) {
+            const drop = new THREE.Mesh(
+              new THREE.SphereGeometry(0.14, 8, 8),
+              new THREE.MeshBasicMaterial({ color: 0xb8f5ff })
+            );
+            forceGroup.add(drop);
+            streamParticles.push({ mesh: drop, curve, offset: b / 2, speed: 0.35 });
+          }
+        });
+      });
+
+      // ============================================================
+      // 8. 3D HOTSPOT PINS & UI STATE MANAGEMENT
+      // ============================================================
+      const hotspotsLayer = document.getElementById("hotspots-layer");
+      const stepDotsContainer = document.getElementById("step-dots");
+      const pinElements = [];
+      let currentStopIdx = 0;
+      let pinsVisible = true;
+      let forceMode = false;
+      let newBridgeVisible = true;
+      let autoTourActive = false;
+      let autoTimer = null;
+
+      // ============================================================
+      // 8A. CHINESE VOICE NARRATION ENGINE (Web Speech API zh-TW)
+      // ============================================================
+      const hasSpeech = "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
+      let voiceEnabled = hasSpeech;
+      let isSpeaking = false;
+      const VOICE_RATES = [0.85, 1.0, 1.15];
+      let voiceRateIdx = 1;
+      let selectedVoice = null;
+      let speechSessionId = 0;
+
+      const btnVoiceToggle = document.getElementById("btn-voice-toggle");
+      const btnSpeak = document.getElementById("btn-speak");
+      const btnVoiceRate = document.getElementById("btn-voice-rate");
+      const voiceWave = document.getElementById("voice-wave");
+      const voiceStatus = document.getElementById("voice-status");
+
+      function pickTaiwanVoice() {
+        if (!hasSpeech) return null;
+        const voices = window.speechSynthesis.getVoices();
+        if (!voices || !voices.length) return null;
+        // Prefer natural Taiwan Traditional Chinese voices
+        return (
+          voices.find((v) => /zh[-_]TW/i.test(v.lang) && /HsiaoChen|Yating|YunJhe|Google|Natural/i.test(v.name)) ||
+          voices.find((v) => /zh[-_]TW/i.test(v.lang)) ||
+          voices.find((v) => /zh[-_]HK|zh[-_]Hant/i.test(v.lang)) ||
+          voices.find((v) => /^zh/i.test(v.lang)) ||
+          null
+        );
+      }
+
+      if (hasSpeech) {
+        selectedVoice = pickTaiwanVoice();
+        window.speechSynthesis.onvoiceschanged = () => {
+          selectedVoice = pickTaiwanVoice();
+        };
+      } else {
+        voiceEnabled = false;
+        btnVoiceToggle.textContent = "🔇 瀏覽器不支援語音";
+        btnVoiceToggle.classList.remove("active");
+        btnSpeak.disabled = true;
+        voiceStatus.textContent = "目前瀏覽器不支援語音合成";
+      }
+
+      function updateVoiceUI(speaking, statusMsg) {
+        isSpeaking = speaking;
+        btnSpeak.classList.toggle("speaking", speaking);
+        btnSpeak.textContent = speaking ? "⏹ 停止朗讀" : "🔊 朗讀本段";
+        voiceWave.classList.toggle("active", speaking);
+        if (statusMsg) voiceStatus.textContent = statusMsg;
+      }
+
+      function stopSpeech(keepAuto = false) {
+        speechSessionId++;
+        if (hasSpeech) {
+          window.speechSynthesis.cancel();
+        }
+        updateVoiceUI(false, voiceEnabled ? "語音就緒・切換站點自動解說" : "語音解說已關閉");
+        if (!keepAuto && autoTimer) {
+          clearTimeout(autoTimer);
+          autoTimer = null;
+        }
+      }
+
+      function speakStop(idx, onDoneCallback = null) {
+        if (!hasSpeech) {
+          if (onDoneCallback) onDoneCallback();
+          return;
+        }
+        const stop = TOUR_STOPS[idx];
+        const mySession = ++speechSessionId;
+        window.speechSynthesis.cancel();
+
+        const utter = new SpeechSynthesisUtterance(stop.narration || stop.desc);
+        utter.lang = "zh-TW";
+        utter.rate = VOICE_RATES[voiceRateIdx];
+        utter.pitch = 1.02;
+        if (!selectedVoice) selectedVoice = pickTaiwanVoice();
+        if (selectedVoice) utter.voice = selectedVoice;
+
+        utter.onstart = () => {
+          if (mySession !== speechSessionId) return;
+          updateVoiceUI(true, `正在解說第 ${stop.id} 站…`);
+        };
+        utter.onend = () => {
+          if (mySession !== speechSessionId) return;
+          updateVoiceUI(false, `第 ${stop.id} 站解說完畢`);
+          if (onDoneCallback) onDoneCallback();
+        };
+        utter.onerror = () => {
+          if (mySession !== speechSessionId) return;
+          updateVoiceUI(false, "請點擊「朗讀本段」啟動語音");
+          if (onDoneCallback) onDoneCallback();
+        };
+
+        window.speechSynthesis.speak(utter);
+      }
+
+      function setVoiceEnabled(enabled) {
+        if (!hasSpeech) return;
+        voiceEnabled = enabled;
+        btnVoiceToggle.classList.toggle("active", enabled);
+        btnVoiceToggle.textContent = enabled ? "🔊 語音解說：開" : "🔇 語音解說：關";
+        if (!enabled) {
+          stopSpeech(true);
+        } else {
+          voiceStatus.textContent = "語音已開啟";
+        }
+      }
+
+      window.addEventListener("beforeunload", () => {
+        if (hasSpeech) window.speechSynthesis.cancel();
+      });
+
+      TOUR_STOPS.forEach((stop, idx) => {
+        // 3D pin element
+        const pin = document.createElement("div");
+        pin.className = "hotspot-pin";
+        pin.innerHTML = `<div class="hotspot-dot">${stop.id}</div><div class="hotspot-label">${stop.pinLabel}</div>`;
+        pin.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (autoTourActive) toggleAutoTour(false);
+          selectStop(idx, true, true);
+        });
+        hotspotsLayer.appendChild(pin);
+        pinElements.push({ el: pin, worldPos: new THREE.Vector3(...stop.pinPos) });
+
+        // Bottom step dot
+        const dot = document.createElement("div");
+        dot.className = "step-dot";
+        dot.title = `${stop.id}. ${stop.pinLabel}`;
+        dot.addEventListener("click", () => {
+          if (autoTourActive) toggleAutoTour(false);
+          selectStop(idx, true, true);
+        });
+        stepDotsContainer.appendChild(dot);
+      });
+
+      function selectStop(idx, animateCam = true, shouldSpeak = false) {
+        currentStopIdx = (idx + TOUR_STOPS.length) % TOUR_STOPS.length;
+        const stop = TOUR_STOPS[currentStopIdx];
+
+        document.getElementById("step-badge").textContent = stop.badge;
+        document.getElementById("step-counter").textContent = `${stop.id} / ${TOUR_STOPS.length}`;
+        document.getElementById("guide-title").textContent = stop.title;
+        document.getElementById("guide-desc").textContent = stop.desc;
+        document.getElementById("guide-tip").innerHTML = `<strong>💡 ${stop.tip.split("：")[0]}：</strong>${stop.tip.split("：").slice(1).join("：")}`;
+
+        // Update active pins & dots
+        pinElements.forEach((p, i) => p.el.classList.toggle("active", i === currentStopIdx));
+        Array.from(stepDotsContainer.children).forEach((d, i) => d.classList.toggle("active", i === currentStopIdx));
+
+        // If step 5 (新舊雙橋) is selected and new bridge was hidden, automatically show it
+        if (stop.id === 5 && !newBridgeVisible) {
+          setNewBridgeVisible(true);
+        }
+
+        if (animateCam) {
+          flyTo(stop.camPos, stop.target, 1100);
+        }
+
+        if (shouldSpeak && voiceEnabled) {
+          speakStop(currentStopIdx);
+        } else if (!autoTourActive) {
+          stopSpeech(true);
+        }
+      }
+
+      function setForceMode(enabled) {
+        forceMode = enabled;
+        forceGroup.visible = enabled;
+        document.getElementById("btn-force-mode").classList.toggle("active-cyan", enabled);
+        document.getElementById("force-legend").classList.toggle("visible", enabled);
+
+        // Make spandrel & roadway semi-transparent so the arch rings and load paths stand out
+        spandrelMat.opacity = enabled ? 0.28 : 1.0;
+        spandrelMat.needsUpdate = true;
+        roadMat.opacity = enabled ? 0.35 : 1.0;
+        roadMat.needsUpdate = true;
+
+        // Highlight keystones in red-amber during force mode
+        historicKeystones.forEach(({ mesh, baseColor }) => {
+          mesh.material.color.set(enabled ? 0xff6254 : baseColor);
+          mesh.material.emissive.set(enabled ? 0x551100 : 0x000000);
+        });
+      }
+
+      function setNewBridgeVisible(visible) {
+        newBridgeVisible = visible;
+        newBridgeGroup.visible = visible;
+        const btn = document.getElementById("btn-new-bridge");
+        btn.classList.toggle("active", visible);
+        btn.textContent = visible ? "🌉 新舊雙橋：開" : "🌉 新舊雙橋：關";
+      }
+
+      function applyTimeMode(idx) {
+        currentTimeIdx = idx % TIME_MODES.length;
+        const m = TIME_MODES[currentTimeIdx];
+        scene.background.setHex(m.sky);
+        scene.fog.color.setHex(m.fog);
+        scene.fog.density = m.fogDensity;
+        sunLight.color.setHex(m.sunColor);
+        sunLight.intensity = m.sunInt;
+        sunLight.position.set(...m.sunPos);
+        hemiLight.color.setHex(m.hemiSky);
+        hemiLight.groundColor.setHex(m.hemiGround);
+        hemiLight.intensity = m.hemiInt;
+        waterMat.color.setHex(m.waterColor);
+        renderer.toneMappingExposure = m.exposure;
+
+        lampLights.forEach((l) => (l.intensity = m.lamps));
+        lampBulbs.forEach((b) => (b.emissiveIntensity = m.lamps > 0.1 ? 1.5 : 0.0));
+
+        document.getElementById("btn-time").textContent = m.name;
+      }
+
+      function scheduleNextAutoStep() {
+        if (!autoTourActive) return;
+        const stepIdx = currentStopIdx;
+        if (voiceEnabled && hasSpeech) {
+          speakStop(stepIdx, () => {
+            if (!autoTourActive) return;
+            autoTimer = setTimeout(() => {
+              if (!autoTourActive) return;
+              selectStop(currentStopIdx + 1, true, false);
+              scheduleNextAutoStep();
+            }, 1400);
+          });
+        } else {
+          autoTimer = setTimeout(() => {
+            if (!autoTourActive) return;
+            selectStop(currentStopIdx + 1, true, false);
+            scheduleNextAutoStep();
+          }, 6500);
+        }
+      }
+
+      function toggleAutoTour(forceState) {
+        const shouldRun = typeof forceState === "boolean" ? forceState : !autoTourActive;
+        const btn = document.getElementById("btn-auto");
+        if (autoTimer) {
+          clearTimeout(autoTimer);
+          autoTimer = null;
+        }
+        autoTourActive = shouldRun;
+        if (shouldRun) {
+          btn.textContent = "⏸ 暫停";
+          btn.classList.add("primary");
+          selectStop(currentStopIdx, true, false);
+          scheduleNextAutoStep();
+        } else {
+          stopSpeech(false);
+          btn.textContent = "▶ 自動";
+          btn.classList.remove("primary");
+        }
+      }
+
+      // Bind Toolbar & Navigation Buttons
+      btnVoiceToggle.addEventListener("click", () => setVoiceEnabled(!voiceEnabled));
+      btnSpeak.addEventListener("click", () => {
+        if (autoTourActive) toggleAutoTour(false);
+        if (isSpeaking) {
+          stopSpeech(false);
+        } else {
+          if (!voiceEnabled && hasSpeech) setVoiceEnabled(true);
+          speakStop(currentStopIdx);
+        }
+      });
+      btnVoiceRate.addEventListener("click", () => {
+        voiceRateIdx = (voiceRateIdx + 1) % VOICE_RATES.length;
+        const r = VOICE_RATES[voiceRateIdx];
+        btnVoiceRate.textContent = `語速 ${r.toFixed(r === 1 ? 1 : 2)}x`;
+        if (isSpeaking) {
+          speakStop(currentStopIdx);
+        }
+      });
+
+      document.getElementById("btn-new-bridge").addEventListener("click", () => setNewBridgeVisible(!newBridgeVisible));
+      document.getElementById("btn-force-mode").addEventListener("click", () => setForceMode(!forceMode));
+      document.getElementById("btn-time").addEventListener("click", () => applyTimeMode(currentTimeIdx + 1));
+      document.getElementById("btn-pins").addEventListener("click", () => {
+        pinsVisible = !pinsVisible;
+        const btn = document.getElementById("btn-pins");
+        btn.textContent = pinsVisible ? "📍 標記：開" : "📍 標記：關";
+        btn.classList.toggle("active", !pinsVisible);
+      });
+      document.getElementById("btn-reset").addEventListener("click", () => {
+        if (autoTourActive) toggleAutoTour(false);
+        flyTo([20, 12.5, -24], [0, 3.0, 0], 1000);
+      });
+
+      const modal = document.getElementById("specs-modal");
+      document.getElementById("btn-specs").addEventListener("click", () => modal.classList.add("open"));
+      document.getElementById("btn-close-modal").addEventListener("click", () => modal.classList.remove("open"));
+      modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
+
+      document.getElementById("btn-prev").addEventListener("click", () => {
+        if (autoTourActive) toggleAutoTour(false);
+        selectStop(currentStopIdx - 1, true, true);
+      });
+      document.getElementById("btn-next").addEventListener("click", () => {
+        if (autoTourActive) toggleAutoTour(false);
+        selectStop(currentStopIdx + 1, true, true);
+      });
+      document.getElementById("btn-auto").addEventListener("click", () => toggleAutoTour());
+
+      const guidePanel = document.getElementById("guide-panel");
+      const collapseBtn = document.getElementById("btn-collapse");
+      collapseBtn.addEventListener("click", () => {
+        const isCollapsed = guidePanel.classList.toggle("collapsed");
+        collapseBtn.textContent = isCollapsed ? "展開解說" : "收合";
+      });
+
+      // Keyboard shortcuts
+      window.addEventListener("keydown", (e) => {
+        if (modal.classList.contains("open")) {
+          if (e.key === "Escape") modal.classList.remove("open");
+          return;
+        }
+        if (e.key === "ArrowRight") {
+          if (autoTourActive) toggleAutoTour(false);
+          selectStop(currentStopIdx + 1, true, true);
+        } else if (e.key === "ArrowLeft") {
+          if (autoTourActive) toggleAutoTour(false);
+          selectStop(currentStopIdx - 1, true, true);
+        } else if (e.key === " ") {
+          e.preventDefault();
+          btnSpeak.click();
+        } else if (e.key.toLowerCase() === "r") {
+          flyTo([20, 12.5, -24], [0, 3.0, 0], 900);
+        }
+      });
+
+      // Resize Handler
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // Initialize first stop & hide loading screen
+      selectStop(0, false);
+      applyTimeMode(0);
+      setTimeout(() => {
+        document.getElementById("loading-screen").classList.add("hidden");
+      }, 350);
+
+      // ============================================================
+      // 9. ANIMATION LOOP
+      // ============================================================
+      const projVec = new THREE.Vector3();
+      const clock = new THREE.Clock();
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const t = clock.getElapsedTime();
+
+        // Smooth camera flight
+        if (camAnim) {
+          const p = Math.min(1, (now - camAnim.startTime) / camAnim.duration);
+          // Ease in-out cubic
+          const ease = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+          camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+          controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+          if (p >= 1) camAnim = null;
+        }
+
+        controls.update();
+
+        // Gentle river surface ripple animation
+        for (let i = 0; i < waterPosAttr.count; i++) {
+          const wx = waterPosAttr.getX(i);
+          const wz = waterPosAttr.getZ(i);
+          const wave = Math.sin(wz * 0.45 - t * 2.1 + wx * 0.25) * 0.055 + Math.cos(wx * 0.35 + t * 1.4) * 0.03;
+          waterPosAttr.setY(i, waterBaseY[i] + wave);
+        }
+        waterPosAttr.needsUpdate = true;
+        waterGeo.computeVertexNormals();
+
+        // Animate structural load & water-flow particles when Force Mode is active
+        if (forceMode) {
+          forceParticles.forEach((fp) => {
+            const u = (t * fp.speed + fp.offset) % 1;
+            fp.curve.getPointAt(u, fp.mesh.position);
+          });
+          streamParticles.forEach((sp) => {
+            const u = (t * sp.speed + sp.offset) % 1;
+            sp.curve.getPointAt(u, sp.mesh.position);
+          });
+        }
+
+        // Update 3D hotspot screen positions
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        pinElements.forEach((p, idx) => {
+          const stop = TOUR_STOPS[idx];
+          if (!pinsVisible || (stop.id === 5 && !newBridgeVisible)) {
+            p.el.classList.add("hidden-pin");
+            return;
+          }
+          projVec.copy(p.worldPos).project(camera);
+          const behind = projVec.z > 1.0;
+          if (behind) {
+            p.el.classList.add("hidden-pin");
+          } else {
+            p.el.classList.remove("hidden-pin");
+            const sx = (projVec.x * 0.5 + 0.5) * w;
+            const sy = (-projVec.y * 0.5 + 0.5) * h;
+            p.el.style.left = `${sx}px`;
+            p.el.style.top = `${sy}px`;
+          }
+        });
+
+        renderer.render(scene, camera);
+      }
+
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>

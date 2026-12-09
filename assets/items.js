@@ -8,6 +8,14 @@ window.STUDIO_ITEMS = [
     icon: "clapperboard"
   },
   {
+    title: "南和國小蝴蝶密室逃脫｜3D 校園冒險",
+    description: "選一隻蝴蝶，在 3D 校園裡飛行，解開謎題、收集鑰匙。可用隨機路線或自訂起點、中間關卡與終點。",
+    category: "game",
+    href: "games/nanhe-butterfly-escape-3d.html",
+    tag: "校園探索",
+    icon: "key-round"
+  },
+  {
     title: "關西東安古橋（彩鳳橋）｜3D 互動導覽",
     description: "旋轉、縮放關西東安橋的 3D 模型，跟著六個導覽站認識五孔石拱橋的歷史，切換結構模式觀察橋拱受力。",
     category: "game",

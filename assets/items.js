@@ -9,7 +9,7 @@ window.STUDIO_ITEMS = [
   },
   {
     title: "關西東安古橋（彩鳳橋）｜3D 互動導覽",
-    description: "旋轉、縮放東安古橋的 3D 模型，跟著六個導覽站認識五孔石拱橋的歷史，切換結構模式觀察橋拱受力。",
+    description: "旋轉、縮放關西東安橋的 3D 模型，跟著六個導覽站認識五孔石拱橋的歷史，切換結構模式觀察橋拱受力。",
     category: "game",
     href: "games/dongan-bridge-3d.html",
     tag: "在地文化",

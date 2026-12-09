@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>南和校園防災小英雄｜Nanhe Safety Heroes</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <!-- Three.js r128 (works directly over file:// and http://) -->
+  <script src="vendor/three.min.js"></script>
+</head>
+<body>
+  <!-- 3D WebGL Container -->
+  <div id="game-container"></div>
+
+  <!-- =========================================================
+       TITLE SCREEN / SCENARIO SELECTOR
+  ========================================================== -->
+  <div id="title-screen" class="overlay-screen">
+    <div class="title-card">
+      <div class="title-header">
+        <div class="title-badge">GAME 02｜3D 情境模擬 × 即時應變 × 行動決策</div>
+        <h1>🛡️ 南和校園防災小英雄</h1>
+        <p class="subtitle">Nanhe Safety Heroes — 地震防災演練・平板版</p>
+      </div>
+
+      <p class="story-intro">
+        平凡的南和國小校園生活中，突然響起地震防災警報！<br />
+        請觀察周圍環境、在正確的時機做出 3D 防護動作，落實「<strong>趴下、掩護、穩住</strong>」與疏散「<strong>不推、不跑、不語</strong>」，<br />
+        依循<strong>南和國小官方校園防災地圖</strong>，安全抵達「<strong>下操場最終集合地點</strong>」！
+      </p>
+
+      <div class="setup-row">
+        <label for="player-name-input">小英雄姓名（顯示於防災能力分析卡）：</label>
+        <input id="player-name-input" type="text" maxlength="16" placeholder="例如：小和 / 小安" value="南和小英雄" />
+        <label class="toggle-chip" title="開啟後每次演練都會觸發隨機突發事件">
+          <input type="checkbox" id="toggle-random-events" checked />
+          <span>🎲 啟用隨機事件</span>
+        </label>
+      </div>
+
+      <div class="scenario-section">
+        <div class="section-label">
+          <span>📍 選擇演練起始場景（共 8 個南和真實校園情境）</span>
+          <button id="btn-random-scenario" class="btn-chip">🎲 隨機抽題</button>
+        </div>
+        <div id="scenario-grid" class="scenario-grid">
+          <!-- Populated dynamically by game.js -->
+        </div>
+      </div>
+
+      <div class="title-actions">
+        <button id="btn-start-drill" class="btn-primary btn-large">🚨 開始防災演練 Start Drill</button>
+        <button id="btn-view-official-map" class="btn-secondary btn-large">🗺️ 預覽南和校園防災地圖</button>
+      </div>
+
+      <div class="controls-hint-bar touch-title-hints">
+        <span>左下搖桿移動</span><span>另一手拖曳場景轉視角</span><span>下方按鈕執行防護與回報</span>
+      </div>
+      <div class="controls-hint-bar keyboard-title-hints">
+        <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / 方向鍵 穩健移動</span>
+        <span><kbd>C</kbd> 趴下・掩護・穩住</span>
+        <span><kbd>H</kbd> 護頭撤離</span>
+        <span><kbd>E</kbd> 互動 / 回報師長</span>
+        <span><kbd>Shift</kbd> 跑步（⚠️疏散時禁止）</span>
+        <span>滑鼠拖曳 旋轉視角</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       IN-GAME HUD
+  ========================================================== -->
+  <div id="hud" class="hidden">
+    <!-- Top Left: Location + 4-Stage Drill Progress -->
+    <div id="hud-top-left">
+      <div class="zone-pill">
+        <span id="zone-icon">🏫</span>
+        <div>
+          <div id="zone-name">一至六年級教室</div>
+          <div id="zone-floor">1F 教學大樓</div>
+        </div>
+      </div>
+
+      <div id="drill-tracker" class="hud-panel">
+        <div class="tracker-header">
+          <span>🛡️ 防災演練進度</span>
+          <span id="drill-stage-count" class="stage-pill">1 / 4</span>
+        </div>
+        <div class="stage-steps">
+          <div class="stage-dot active" data-step="1" title="災害辨識">1</div>
+          <div class="stage-line"></div>
+          <div class="stage-dot" data-step="2" title="就地掩護">2</div>
+          <div class="stage-line"></div>
+          <div class="stage-dot" data-step="3" title="安全疏散">3</div>
+          <div class="stage-line"></div>
+          <div class="stage-dot" data-step="4" title="集合回報">4</div>
+        </div>
+        <div id="tracker-title">階段一：辨識警報並尋找掩護</div>
+        <div id="tracker-objective">請觀察教室環境，遠離窗戶，移動到堅固課桌下。</div>
+        <div class="tracker-meta">
+          <span>需要修正的行動：<strong id="correction-count">0</strong> 次</span>
+          <span id="posture-badge" class="posture-badge">🧍 站立移動</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Center: Campus Broadcast Banner & Stability Gauge -->
+    <div id="hud-top-center">
+      <div id="broadcast-banner" class="broadcast-banner hidden">
+        <div class="broadcast-icon">📢</div>
+        <div class="broadcast-body">
+          <div id="broadcast-tag" class="broadcast-tag">校園防災廣播</div>
+          <div id="broadcast-text">地震！地震！全校師生請立即就地避難掩護！</div>
+        </div>
+      </div>
+
+      <!-- Shelter Hold Progress Bar (during shaking / aftershock) -->
+      <div id="shelter-meter" class="shelter-meter hidden">
+        <div class="shelter-meter-label">
+          <span id="shelter-meter-text">🛡️ 保持「趴下、掩護、穩住」姿勢直到搖晃停止...</span>
+          <span id="shelter-meter-pct">0%</span>
+        </div>
+        <div class="meter-track">
+          <div id="shelter-meter-fill" class="meter-fill"></div>
+        </div>
+      </div>
+
+      <!-- Coaching / Gentle Feedback Toast -->
+      <div id="feedback-toast" class="feedback-toast hidden">
+        <span id="feedback-icon">💡</span>
+        <span id="feedback-text">做得很好！</span>
+      </div>
+    </div>
+
+    <!-- Top Right: Toolbar & Minimap -->
+    <div id="hud-top-right">
+      <div class="hud-toolbar">
+        <button id="btn-open-map" class="hud-btn" title="南和防災地圖 (M)">🗺️ 防災地圖</button>
+        <button id="btn-toggle-guide" class="hud-btn active" title="顯示/隱藏安全路線引導">✨ 路線引導</button>
+        <button id="btn-toggle-sound" class="hud-btn" title="音效與語音廣播開關">🔊</button>
+        <button id="btn-back-menu" class="hud-btn" title="返回情境選單">🏠 選單</button>
+      </div>
+
+      <div id="minimap-wrapper">
+        <canvas id="minimap-canvas" width="200" height="170"></canvas>
+        <div class="minimap-legend">
+          <span><i class="dot-blue"></i>你</span>
+          <span><i class="dot-green"></i>集合點</span>
+          <span><i class="dot-orange"></i>師長</span>
+          <span><i class="dot-red"></i>危險區</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="touch-move" aria-label="移動搖桿" role="group">
+      <div id="touch-stick" aria-hidden="true"><span>▲</span></div>
+      <small aria-hidden="true">移動</small>
+    </div>
+    <div class="touch-look-hint" aria-hidden="true">拖曳場景<br />轉視角 ↔</div>
+
+    <!-- Bottom Center: Real-time 3D Action Controls + Context Prompt -->
+    <div id="hud-bottom-center">
+      <div id="interact-prompt" class="interact-prompt hidden">
+        <kbd>E</kbd> <span id="interact-prompt-text">與師長對話</span>
+      </div>
+
+      <div class="action-dock">
+        <button id="act-crouch" class="action-btn" title="趴下、掩護、穩住 (C)">
+          <span class="act-key">C</span>
+          <span class="act-icon">🐢</span>
+          <span class="act-label">趴下掩護穩住</span>
+        </button>
+        <button id="act-head" class="action-btn" title="護頭撤離 (H)">
+          <span class="act-key">H</span>
+          <span class="act-icon">🎒</span>
+          <span class="act-label">護頭行動</span>
+        </button>
+        <button id="act-interact" class="action-btn" title="互動 / 回報師長 (E)">
+          <span class="act-key">E</span>
+          <span class="act-icon">🙋</span>
+          <span class="act-label">互動 / 回報</span>
+        </button>
+      </div>
+
+      <div class="principles-bar">
+        <span>📌 避難三步驟：<strong>趴下・掩護・穩住</strong></span>
+        <span>｜</span>
+        <span>🚶 疏散三原則：<strong>不推・不跑・不語</strong></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       RANDOM EVENT / TEACHER DECISION MODAL
+  ========================================================== -->
+  <div id="event-modal" class="overlay-screen modal-backdrop hidden">
+    <div class="modal-card event-card">
+      <div id="event-badge" class="event-badge">⚡ 突發狀況</div>
+      <h2 id="event-title">通道受阻</h2>
+      <p id="event-desc">原定疏散走廊出現掉落的花盆與雜物，該怎麼做才安全？</p>
+      <div id="event-choices" class="event-choices">
+        <!-- Buttons injected dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       OFFICIAL NANHE EVACUATION MAP MODAL
+  ========================================================== -->
+  <div id="map-modal" class="overlay-screen modal-backdrop hidden">
+    <div class="modal-card map-card">
+      <div class="modal-header">
+        <h2>🗺️ 新竹縣關西鎮南和國小 — 地震避難疏散地圖</h2>
+        <button id="btn-close-map" class="btn-icon-close">✕</button>
+      </div>
+      <div class="map-body">
+        <canvas id="fullmap-canvas" width="760" height="470"></canvas>
+        <div class="map-sidebar">
+          <div class="map-info-box">
+            <h3>📍 最終集合地點</h3>
+            <p><strong>下操場中央</strong>（室外避難處所）</p>
+            <ul>
+              <li>🏥 <strong>急救站</strong>：下操場西側（近辦公室）</li>
+              <li>🚩 <strong>指揮中心</strong>：下操場東中央</li>
+              <li>⚠️ <strong>避開區域</strong>：護坡擋土牆、窗戶、高書架</li>
+            </ul>
+          </div>
+          <div class="map-info-box">
+            <h3>🧭 官方疏散動線</h3>
+            <ul>
+              <li><strong>1F 一甲～六甲</strong>：教室北門直出 → 下操場</li>
+              <li><strong>2F 圖書室／視聽／美勞</strong>：西側樓梯下樓 → 下操場</li>
+              <li><strong>2F 活動中心</strong>：東側樓梯下樓 → 下操場</li>
+              <li><strong>2F 自然教室／教研室</strong>：北側樓梯下樓 → 經急救站旁 → 下操場</li>
+              <li><strong>和童農場／蝴蝶館</strong>：沿廚房前走廊／遊戲區旁 → 下操場</li>
+              <li><strong>上操場</strong>：走中央操場階梯下至下操場</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       POST-DRILL PERSONAL SAFETY ANALYSIS CARD
+  ========================================================== -->
+  <div id="result-screen" class="overlay-screen hidden">
+    <div class="result-card">
+      <div class="result-header">
+        <div class="result-badge">🎉 防災演練 4／4 安全完成</div>
+        <h1>南和防災小英雄 — 個人防災能力分析卡</h1>
+        <p id="result-subtitle" class="result-subtitle">小英雄：南和小英雄 ｜ 演練情境：一至六年級教室</p>
+      </div>
+
+      <div class="result-main">
+        <div class="score-ring-panel">
+          <div class="score-circle">
+            <span id="result-total-score">92</span>
+            <small>分</small>
+          </div>
+          <div id="result-rank-badge" class="rank-badge">🌟 防災守護星</div>
+          <div class="result-stats-mini">
+            <div>需要修正的行動：<strong id="result-corrections">0</strong> 次</div>
+            <div>評量重點：<strong>行為正確性</strong>（非逃生速度）</div>
+          </div>
+        </div>
+
+        <div class="metrics-panel" id="result-metrics">
+          <!-- 5 bars populated dynamically -->
+        </div>
+      </div>
+
+      <div class="next-focus-box">
+        <h3>📝 下次練習重點</h3>
+        <p id="result-next-focus">太棒了！你在本次演練中完整落實了「趴下、掩護、穩住」與「不推、不跑、不語」。</p>
+      </div>
+
+      <div id="result-log-section" class="result-log-box hidden">
+        <h4>🔍 本次演練關鍵紀錄</h4>
+        <ul id="result-log-list"></ul>
+      </div>
+
+      <div class="result-actions">
+        <button id="btn-retry-scenario" class="btn-secondary">🔄 重新演練本情境</button>
+        <button id="btn-next-scenario" class="btn-primary">➡️ 挑戰下一個校園情境</button>
+        <button id="btn-return-title" class="btn-ghost">🏠 返回情境總覽</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Scripts -->
+  <script src="js/audio.js"></script>
+  <script src="js/scenarios.js"></script>
+  <script src="js/campus.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

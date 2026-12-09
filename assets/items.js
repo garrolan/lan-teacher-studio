@@ -8,6 +8,22 @@ window.STUDIO_ITEMS = [
     icon: "clapperboard"
   },
   {
+    title: "南和校園防災小英雄｜平板版",
+    description: "從 8 種校園地震情境中選一關，練習趴下、掩護、穩住，並依疏散路線抵達集合點。",
+    category: "game",
+    href: "games/nanhe-safety-heroes/",
+    tag: "防災教育",
+    icon: "shield-check"
+  },
+  {
+    title: "南和英語校園冒險｜平板版",
+    description: "當小小英語導遊，帶 Leo 探索 3D 校園，完成 10 個情境任務並取得英語導遊證書。可選低、中、高年級難度。",
+    category: "game",
+    href: "games/nanhe-english-adventure/",
+    tag: "英語學習",
+    icon: "languages"
+  },
+  {
     title: "南和國小蝴蝶密室逃脫｜3D 校園冒險",
     description: "選一隻蝴蝶，在 3D 校園裡飛行，解開謎題、收集鑰匙。可用隨機路線或自訂起點、中間關卡與終點。",
     category: "game",

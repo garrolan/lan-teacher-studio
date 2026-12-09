@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>南和英語校園冒險｜Nanhe English Adventure</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <!-- Three.js r128 (works over both file:// and http://) -->
+  <script src="vendor/three.min.js"></script>
+</head>
+<body>
+  <!-- 3D Canvas Container -->
+  <div id="game-container"></div>
+
+  <!-- Start / Title Screen -->
+  <div id="title-screen" class="overlay-screen">
+    <div class="title-card">
+      <div class="title-badge">GAME 01｜3D 校園情境英語 RPG</div>
+      <h1>南和英語校園冒險</h1>
+      <p class="subtitle">Nanhe English Adventure</p>
+      <p class="story-intro">
+        今天，南和國小來了一位只會說英語的新朋友 <strong>Leo</strong>！<br />
+        你將扮演「<strong>南和小小英語導遊</strong>」，帶他認識校園、蝴蝶館、和童農場與特色課程，<br />
+        完成 10 大情境任務，獲得專屬的<strong>南和國小英語導遊證書</strong>！
+      </p>
+
+      <div class="setup-row">
+        <label for="player-name-input">導遊姓名（將印在證書上）：</label>
+        <input id="player-name-input" type="text" maxlength="16" placeholder="例如：小明 / Amy" value="南和小導遊" />
+      </div>
+
+      <fieldset class="avatar-picker">
+        <legend>選擇 3D 角色</legend>
+        <label><input type="radio" name="avatar-style" value="boy" checked /><span>🧢 男生・森林綠</span></label>
+        <label><input type="radio" name="avatar-style" value="girl" /><span>🎀 女生・薰衣草紫</span></label>
+      </fieldset>
+
+      <div class="difficulty-section">
+        <div class="section-label">選擇年級難度模式：</div>
+        <div class="difficulty-grid">
+          <button class="diff-card active" data-diff="low">
+            <div class="diff-icon">🌱</div>
+            <div class="diff-title">低年級模式</div>
+            <div class="diff-en">Beginner</div>
+            <div class="diff-desc">圖像提示 + 中文輔助<br />慢速英語朗讀 + 光柱引導</div>
+          </button>
+          <button class="diff-card" data-diff="mid">
+            <div class="diff-icon">🌿</div>
+            <div class="diff-title">中年級模式</div>
+            <div class="diff-en">Intermediate</div>
+            <div class="diff-desc">簡單英語句型 + 關鍵字提示<br />標準語速 + 可選中文提示</div>
+          </button>
+          <button class="diff-card" data-diff="high">
+            <div class="diff-icon">🌳</div>
+            <div class="diff-title">高年級模式</div>
+            <div class="diff-en">Advanced</div>
+            <div class="diff-desc">多步驟指令 + 對話理解<br />純英語挑戰 + 選配口語練習</div>
+          </button>
+        </div>
+      </div>
+
+      <div class="title-actions">
+        <button id="btn-start-game" class="btn-primary btn-large">🎒 開始校園冒險 Start Adventure!</button>
+        <button id="btn-continue-game" class="btn-secondary btn-large hidden">▶️ 繼續上次冒險 Continue</button>
+      </div>
+
+      <p class="touch-hint">平板：左手拖搖桿移動，右手滑畫面轉視角；靠近後按「互動」，也能輕點人物。</p>
+      <div class="controls-hint-bar">
+        <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / 方向鍵 移動</span>
+        <span><kbd>Shift</kbd> 跑步</span>
+        <span><kbd>Space</kbd> 跳躍</span>
+        <span><kbd>E</kbd> 或點擊 互動/拾取</span>
+        <span>滑鼠右鍵/拖曳 旋轉視角</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-Game HUD -->
+  <div id="hud" class="hidden">
+    <!-- Top Left: Current Zone & Quest Tracker -->
+    <div id="hud-top-left">
+      <div class="zone-pill">
+        <span id="zone-icon">🏫</span>
+        <div>
+          <div id="zone-name-zh">校門口</div>
+          <div id="zone-name-en">School Gate</div>
+        </div>
+      </div>
+      <div id="quest-tracker" class="hud-panel">
+        <div class="tracker-header">
+          <span>📌 目前任務 Current Quest</span>
+          <span id="quest-progress-count">0 / 10</span>
+        </div>
+        <div id="tracker-title">前往校門口迎接 Leo</div>
+        <div id="tracker-objective">靠近校門口的 Leo 並按 E 或點擊他交談</div>
+        <div id="tracker-audio-bar" class="hidden">
+          <button id="btn-replay-mission-audio" class="btn-mini">🔊 重聽英語指令 Replay Audio</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Right: Buttons & Minimap -->
+    <div id="hud-top-right">
+      <div class="hud-toolbar">
+        <button id="btn-open-inventory" class="hud-btn" title="背包 (I)">
+          🎒 背包 <span id="inv-badge-count" class="pill-count">0</span>
+        </button>
+        <button id="btn-open-passport" class="hud-btn" title="英語成就護照 (P)">
+          📘 護照 <span id="badge-count" class="pill-count">0/7</span>
+        </button>
+        <button id="btn-open-map" class="hud-btn" title="校園任務地圖 (M)">
+          🗺️ 地圖
+        </button>
+        <button id="btn-toggle-sound" class="hud-btn" title="音效與語音開關">
+          🔊
+        </button>
+        <button id="btn-open-settings" class="hud-btn" title="設定與難度">
+          ⚙️
+        </button>
+      </div>
+      <div id="minimap-wrapper">
+        <canvas id="minimap-canvas" width="180" height="180"></canvas>
+        <div class="minimap-legend">藍點: 你 ｜ 黃點: 任務目標</div>
+      </div>
+    </div>
+
+    <!-- Center-Top Mission Banner (Listening / Playground Action / Toast) -->
+    <div id="mission-banner" class="hidden">
+      <div id="mission-banner-en">Go straight. Turn left.</div>
+      <div id="mission-banner-zh"></div>
+      <div id="mission-banner-progress"></div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast-container"></div>
+
+    <!-- Bottom Center: Interaction Prompt & Quick Inventory Bar -->
+    <div id="interaction-prompt" class="hidden">
+      <span class="key-badge">E</span>
+      <span id="interaction-text">與 Leo 交談</span>
+    </div>
+
+    <!-- Mobile / On-screen Action Controls -->
+    <div id="touch-joystick" role="group" aria-label="移動搖桿">
+      <span class="joy-dir joy-up">▲</span><span class="joy-dir joy-down">▼</span>
+      <span class="joy-dir joy-left">◀</span><span class="joy-dir joy-right">▶</span>
+      <div id="touch-stick"></div>
+    </div>
+    <div id="touch-look-hint">滑動畫面轉視角</div>
+    <div id="quick-action-bar">
+      <button id="btn-action-jump" class="action-pill">⬆️ 跳躍<span class="keyboard-suffix"> Jump (Space)</span></button>
+      <button id="btn-action-run" class="action-pill">🏃 跑步<span class="keyboard-suffix"> Run (Shift)</span></button>
+      <button id="btn-action-interact" class="action-pill">✋ 互動<span class="keyboard-suffix">/拾取 (E)</span></button>
+    </div>
+  </div>
+
+  <!-- NPC Dialogue & Quest Modal -->
+  <div id="dialogue-modal" class="modal-backdrop hidden">
+    <div class="dialogue-box">
+      <div class="dialogue-header">
+        <div class="npc-avatar" id="dlg-avatar">👦</div>
+        <div class="npc-info">
+          <div class="npc-name" id="dlg-name">Leo</div>
+          <div class="npc-role" id="dlg-role">外國交換小夥伴</div>
+        </div>
+        <button id="btn-dlg-speak" class="btn-speak" title="朗讀英語">🔊 朗讀 Listen</button>
+        <button id="btn-dlg-close" class="btn-close">✕</button>
+      </div>
+
+      <div class="dialogue-body">
+        <div class="dlg-english" id="dlg-en"></div>
+        <div class="dlg-chinese" id="dlg-zh"></div>
+        <div class="dlg-visual-hint hidden" id="dlg-visual-hint"></div>
+        <button id="btn-show-hint" class="btn-hint hidden">💡 顯示中文提示 Show Hint</button>
+      </div>
+
+      <!-- Optional Speaking Practice (High Grade) -->
+      <div id="speaking-practice-box" class="speaking-box hidden">
+        <div class="speaking-title">🎤 口語練習挑戰（選配 Speaking Practice）</div>
+        <div class="speaking-target" id="speaking-target-text"></div>
+        <div class="speaking-controls">
+          <button id="btn-start-mic" class="btn-mic">🎙️ 按住或點擊唸出來 Speak</button>
+          <span id="speaking-status" class="speaking-status">點擊麥克風練習發音，或直接點選下方選項繼續</span>
+        </div>
+      </div>
+
+      <!-- Interactive Options / Quest Action Buttons -->
+      <div class="dialogue-options" id="dlg-options"></div>
+    </div>
+  </div>
+
+  <!-- Inventory Modal -->
+  <div id="inventory-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>🎒 小導遊背包 Inventory</h2>
+        <button class="btn-close" data-close="inventory-modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">這裡收藏著你在南和國小找到的書籍、花朵、蔬菜、學用品與蝴蝶圖鑑！</p>
+        <div id="inventory-grid" class="inventory-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- English Achievement Passport Modal -->
+  <div id="passport-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-wide">
+      <div class="modal-header passport-header">
+        <h2>📘 南和英語成就護照 English Passport</h2>
+        <button class="btn-close" data-close="passport-modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="passport-profile">
+          <div>導遊姓名：<strong id="passport-player-name">南和小導遊</strong></div>
+          <div>挑戰難度：<strong id="passport-diff-label">低年級模式</strong></div>
+          <div>任務進度：<strong id="passport-quest-count">0 / 10</strong></div>
+        </div>
+        <h3 class="sub-heading">🏅 英語成就徽章 Badges</h3>
+        <div id="badges-grid" class="badges-grid"></div>
+        <h3 class="sub-heading">📋 10 大校園任務清單 Campus Quests</h3>
+        <div id="quest-list-grid" class="quest-list-grid"></div>
+        <div class="passport-footer">
+          <button id="btn-view-certificate" class="btn-primary hidden">🎓 領取南和英語導遊證書</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Campus Map & Quick Travel Modal -->
+  <div id="map-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h2>🗺️ 南和國小 3D 校園導覽地圖</h2>
+        <button class="btn-close" data-close="map-modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">點擊任一地點可查看英語學習重點，或直接「快速移動」到該地點（聽力導航任務進行中除外）。</p>
+        <div id="campus-map-grid" class="campus-map-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>⚙️ 遊戲設定 Settings</h2>
+        <button class="btn-close" data-close="settings-modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="setting-item">
+          <label>切換年級難度：</label>
+          <select id="setting-diff-select">
+            <option value="low">低年級模式（圖像+中文+慢速語音）</option>
+            <option value="mid">中年級模式（簡單英語+可選提示）</option>
+            <option value="high">高年級模式（多步驟+純英語+口語練習）</option>
+          </select>
+        </div>
+        <div class="setting-item">
+          <label>導遊姓名：</label>
+          <input id="setting-name-input" type="text" maxlength="16" />
+        </div>
+        <div class="setting-actions">
+          <button id="btn-save-settings" class="btn-primary">💾 儲存設定</button>
+          <button id="btn-reset-progress" class="btn-danger">🔄 重新開始所有任務</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Certificate Modal -->
+  <div id="certificate-modal" class="modal-backdrop hidden">
+    <div class="certificate-wrapper">
+      <button class="btn-close cert-close" data-close="certificate-modal">✕</button>
+      <div id="certificate-card" class="certificate-card">
+        <div class="cert-border">
+          <div class="cert-ribbon">🏆 CERTIFICATE OF ACHIEVEMENT 🏆</div>
+          <h1 class="cert-title">南和國小英語導遊證書</h1>
+          <div class="cert-subtitle">Nanhe Elementary School Little English Tour Guide</div>
+          <p class="cert-body">茲證明</p>
+          <div class="cert-name" id="cert-player-name">南和小導遊</div>
+          <p class="cert-desc">
+            成功帶領外國朋友 Leo 完成南和國小十大校園英語情境任務，<br />
+            展現優秀的英語聽力、詞彙運用、生活溝通與校園導覽能力，特頒此證！
+          </p>
+          <div class="cert-badges-row" id="cert-badges-row"></div>
+          <div class="cert-meta">
+            <div>挑戰模式：<span id="cert-diff">低年級模式</span></div>
+            <div>頒發日期：<span id="cert-date"></span></div>
+            <div>認證單位：南和國小英語探索中心</div>
+          </div>
+        </div>
+      </div>
+      <div class="cert-actions">
+        <button id="btn-print-cert" class="btn-primary">🖨️ 列印 / 儲存證書 PDF</button>
+        <button class="btn-secondary" data-close="certificate-modal">繼續自由探索校園</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Scripts (Classic scripts for zero-CORS file:// compatibility) -->
+  <script src="js/audio.js"></script>
+  <script src="js/quests.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

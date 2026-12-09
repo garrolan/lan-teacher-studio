@@ -1,7 +1,7 @@
 /**
  * js/game.js
  * Core 3D Simulation, Drill State Machine, Random Events, Minimap & Evaluation Card
- * GAME 02｜南和校園防災小英雄 (Nanhe Safety Heroes)
+ * 南和校園防災小英雄 (Nanhe Safety Heroes)
  */
 (function () {
   const { ASSEMBLY_POINT, COMMAND_CENTER, SCENARIOS, RANDOM_EVENTS } = window.NANHE_DATA;

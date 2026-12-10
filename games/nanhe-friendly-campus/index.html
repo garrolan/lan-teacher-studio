@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>南和友善校園大冒險｜3D 校園探索 RPG</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="vendor/three.min.js"></script>
+</head>
+<body>
+  <!-- 3D WebGL Campus Container -->
+  <div id="game-container"></div>
+
+  <!-- Confetti Celebration Canvas -->
+  <canvas id="fx-confetti"></canvas>
+
+  <!-- Big Center Celebration Banner (Item Pickup / Step Clear!) -->
+  <div id="big-banner" class="big-banner hidden">
+    <div id="big-banner-icon" class="big-banner-icon">🎁</div>
+    <div id="big-banner-title" class="big-banner-title">獲得道具！</div>
+    <div id="big-banner-sub" class="big-banner-sub">星空舞台工具組</div>
+  </div>
+
+  <!-- =========================================================
+       TITLE SCREEN — 南和友善校園大冒險
+  ========================================================== -->
+  <div id="title-screen" class="overlay-screen">
+    <div class="title-card">
+      <div class="title-header">
+        <div class="title-badge">🏫 南和國小・友善校園 3D 探索遊戲</div>
+        <h1>🏫 南和友善校園大冒險</h1>
+        <p class="subtitle">Nanhe Friendly Campus Adventure — 自由探索 × 多元任務</p>
+      </div>
+
+      <p class="story-intro">
+        歡迎來到陽光燦爛的南和國小！化身「<strong>南和友善小尖兵</strong>」，<br />
+        細心閱讀線索、自由探索蝴蝶館、和童農場、操場、行政樓與校門口！<br />
+        每次冒險都會隨機出現不同玩法：<strong>連鎖尋寶、現場事件、多點線索搜查、推理找對協助者</strong>，收集 <strong>7 大友善徽章</strong>！
+      </p>
+
+      <div class="filter-panel">
+        <div class="filter-group">
+          <label for="player-name-input">🎒 小尖兵暱稱（僅存本機）</label>
+          <input id="player-name-input" type="text" maxlength="14" value="南和友善小尖兵" placeholder="輸入你的暱稱" />
+        </div>
+        <div class="filter-group">
+          <label for="filter-mode">🎮 任務出現方式</label>
+          <select id="filter-mode">
+            <option value="random">🎲 隨機冒險（每次順序與玩法不同）</option>
+            <option value="custom">🎯 自訂任務類型 / 主題</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="filter-grade">📚 適齡年級</label>
+          <select id="filter-grade">
+            <option value="all">全部年級（1～6年級）</option>
+            <option value="low">低年級（1～2年級）</option>
+            <option value="mid">中年級（3～4年級）</option>
+            <option value="high">高年級（5～6年級）</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="filter-quest-type">🧩 任務玩法篩選（自訂用）</label>
+          <select id="filter-quest-type">
+            <option value="all">全部 4 種多元玩法混合</option>
+            <option value="abc_chain">🔗 連鎖尋寶（A→B→C）</option>
+            <option value="direct_encounter">⚡ 現場突發事件</option>
+            <option value="clue_search">🔍 校園多點搜查</option>
+            <option value="choose_helper">🧠 推理找對幫手</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="title-actions">
+        <button id="btn-start-game" class="btn-primary btn-xl">🎲 隨機出發開始探索</button>
+        <button id="btn-pick-quest-title" class="btn-secondary btn-lg">🎯 自選任務出發</button>
+        <button id="btn-open-codex-title" class="btn-ghost btn-lg">🏅 友善圖鑑</button>
+        <button id="btn-open-qr-title" class="btn-ghost btn-lg">📱 QR 入口</button>
+      </div>
+
+      <div class="controls-hint-bar touch-title-hints">
+        <span>🕹️ 左下搖桿自由探索</span><span>👆 拖曳轉視角</span><span>📖 讀線索找目標（卡關可點「💡 提示」）</span>
+      </div>
+      <div class="controls-hint-bar keyboard-title-hints">
+        <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / 方向鍵 自由探索</span>
+        <span><kbd>Space</kbd> 跳躍</span>
+        <span><kbd>E</kbd> 對話 / 撿寶物</span>
+        <span><kbd>H</kbd> 開啟 5 秒提示</span>
+        <span>滑鼠拖曳 轉視角</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       IN-GAME HUD (CLEAN, LARGE FONT, ONE FOCUSED QUEST AT A TIME)
+  ========================================================== -->
+  <div id="hud" class="hidden">
+    <!-- Top Left: Current Focused Mission Clue Card (NO spoiler GPS!) -->
+    <div id="hud-top-left">
+      <div class="quest-card">
+        <div class="quest-top-row">
+          <span id="hud-quest-type" class="quest-pill">🔍 校園多點搜查</span>
+          <div id="hud-progress-chips" class="abc-steps"></div>
+        </div>
+        <div id="hud-quest-title" class="quest-title">任務標題</div>
+        <div id="hud-quest-step" class="quest-step-desc">請閱讀任務線索，自由探索校園尋找目標！</div>
+      </div>
+    </div>
+
+    <!-- Top Right: Compact Toolbar & Minimap -->
+    <div id="hud-top-right">
+      <div class="hud-toolbar">
+        <button id="btn-hud-random" class="hud-btn" title="隨機換一個不同玩法的任務">🎲 換任務</button>
+        <button id="btn-hud-quests" class="hud-btn" title="自選校園任務">🧭 任務表</button>
+        <button id="btn-hud-codex" class="hud-btn" title="查看徽章與道具圖鑑 (B)">🏅 圖鑑 <strong id="hud-badge-count">0/7</strong></button>
+        <button id="btn-hud-deck" class="hud-btn" title="12大教育主題 30張事件卡">📚 12主題</button>
+        <button id="btn-hud-sound" class="hud-btn" title="音效開關">🔊</button>
+        <button id="btn-hud-menu" class="hud-btn" title="回首頁">🏠</button>
+      </div>
+
+      <div id="minimap-wrapper">
+        <canvas id="minimap-canvas" width="200" height="165"></canvas>
+        <div class="minimap-legend">
+          <span><i class="dot-blue"></i>你</span>
+          <span><i class="dot-orange"></i>校園師長與夥伴</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Center Toast -->
+    <div id="hud-top-center">
+      <div id="feedback-toast" class="feedback-toast hidden">
+        <span id="feedback-icon">✨</span>
+        <span id="feedback-text">跟著地上的金色星光前進吧！</span>
+      </div>
+    </div>
+
+    <!-- Touch Joystick -->
+    <div id="touch-move" aria-label="移動搖桿" role="group">
+      <div id="touch-stick" aria-hidden="true"><span>▲</span></div>
+      <small aria-hidden="true">移動</small>
+    </div>
+
+    <!-- Bottom Center: Huge Clear Context Prompt & Action Buttons -->
+    <div id="hud-bottom-center">
+      <div id="interact-prompt" class="interact-prompt hidden">
+        <kbd>E</kbd> <span id="interact-prompt-text">與老師對話</span>
+      </div>
+
+      <div class="action-dock">
+        <button id="act-interact" class="action-btn primary-act" title="對話 / 撿道具 (E)">
+          <span class="act-icon">✨</span>
+          <span class="act-label">互動 / 拿道具</span>
+        </button>
+        <button id="act-jump" class="action-btn jump-act" title="跳躍 (Space)">
+          <span class="act-icon">🦘</span>
+          <span class="act-label">跳躍</span>
+        </button>
+        <button id="act-hint" class="action-btn" title="需要幫忙時開啟 5 秒方向提示 (H)">
+          <span class="act-icon">💡</span>
+          <span class="act-label">提示 (5秒)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       SCENARIO / EVENT MODAL (ONE EVENT AT A TIME, LARGE READABLE FONTS)
+  ========================================================== -->
+  <div id="scenario-modal" class="overlay-screen modal-backdrop hidden">
+    <div class="modal-card scenario-modal-card">
+      <div class="modal-top-bar">
+        <div class="modal-tags" id="sc-modal-tags"></div>
+        <button id="btn-close-scenario" class="btn-icon-close" title="關閉視窗">✕</button>
+      </div>
+      <h2 id="sc-modal-title" class="sc-title">事件標題</h2>
+      <p id="sc-modal-summary" class="sc-summary">事件簡介</p>
+
+      <div id="sc-interactive-stage" class="sc-interactive-stage"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       RPG DIALOGUE / ITEM PICKUP MODAL (BIG & CLEAR)
+  ========================================================== -->
+  <div id="info-modal" class="overlay-screen modal-backdrop hidden">
+    <div class="modal-card info-modal-card">
+      <div id="info-modal-badge" class="event-badge">📚 校園訊息</div>
+      <h2 id="info-modal-title" class="info-title">老師的委託</h2>
+      <div id="info-modal-body" class="info-modal-body"></div>
+      <div id="info-modal-actions" class="info-modal-actions"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       QUEST LIST MODAL (自選 4 大類多元校園任務)
+  ========================================================== -->
+  <div id="quest-modal" class="overlay-screen modal-backdrop hidden">
+    <div class="modal-card codex-card">
+      <div class="modal-header">
+        <h2>🧭 自由挑選南和校園任務（4 種多元玩法）</h2>
+        <button id="btn-close-quests" class="btn-icon-close">✕</button>
+      </div>
+      <div id="quest-list-grid" class="deck-grid"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       FRIENDLY CAMPUS CODEX MODAL (友善小尖兵成長圖鑑)
+  ========================================================== -->
+  <div id="codex-modal" class="overlay-screen modal-backdrop hidden">
+    <div class="modal-card codex-card">
+      <div class="modal-header">
+        <h2>🏅 南和友善小尖兵圖鑑</h2>
+        <button id="btn-close-codex" class="btn-icon-close">✕</button>
+      </div>
+      <div class="codex-tabs">
+        <button class="codex-tab active" data-tab="badges">🏅 7大能力徽章</button>
+        <button class="codex-tab" data-tab="items">🎒 收集到的寶物道具</button>
+        <button class="codex-tab" data-tab="sel">💛 SEL 5核心能力</button>
+        <button class="codex-tab" data-tab="stories">📜 已完成故事</button>
+      </div>
+      <div id="codex-content" class="codex-content"></div>
+      <div class="codex-footer">
+        <span class="privacy-note">🔒 紀錄僅存於本機瀏覽器，不需登入、不蒐集學生個資。</span>
+        <button id="btn-reset-progress" class="btn-text-danger">🔄 重新開始紀錄</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       12 TOPICS / 30 EVENT CARDS LIBRARY MODAL (老師選題 / 自由挑戰)
+  ========================================================== -->
+  <div id="deck-modal" class="overlay-screen modal-backdrop hidden">
+    <div class="modal-card deck-card">
+      <div class="modal-header">
+        <h2>📚 12 大友善教育主題・30 張情境卡</h2>
+        <button id="btn-close-deck" class="btn-icon-close">✕</button>
+      </div>
+      <div class="deck-filter-bar">
+        <select id="deck-topic-select"><option value="all">全部 12 大教育主題</option></select>
+        <select id="deck-grade-select">
+          <option value="all">全部年級</option>
+          <option value="low">低年級</option>
+          <option value="mid">中年級</option>
+          <option value="high">高年級</option>
+        </select>
+        <button id="btn-deck-random" class="btn-chip">🎲 隨機挑戰一題</button>
+      </div>
+      <div id="deck-grid" class="deck-grid"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       QR CODE ENTRY MODAL
+  ========================================================== -->
+  <div id="qr-modal" class="overlay-screen modal-backdrop hidden">
+    <div class="modal-card qr-card">
+      <div class="modal-header">
+        <h2>📱 班級平板與手機 QR Code 入口</h2>
+        <button id="btn-close-qr" class="btn-icon-close">✕</button>
+      </div>
+      <p class="qr-desc">
+        將本資料夾部署至網頁後，掃描 QR Code 即可免登入直接遊玩！支援網址參數（如 <code>?grade=mid</code>）。
+      </p>
+      <div class="qr-box">
+        <canvas id="qr-canvas" width="210" height="210"></canvas>
+        <div class="qr-url-area">
+          <input id="qr-url-input" type="text" />
+          <div class="qr-preset-btns">
+            <button class="btn-chip" data-qs="?grade=low">低年級</button>
+            <button class="btn-chip" data-qs="?grade=mid">中年級</button>
+            <button class="btn-chip" data-qs="?grade=high">高年級</button>
+            <button class="btn-chip" data-qs="">全部</button>
+          </div>
+          <button id="btn-copy-url" class="btn-secondary">📋 複製連結</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Scripts -->
+  <script src="js/audio.js"></script>
+  <script src="js/data_framework.js"></script>
+  <script src="js/data_events.js"></script>
+  <script src="js/campus.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

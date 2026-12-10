@@ -8,6 +8,14 @@ window.STUDIO_ITEMS = [
     icon: "clapperboard"
   },
   {
+    title: "南和友善校園大冒險",
+    description: "探索 3D 南和校園，透過尋寶、現場事件、線索搜查和推理找幫手，練習友善互動並收集 7 種徽章。",
+    category: "game",
+    href: "games/nanhe-friendly-campus/",
+    tag: "友善校園",
+    icon: "heart-handshake"
+  },
+  {
     title: "南和好客庄——消失的聲音",
     description: "探索 3D 南和校園，聽海陸腔客語真人發音，透過對話和聽力任務找回聲音碎片。可選初學、自由探索或聽力挑戰。",
     category: "game",

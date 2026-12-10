@@ -8,6 +8,14 @@ window.STUDIO_ITEMS = [
     icon: "clapperboard"
   },
   {
+    title: "從南和出發——世界旅行家",
+    description: "從南和國小出發，旋轉 3D 地球探索六個旅行目的地，完成文化任務，收集護照印章與紀念品。",
+    category: "game",
+    href: "games/nanhe-world-traveler/",
+    tag: "國際教育",
+    icon: "globe"
+  },
+  {
     title: "南和友善校園大冒險",
     description: "探索 3D 南和校園，透過尋寶、現場事件、線索搜查和推理找幫手，練習友善互動並收集 7 種徽章。",
     category: "game",

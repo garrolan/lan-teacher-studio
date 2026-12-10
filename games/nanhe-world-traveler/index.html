@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>從南和出發——世界旅行家</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="vendor/three.min.js"></script>
+</head>
+<body>
+  <!-- 3D WebGL World Container -->
+  <div id="game-container"></div>
+
+  <!-- Confetti Canvas -->
+  <canvas id="fx-confetti"></canvas>
+
+  <!-- Travel Portal Transition Overlay -->
+  <div id="travel-transition" class="travel-transition hidden">
+    <div class="travel-plane">✈️</div>
+    <div id="travel-transition-text" class="travel-transition-text">正在啟動神祕 3D 地球儀...</div>
+  </div>
+
+  <!-- Big Celebration Banner -->
+  <div id="big-banner" class="big-banner hidden">
+    <div id="big-banner-icon" class="big-banner-icon">🛂</div>
+    <div id="big-banner-title" class="big-banner-title">獲得護照印章！</div>
+    <div id="big-banner-sub" class="big-banner-sub">JAPAN・櫻花鐵道章</div>
+  </div>
+
+  <!-- =========================================================
+       TITLE SCREEN
+  ========================================================== -->
+  <div id="title-screen" class="overlay-screen">
+    <div class="title-card">
+      <div class="title-header">
+        <div class="title-badge">國際教育 3D 探索遊戲</div>
+        <h1>🌍 從南和出發——世界旅行家</h1>
+        <p class="subtitle">From Nanhe to the World — 旋轉 3D 地球・探索世界文化・收藏護照印章</p>
+      </div>
+
+      <p class="story-intro">
+        在南和國小下操場中央，出現了一顆發亮的<strong>神祕 3D 地球儀</strong>！<br />
+        從家鄉<strong>臺灣新竹關西</strong>出發，自由旋轉地球、飛往世界各地認識建築、交通、飲食、語言與現代科技，<br />
+        收集各國<strong>護照印章</strong>與<strong>文化紀念品</strong>，帶回<strong>南和世界旅行展示館</strong>陳列吧！
+      </p>
+
+      <div class="mode-selector">
+        <button id="mode-free-btn" class="mode-card" type="button">
+          <div class="mode-icon">🧭</div>
+          <div class="mode-name">自由旅行模式</div>
+          <div class="mode-desc">無壓力自由旋轉地球、逛遍各國 3D 景點與聆聽各國問候語</div>
+        </button>
+        <button id="mode-quest-btn" class="mode-card active" type="button">
+          <div class="mode-icon">🎯</div>
+          <div class="mode-name">任務旅行模式</div>
+          <div class="mode-desc">挑戰隨機文化任務與跨國比較，收集全部護照印章與紀念品</div>
+        </button>
+      </div>
+
+      <div class="filter-panel">
+        <div class="filter-group">
+          <label for="player-name-input">🎒 小旅行家暱稱（僅存本機，不註冊、不蒐集個資）</label>
+          <input id="player-name-input" type="text" maxlength="14" value="南和世界旅行家" placeholder="輸入你的暱稱" />
+        </div>
+      </div>
+
+      <div class="title-actions">
+        <button id="btn-start-game" class="btn-primary btn-xl">🚀 從南和國小出發</button>
+        <button id="btn-open-atlas-title" class="btn-secondary btn-lg">📘 旅行圖鑑</button>
+        <button id="btn-open-qr-title" class="btn-ghost btn-lg">📱 QR 入口</button>
+      </div>
+
+      <div class="controls-hint-bar">
+        <span>🕹️ 搖桿 / WASD 移動</span>
+        <span>👆 拖曳旋轉視角與地球</span>
+        <span>✨ 點擊或按 E 互動</span>
+        <span>🌍 隨時按 M 開啟 3D 地球</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       IN-GAME HUD
+  ========================================================== -->
+  <div id="hud" class="hidden">
+    <!-- Top Left: Location & Mode / Mission Card -->
+    <div id="hud-top-left">
+      <div class="quest-card">
+        <div class="quest-top-row">
+          <span id="hud-layer-badge" class="quest-pill">🏫 南和國小旅行基地</span>
+          <button id="btn-toggle-mode" class="mode-pill" title="切換自由旅行或任務旅行模式">🎯 任務旅行</button>
+        </div>
+        <div id="hud-mission-title" class="quest-title">走向下操場中央的 3D 地球儀出發吧！</div>
+        <div id="hud-mission-desc" class="quest-step-desc">也可以先找老師解鎖臺灣起點章，或找教導主任挑戰跨國比較！</div>
+      </div>
+    </div>
+
+    <!-- Top Right: Toolbar & Minimap -->
+    <div id="hud-top-right">
+      <div class="hud-toolbar">
+        <button id="btn-hud-globe" class="hud-btn hud-btn-accent" title="開啟 3D 互動地球 (M)">🌍 3D地球</button>
+        <button id="btn-hud-home" class="hud-btn" title="回到南和國小旅行基地">🏫 回南和</button>
+        <button id="btn-hud-atlas" class="hud-btn" title="世界旅行圖鑑與護照">🛂 護照 <strong id="hud-stamp-count">0/6</strong></button>
+        <button id="btn-hud-sound" class="hud-btn" title="音效與語音開關">🔊</button>
+        <button id="btn-hud-menu" class="hud-btn" title="回首頁">🏠</button>
+      </div>
+
+      <div id="minimap-wrapper">
+        <canvas id="minimap-canvas" width="196" height="156"></canvas>
+        <div class="minimap-legend">
+          <span><i class="dot-blue"></i>你</span>
+          <span><i class="dot-gold"></i>傳送門/地球儀</span>
+          <span><i class="dot-orange"></i>文化探索點</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Center Toast -->
+    <div id="hud-top-center">
+      <div id="feedback-toast" class="feedback-toast hidden">
+        <span id="feedback-icon">✨</span>
+        <span id="feedback-text">歡迎來到南和世界旅行基地！</span>
+      </div>
+    </div>
+
+    <!-- Layer 2: 3D Globe Quick Controls Overlay -->
+    <div id="globe-hud" class="globe-hud hidden">
+      <div class="globe-tip-bar">
+        🌍 拖曳自由旋轉 3D 地球・點擊地球上的國家標記或下方快捷鍵探索文化！
+      </div>
+      <div class="globe-zoom-controls">
+        <button id="btn-globe-zoom-in" class="globe-ctrl-btn" title="放大地球">➕</button>
+        <button id="btn-globe-zoom-out" class="globe-ctrl-btn" title="縮小地球">➖</button>
+        <button id="btn-globe-reset" class="globe-ctrl-btn" title="重設視角回到臺灣">🇹🇼</button>
+      </div>
+      <div id="globe-country-bar" class="globe-country-bar"></div>
+    </div>
+
+    <!-- Layer 1 & 3: Touch Joystick -->
+    <div id="touch-move" aria-label="移動搖桿" role="group">
+      <div id="touch-stick" aria-hidden="true"><span>▲</span></div>
+      <small aria-hidden="true">移動</small>
+    </div>
+
+    <!-- Layer 1 & 3: Bottom Action Dock -->
+    <div id="hud-bottom-center">
+      <div id="interact-prompt" class="interact-prompt hidden">
+        <kbd>E</kbd> <span id="interact-prompt-text">互動</span>
+      </div>
+      <div class="action-dock">
+        <button id="act-interact" class="action-btn primary-act" title="對話 / 互動 (E)">
+          <span class="act-icon">✨</span>
+          <span class="act-label">互動探索</span>
+        </button>
+        <button id="act-jump" class="action-btn jump-act" title="跳躍 (Space)">
+          <span class="act-icon">🦘</span>
+          <span class="act-label">跳躍</span>
+        </button>
+        <button id="act-open-globe" class="action-btn globe-act" title="開啟 3D 地球儀 (M)">
+          <span class="act-icon">🌍</span>
+          <span class="act-label">3D 地球</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       COUNTRY KNOWLEDGE & LAUNCH MODAL (3 Focused Views, Large Text)
+  ========================================================== -->
+  <div id="country-modal" class="overlay-screen modal-backdrop hidden">
+    <div class="modal-card country-card">
+      <div class="modal-header">
+        <div class="country-header-left">
+          <span id="cm-flag" class="cm-flag">🇯🇵</span>
+          <div>
+            <h2 id="cm-name">日本 Japan</h2>
+            <div id="cm-status-badge" class="status-pill playable">✅ 可探索 3D 場景</div>
+          </div>
+        </div>
+        <button id="btn-close-country" class="btn-icon-close" title="關閉">✕</button>
+      </div>
+
+      <!-- Focused View Switcher (No Cramming!) -->
+      <div class="cm-view-tabs">
+        <button class="cm-view-tab active" data-view="overview" type="button">🗺️ 國家速覽</button>
+        <button class="cm-view-tab" data-view="greetings" type="button">🗣️ 問候語發音</button>
+        <button class="cm-view-tab" data-view="culture" type="button">📚 文化小卡 (10主題)</button>
+      </div>
+
+      <!-- View 1: Overview -->
+      <div id="cm-view-overview" class="cm-view-panel">
+        <div id="cm-meta-grid" class="cm-meta-grid"></div>
+        <p id="cm-summary" class="cm-summary"></p>
+      </div>
+
+      <!-- View 2: Greetings -->
+      <div id="cm-view-greetings" class="cm-view-panel hidden">
+        <div class="cm-section-title">🗣️ 點擊卡片，聆聽當地親切問候語</div>
+        <div id="cm-greetings" class="cm-greetings"></div>
+      </div>
+
+      <!-- View 3: Single Focused Culture Card at a Time -->
+      <div id="cm-view-culture" class="cm-view-panel hidden">
+        <div class="cm-card-pager">
+          <button id="btn-domain-prev" class="btn-ghost btn-sm" type="button">◀ 上一主題</button>
+          <span id="cm-domain-counter" class="domain-counter">第 1 / 10 主題</span>
+          <button id="btn-domain-next" class="btn-ghost btn-sm" type="button">下一主題 ▶</button>
+        </div>
+        <div id="cm-domain-body" class="cm-domain-body"></div>
+        <div id="cm-domain-tabs" class="cm-domain-tabs"></div>
+      </div>
+
+      <div id="cm-actions" class="cm-actions"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       INTERACTIVE NPC / CULTURAL TASK / COMPARE MODAL
+  ========================================================== -->
+  <div id="task-modal" class="overlay-screen modal-backdrop hidden">
+    <div class="modal-card task-card">
+      <div class="modal-header">
+        <div id="tm-badge" class="quest-pill">✨ 文化互動任務</div>
+        <button id="btn-close-task" class="btn-icon-close" title="關閉">✕</button>
+      </div>
+      <h2 id="tm-title" class="tm-title">任務標題</h2>
+      <div id="tm-body" class="tm-body"></div>
+      <div id="tm-actions" class="tm-actions"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       WORLD TRAVEL ATLAS & PASSPORT MODAL
+  ========================================================== -->
+  <div id="atlas-modal" class="overlay-screen modal-backdrop hidden">
+    <div class="modal-card atlas-card">
+      <div class="modal-header">
+        <h2>📘 南和世界旅行圖鑑與護照</h2>
+        <button id="btn-close-atlas" class="btn-icon-close" title="關閉">✕</button>
+      </div>
+      <div class="atlas-tabs">
+        <button class="atlas-tab active" data-tab="passport">🛂 護照印章</button>
+        <button class="atlas-tab" data-tab="souvenirs">🎁 展示館紀念品</button>
+        <button class="atlas-tab" data-tab="compare">🌐 跨國比較任務</button>
+        <button class="atlas-tab" data-tab="future">🗺️ 未來擴充藍圖</button>
+      </div>
+      <div id="atlas-content" class="atlas-content"></div>
+      <div class="atlas-footer">
+        <span class="privacy-note">🔒 學習紀錄僅存於本機瀏覽器，不需登入、不蒐集學生個資。</span>
+        <button id="btn-reset-progress" class="btn-text-danger">🔄 重新開始紀錄</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       QR CODE & HTTPS ENTRY MODAL
+  ========================================================== -->
+  <div id="qr-modal" class="overlay-screen modal-backdrop hidden">
+    <div class="modal-card qr-card">
+      <div class="modal-header">
+        <h2>📱 班級平板與手機 QR Code 入口</h2>
+        <button id="btn-close-qr" class="btn-icon-close" title="關閉">✕</button>
+      </div>
+      <p class="qr-desc">
+        部署至 HTTPS 網站（如 GitHub Pages、學校主機）後，學生掃描 QR Code 即可直接遊玩，不需註冊帳號或提供個資！
+      </p>
+      <div class="qr-box">
+        <img id="qr-img" alt="遊戲網址 QR Code" width="210" height="210" />
+        <div id="qr-fallback-note" class="qr-fallback-note hidden">目前為離線本機開啟，部署至 HTTPS 網址後即自動顯示掃碼 QR Code。</div>
+      </div>
+      <div class="qr-url-row">
+        <input id="qr-url-input" type="text" readonly />
+        <button id="btn-copy-url" class="btn-primary">📋 複製網址</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modular Data & Engine Scripts -->
+  <script src="data/countries.js"></script>
+  <script src="data/quests.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/scene_campus.js"></script>
+  <script src="js/scene_globe.js"></script>
+  <script src="js/scene_countries.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

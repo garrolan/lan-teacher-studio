@@ -8,6 +8,14 @@ window.STUDIO_ITEMS = [
     icon: "clapperboard"
   },
   {
+    title: "南和閱讀旅行社：校園故事委託所",
+    description: "跟著五位領航角色走訪校園與客庄場景，閱讀文本、找出線索、解決故事委託，完成可列印的閱讀手帳。",
+    category: "game",
+    href: "games/nanhe-reading-travel/",
+    tag: "閱讀素養",
+    icon: "book-open"
+  },
+  {
     title: "從南和出發——世界旅行家",
     description: "從南和國小出發，旋轉 3D 地球探索六個旅行目的地，完成文化任務，收集護照印章與紀念品。",
     category: "game",

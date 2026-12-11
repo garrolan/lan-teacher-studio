@@ -8,6 +8,14 @@ window.STUDIO_ITEMS = [
     icon: "clapperboard"
   },
   {
+    title: "南和下了一場雨：校園生態經營",
+    description: "在 Q 版南和校園微縮盤展開三回合季節事件卡牌對決，避開風險牌與地形相剋，並將累積雨水與熟成堆肥分配給和童農場，收成六色彩虹餐桌。",
+    category: "game",
+    href: "games/nanhe-rain-eco/",
+    tag: "永續生態",
+    icon: "sprout"
+  },
+  {
     title: "南和閱讀旅行社：校園故事委託所",
     description: "跟著五位領航角色走訪校園與客庄場景，閱讀文本、找出線索、解決故事委託，完成可列印的閱讀手帳。",
     category: "game",

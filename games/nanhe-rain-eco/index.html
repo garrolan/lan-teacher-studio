@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>南和校園永續生態經營</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app" class="tabletop-app">
+    <!-- Top HUD Strip -->
+    <header class="top-bar">
+      <div class="brand-area">
+        <div class="brand-badge">🃏</div>
+        <div class="brand-text">
+          <h1>南和校園永續生態經營</h1>
+          <p class="brand-sub">Q版微縮校園 × 生態卡牌對戰</p>
+        </div>
+      </div>
+
+      <div class="hud-metrics" id="hud-metrics" aria-live="polite">
+        <div class="metric-pill"><span class="metric-icon">🚶</span><div class="metric-body"><span class="metric-label">舒適通行</span><strong class="metric-val" id="val-walk">40</strong></div></div>
+        <div class="metric-pill"><span class="metric-icon">💧</span><div class="metric-body"><span class="metric-label">非飲用雨水</span><strong class="metric-val" id="val-water">15 L</strong></div></div>
+        <div class="metric-pill"><span class="metric-icon">🦋</span><div class="metric-body"><span class="metric-label">水陸生態</span><strong class="metric-val" id="val-eco">35</strong></div></div>
+        <div class="metric-pill"><span class="metric-icon">🤝</span><div class="metric-body"><span class="metric-label">社區共好</span><strong class="metric-val" id="val-community">25</strong></div></div>
+        <div class="metric-pill"><span class="metric-icon">🪴</span><div class="metric-body"><span class="metric-label">熟成堆肥</span><strong class="metric-val" id="val-compost">1 份</strong></div></div>
+      </div>
+
+      <div class="top-actions">
+        <button type="button" id="btn-info" class="icon-btn" title="遊戲說明與模擬邊界" aria-label="遊戲說明">ℹ️</button>
+        <button type="button" id="btn-mute" class="icon-btn" title="切換音效" aria-label="切換音效">🔊</button>
+      </div>
+    </header>
+
+    <!-- Opponent Event Challenge Strip -->
+    <section class="opponent-strip hidden" id="opponent-strip" aria-live="polite">
+      <div class="opp-card-mini">
+        <div class="opp-icon-box" id="opp-icon">🌧️</div>
+        <div class="opp-info">
+          <div class="opp-badges">
+            <span class="opp-round" id="opp-round">第 1 / 3 回合・季節挑戰</span>
+            <span class="opp-season" id="opp-season">夏季對流雨</span>
+          </div>
+          <h2 id="opp-title">午後強陣雨突襲</h2>
+        </div>
+      </div>
+
+      <div class="opp-clash-box">
+        <div class="opp-tip" id="opp-tip"></div>
+        <div class="clash-labels">
+          <span>🛡️ 目前防禦 <strong id="preview-def">0</strong></span>
+          <span>⚔️ 挑戰目標 <strong id="preview-threat">95</strong></span>
+        </div>
+        <div class="clash-track">
+          <div class="clash-fill" id="clash-fill" style="width:0%"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Center Wooden Tabletop Arena: Enlarged Q-Style Miniature Nanhe Campus -->
+    <main class="arena-wrap">
+      <div class="wood-board-frame">
+        <div class="board-stage" id="board-stage">
+          <div id="campus-svg-host" class="campus-svg-host"></div>
+          <canvas id="fx-canvas" class="fx-canvas"></canvas>
+          <div id="spot-layer" class="spot-layer"></div>
+          <div id="float-layer" class="float-layer"></div>
+
+          <div id="event-banner" class="rain-banner hidden" aria-live="polite">
+            <span id="event-banner-icon">⚔️</span>
+            <span id="event-banner-text">環境事件對決中…</span>
+          </div>
+          <div id="domino-feed" class="domino-feed" aria-live="polite"></div>
+          <div id="spot-ribbon" class="spot-ribbon hidden" aria-live="polite"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Tabletop Fanned Hand Dock -->
+    <footer class="hand-dock hidden" id="hand-dock" aria-label="玩家生態手牌區">
+      <div class="dock-side dock-left">
+        <div class="energy-orb-box" id="energy-counter" aria-label="本回合行動能量">
+          <span class="orb filled"></span>
+          <span class="orb filled"></span>
+          <span class="orb filled"></span>
+          <span class="orb-text">⚡ 3 / 3</span>
+        </div>
+        <button type="button" id="btn-undo-round" class="btn btn-dock-ghost">↩️ 撤回本回合</button>
+      </div>
+
+      <div class="hand-fan" id="hand-grid" role="radiogroup" aria-label="本回合生態手牌"></div>
+
+      <div class="dock-side dock-right">
+        <button type="button" id="btn-redraw" class="btn btn-dock-ghost">🔄 重抽 (1)</button>
+        <button type="button" id="btn-resolve-round" class="btn btn-battle btn-duel-go" disabled>
+          ⚔️ 迎戰！
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- =========================================================
+       TABLETOP OVERLAYS (Storybook Cover, Event Card Pop, Result, Farm, Settlement)
+       ========================================================= -->
+
+  <!-- Overlay 0: Illustrated Storybook Title Cover -->
+  <div id="overlay-intro" class="table-overlay">
+    <div class="cover-plaque">
+      <div class="cover-crest">🌿 南和國小・校本永續桌遊 🦋</div>
+      <h2 class="cover-title">南和校園永續生態經營</h2>
+      <p class="cover-subtitle">Q版微縮校園 × 季節事件卡牌對決 × 六色彩虹餐桌</p>
+
+      <div class="cover-cards-grid">
+        <div class="cover-feature">
+          <span class="cf-icon">🌦️</span>
+          <strong>12 種突發季節事件</strong>
+          <p>每回合抽出一張事件卡彈至中央！目標隨回合節節升高，防禦失敗將遭受真實扣分衝擊。</p>
+        </div>
+        <div class="cover-feature">
+          <span class="cf-icon">⚠️</span>
+          <strong>生剋反效果＆風險陷阱牌</strong>
+          <p>小心「無蓋水桶、化學藥劑、水泥封平」等爛牌！放錯地點（如水生池排乾／倒落葉）也會大扣分！</p>
+        </div>
+        <div class="cover-feature">
+          <span class="cf-icon">🌈</span>
+          <strong>逐株分配水肥・收成彩虹卡</strong>
+          <p>雨水與跨回合熟成堆肥皆有限，須逐一分配給 6 色蔬菜，親手收成專屬彩虹蔬菜卡端上餐桌！</p>
+        </div>
+      </div>
+
+      <p class="cover-footnote">※ 全校 12 處互動點位皆標示「模擬配置」，防禦力與水量為簡化教學模型，非實地工程預測。</p>
+      <button type="button" id="btn-start-game" class="btn btn-cover-start btn-lg full-width">
+        🃏 抽牌開戰！迎接第 1 回合事件
+      </button>
+    </div>
+  </div>
+
+  <!-- Overlay 1: Dramatic Center-Screen Event Card Popup! -->
+  <div id="overlay-event-pop" class="table-overlay hidden">
+    <div class="event-popup-card" id="event-popup-card">
+      <div class="ep-head">
+        <span class="ep-round" id="ep-round">第 1 / 3 回合・突發環境事件！</span>
+        <span class="ep-season" id="ep-season">夏季對流雨</span>
+      </div>
+      <div class="ep-art-frame" id="ep-art-frame"></div>
+      <div class="ep-body">
+        <h2 id="ep-title">午後強陣雨突襲</h2>
+        <div class="ep-threat-badge" id="ep-threat">⚔️ 本回合挑戰目標：95 防禦力</div>
+        <p class="ep-summary" id="ep-summary"></p>
+        <div class="ep-tip" id="ep-tip"></div>
+        <div class="ep-warn" id="ep-warn"></div>
+      </div>
+      <button type="button" id="btn-accept-event" class="btn btn-battle btn-lg full-width">
+        ⚔️ 接受挑戰・開始出牌！
+      </button>
+    </div>
+  </div>
+
+  <!-- Overlay 2: Round Battle Result -->
+  <div id="overlay-round-result" class="table-overlay hidden">
+    <div class="table-modal">
+      <div class="eyebrow" id="res-eyebrow">第 1 回合戰報</div>
+      <div class="result-banner" id="res-banner">🏆 防禦成功！</div>
+      <div class="res-score-row" id="res-score-row"></div>
+      <div class="compost-mature-box hidden" id="compost-mature-box"></div>
+      <div class="domino-list" id="battle-log-list"></div>
+      <button type="button" id="btn-next-round" class="btn btn-primary btn-lg full-width">
+        🃏 進入下一回合
+      </button>
+    </div>
+  </div>
+
+  <!-- Overlay 3: Hetong Farm Per-Plant Resource Allocation & Illustrated Crop Cards -->
+  <div id="overlay-farm" class="table-overlay hidden">
+    <div class="table-modal xwide-modal">
+      <div class="eyebrow">終局收成：和童農場 6 色彩虹菜圃</div>
+      <h2>把有限的雨水與熟成堆肥，逐一分配給想收成的植物！</h2>
+      <p class="lead-text">
+        每一株蔬菜都有專屬的水分、熟成堆肥與環境條件，<strong>資源有限、不能一律全給</strong>！精打細算決定本局要收成哪些彩虹蔬菜卡：
+      </p>
+
+      <div class="farm-pool-bar" id="farm-pool-bar">
+        <div class="pool-pill pool-water">💧 剩餘非飲用雨水：<strong id="pool-water-val">0 L</strong></div>
+        <div class="pool-pill pool-compost">🪴 剩餘熟成堆肥：<strong id="pool-compost-val">0 份</strong></div>
+        <button type="button" id="btn-reset-farm" class="btn btn-sm btn-secondary">↩️ 全部重配</button>
+      </div>
+
+      <div class="crop-card-grid" id="farm-beds"></div>
+
+      <div class="farm-note" id="farm-note"></div>
+      <button type="button" id="btn-to-chef" class="btn btn-primary btn-lg full-width">
+        🍽️ 採收已熟成蔬菜！端上健康小廚師彩虹餐桌
+      </button>
+    </div>
+  </div>
+
+  <!-- Overlay 4: Rainbow Table with Collectible Vegetable Cards & Final Settlement -->
+  <div id="overlay-settlement" class="table-overlay hidden">
+    <div class="table-modal xwide-modal">
+      <div class="eyebrow">健康小廚師・彩虹餐桌與三回合總戰報</div>
+      <div class="strategy-badge" id="strategy-badge">🏆 稱號</div>
+      <h2 id="settlement-headline">彩虹餐桌開動！</h2>
+      <div class="rainbow-meter" id="rainbow-meter"></div>
+      <div class="round-history-row" id="round-history-row"></div>
+      <div class="harvest-card-showcase" id="rainbow-table"></div>
+      <div class="settlement-metrics" id="settlement-metrics"></div>
+      <div class="tradeoff-box" id="tradeoff-box"></div>
+      <div class="science-box">
+        <strong>🔍 校園永續小筆記：</strong>
+        <ul>
+          <li>落葉堆肥需要時間發酵熟成，不會瞬間生成；本遊戲收集的落葉須等到下一回合才熟成可用。</li>
+          <li>有蓋雨水桶須加蓋或加細網防蚊，露天無蓋容器會孳生病媒蚊造成反效果。</li>
+          <li>蝴蝶需要蜜源與寄主植物；果菜授粉由蝴蝶、蜜蜂、食蚜蠅與風力等共同完成，並非只靠蝴蝶。</li>
+        </ul>
+      </div>
+      <button type="button" id="btn-new-game" class="btn btn-primary btn-lg full-width">
+        🃏 開啟新局（隨機抽全新 3 張季節挑戰卡）
+      </button>
+    </div>
+  </div>
+
+  <!-- Info Modal -->
+  <div id="info-modal" class="table-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="info-modal-title">
+    <div class="table-modal">
+      <div class="modal-head">
+        <h3 id="info-modal-title">關於《南和校園永續生態經營》</h3>
+        <button type="button" id="btn-close-info" class="icon-btn" aria-label="關閉">✕</button>
+      </div>
+      <div class="modal-body">
+        <p><strong>1. Q 版全校微縮盤：</strong>依據既有南和國小校園空間模型繪製，包含上操場（左／中／右）、下操場、水生池、教學大樓與中廊、行政樓、蝴蝶生態園、社區活動中心、和童農場、蝴蝶館、廚房、大榕樹與校門口圓環。</p>
+        <p><strong>2. 模擬配置與教學邊界：</strong>12 處互動點位皆屬教學示意「模擬配置」，不代表校園實地既有設施；防禦力、水量與分數為簡化教學模型，非實地工程預測。</p>
+        <p><strong>3. 戰術挑戰：</strong>手牌混有風險陷阱牌（無蓋水桶、化學藥劑、水泥封平），且地點或事件相剋會造成扣分反效果；和童農場須逐株分配有限雨水與熟成堆肥。</p>
+      </div>
+      <button type="button" id="btn-close-info-bottom" class="btn btn-primary full-width">我知道了</button>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/board.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

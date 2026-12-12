@@ -1,0 +1,85 @@
+/* Clear, touch-friendly panels for the warm campus scene. */
+:root {--ink:#183e4d;--sea:#195971;--sun:#f7c648;--paper:#fff9eb}
+body,button,input,select {font-family:"Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
+button:focus-visible,input:focus-visible,select:focus-visible {outline:3px solid #1875aa;outline-offset:3px}
+.overlay-screen {background:linear-gradient(90deg,#1737467d 0%,#1f4d4b39 54%,transparent);align-items:center;justify-content:flex-start;padding:clamp(12px,4vw,62px)}
+.title-card {width:min(100%,520px);max-width:520px;text-align:left;background:#fff9ebf7;border:1px solid #fffdf7;border-radius:26px;box-shadow:0 20px 70px #153d4c4f;padding:clamp(16px,3vw,36px);margin:0;max-height:calc(100dvh - 26px);overflow:auto}
+.title-mark {background:#f7c648;border-radius:50%;place-items:center;display:grid;width:35px;height:35px;color:#674721;font-size:22px}
+.title-card h1 {font-size:clamp(2rem,4.1vw,3.25rem);line-height:1.02;letter-spacing:-.035em;color:#183e4d;text-shadow:none;background:none;-webkit-text-fill-color:#183e4d;margin:.26em 0 .12em}
+.title-card .subtitle {color:#246780;font-size:clamp(.95rem,2.1vw,1.23rem);letter-spacing:.08em;margin:0 0 15px;font-weight:800}
+.title-card .story-intro {font-size:.96rem;color:#375b61;line-height:1.55;margin-bottom:16px}
+.mobile-break {display:none}
+.setup-row {justify-content:flex-start}
+.avatar-picker {border-color:#decca5;border-radius:13px}
+.avatar-picker label span {background:#fff0cc;color:#234958}
+.diff-card {border-radius:13px!important;background:#fffdf3;color:var(--ink);padding:8px 5px!important;min-width:0}
+.diff-card.active {background:#ffe496!important;color:#234958;border-color:#d19120!important}
+.diff-desc {font-size:.69rem!important}
+.diff-en {font-size:.66rem!important;letter-spacing:0!important}
+.diff-icon {font-size:1.15rem!important}
+.title-actions {justify-content:flex-start;gap:8px}
+.btn-primary,.primary-opt {background:#1d697d!important;color:#fff!important;border:1px solid #16586d!important;box-shadow:0 3px 0 #144f5f}
+.btn-primary:hover,.primary-opt:hover {background:#1c576c!important}
+.title-card .controls-hint-bar {font-size:.72rem;justify-content:flex-start;border-top:1px solid #e5d8b7;margin-top:14px;padding-top:12px}
+.hud-btn {color:#183e4d}
+#scene-tools {position:fixed;right:16px;top:292px;display:grid;gap:7px;pointer-events:auto}
+#scene-tools button,.caption-tools button {border:1px solid #e7d3a8;border-radius:9px;background:#fffbef;color:#224e61;min-height:40px;padding:6px 10px;font-weight:800}
+#floor-label {border-radius:14px;background:#ffecab;color:#17455c;padding:2px 6px;font-size:.7rem;font-weight:800}
+#field-captions {position:fixed;z-index:12;bottom:136px;left:50%;transform:translateX(-50%);width:min(470px,calc(100vw - 28px));background:#123b48f2;color:#fff9e8;border:1px solid #e9cf91;border-radius:14px;box-shadow:0 4px 18px #11333b3a;padding:8px 13px;pointer-events:auto}
+.caption-tools {display:flex;gap:5px;flex-wrap:wrap}
+.caption-tools button {min-height:32px;font-size:.8rem;padding:4px 8px}
+#btn-caption-close {margin-left:auto}
+#caption-content {display:grid;gap:2px;margin-top:6px}
+#caption-en {font-size:clamp(1rem,2vw,1.19rem);font-weight:750}
+#caption-zh,#field-audio-status {font-size:.84rem;color:#ffe6aa}
+#field-audio-status:empty {display:none}
+#mission-banner {width:min(500px,62vw);pointer-events:none}
+#large-map {display:block;max-width:100%;height:auto;border-radius:12px;border:1px solid #cfc6a5;margin:0 auto 14px}
+.dialogue-card {background:#fff9eb;border:2px solid #eac672;max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain}
+.dialogue-header {gap:10px}
+.dialogue-listen {background:#fffdf5;border:1px solid #dfd4b4;border-radius:14px;padding:12px 14px;margin:0 0 9px;color:var(--ink)}
+.scene-meta {display:flex;justify-content:space-between;font-size:.81rem;color:#5c685e}
+#dlg-en {font-weight:800;font-size:clamp(1.12rem,2.4vw,1.56rem);line-height:1.42;margin:.42em 0 .15em}
+#dlg-zh {color:#315c68;margin:0 0 .65em}
+.listen-buttons {display:flex;flex-wrap:wrap;gap:6px}
+.listen-buttons button {min-height:41px;margin:0;background:#e5f4ed!important;color:#174e58!important;border:1px solid #accbc2;font-weight:750;border-radius:9px}
+#dlg-audio-status {color:#43636a;font-size:.79rem;min-height:1em;margin-top:4px}
+.dialogue-feedback {color:#785127;font-weight:750;margin:4px 0}
+.dialogue-feedback:empty {display:none}
+.dialogue-options .dlg-opt-btn {min-height:44px}
+.modal-card {background:#fff9ed;max-height:calc(100dvh - 24px)}
+#webgl-error {background:#ffe5c7;padding:.7em;border-radius:10px}
+@media(pointer:coarse) {
+  #field-captions {bottom:188px;width:min(440px,calc(100vw - 22px));padding:7px 9px}
+  #scene-tools {top:auto;bottom:245px;right:10px}
+  #scene-tools button {min-height:42px;font-size:.72rem}
+}
+@media(max-width:720px) {
+  #scene-tools {top:68px;right:12px}
+}
+@media(max-width:600px) {
+  .overlay-screen {padding:10px;justify-content:center}
+  .title-card {padding:15px;max-height:calc(100dvh - 24px)}
+  .title-card .subtitle,.title-card .story-intro {margin-bottom:8px}
+  .title-card h1 {font-size:clamp(1.6rem,8.6vw,2.4rem)}
+  .title-card .controls-hint-bar {display:none}
+  #hud-top-left {max-width:44vw;left:10px;top:10px}
+  #hud-top-right {max-width:48vw;right:10px;top:10px}
+  .hud-toolbar {flex-wrap:wrap;justify-content:flex-end;gap:4px}
+  .hud-btn {padding:5px 7px;font-size:.74rem}
+  #scene-tools {top:116px;right:10px}
+  #quick-action-bar {bottom:12px;gap:5px;max-width:96vw}
+  #quick-action-bar .action-pill {padding:6px 9px;font-size:.76rem}
+  #interaction-prompt {bottom:64px}
+  #field-captions {bottom:122px;padding:7px 9px}
+  #mission-banner {width:min(92vw,450px);top:145px}
+  .dialogue-listen {padding:9px}
+}
+@media(max-height:550px) and (pointer:coarse) {
+  #field-captions {bottom:13px;width:min(340px,43vw)}
+  #scene-tools {top:93px;bottom:auto}
+  #mission-banner {top:8px;width:40vw}
+  .title-card {max-width:480px}
+  .title-mark,.title-card .controls-hint-bar {display:none}
+}
+

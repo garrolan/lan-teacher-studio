@@ -17,6 +17,8 @@
     activeListeningMission: null, // { questId, targetPos, targetLabel, audioText }
     activeActionMission: null, // { questId, steps, currentIdx, runTimer }
     currentZoneId: 'gate',
+    floor: 1,
+    collected: [],
     modalOpen: false
   };
 
@@ -37,7 +39,7 @@
   // Player physics
   let playerVelY = 0;
   let isGrounded = true;
-  let walkCycle = 0;
+
   let stepCooldown = 0;
   let nearestInteractable = null;
 
@@ -57,7 +59,8 @@
         difficulty: state.difficulty,
         completedQuests: state.completedQuests,
         acceptedQuests: state.acceptedQuests,
-        inventory: state.inventory
+        inventory: state.inventory,
+          collected: state.collected
       }));
     } catch (e) {}
   }
@@ -97,12 +100,12 @@
 
     renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, coarsePointer.matches ? 1.4 : 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, coarsePointer.matches ? 1.25 : 1.5));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     $('game-container').appendChild(renderer.domElement);
 
-    world = window.NanheWorld.buildCampus(scene);
+    world = window.NanheWorld.buildCampus(scene, renderer);
 
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
@@ -178,7 +181,8 @@
         return;
       }
 
-      if (state.modalOpen) return;
+      if (state.modalOpen || e.repeat && ['KeyE','KeyP','KeyI','KeyM'].includes(code)) return;
+      if(code.startsWith('Arrow'))e.preventDefault();
 
       if (code === 'Space') {
         e.preventDefault();
@@ -251,6 +255,8 @@
     });
   }
 
+  function onCourt(){const p=world.player.position;return state.floor===1 && Math.abs(p.x)<26 && p.z<-8.4 && p.z>-20.8;}
+
   function triggerJump() {
     if (!isGrounded || state.modalOpen) return;
     playerVelY = 9.2;
@@ -258,7 +264,7 @@
     window.NanheAudio.playJump();
 
     // Check Playground Action Mission: Jump!
-    if (state.activeActionMission) {
+    if (state.activeActionMission && onCourt()) {
       const step = state.activeActionMission.steps[state.activeActionMission.currentIdx];
       if (step === 'jump') {
         advanceActionMissionStep('太棒了！完成跳躍 Jump！');
@@ -285,13 +291,13 @@
     }
 
     // Check collectibles
-    const activeItems = world.collectibles.filter(c => !c.userData.collected && c.visible);
+    const activeItems = world.collectibles.filter(c => !c.userData.collected && c.visible && c.userData.floor===state.floor);
     const hitItems = raycaster.intersectObjects(activeItems, true);
     if (hitItems.length > 0) {
       let obj = hitItems[0].object;
       while (obj && !obj.userData.isCollectible) obj = obj.parent;
       if (obj && obj.userData.isCollectible) {
-        if (world.player.position.distanceTo(obj.position) < 10) {
+        if (world.player.position.distanceTo(obj.position) < 6) {
           collectItem(obj);
         } else {
           showToast('請再走近一點才能拾取物品喔！', true);
@@ -301,12 +307,12 @@
     }
 
     // Check NPCs
-    const hitNpcs = raycaster.intersectObjects(world.npcs, true);
+    const hitNpcs = raycaster.intersectObjects(world.npcs.filter(n=>n.visible && n.userData.floor===state.floor), true);
     if (hitNpcs.length > 0) {
       let obj = hitNpcs[0].object;
       while (obj && !obj.userData.isNPC) obj = obj.parent;
       if (obj && obj.userData.isNPC) {
-        if (world.player.position.distanceTo(obj.position) < 12) {
+        if (world.player.position.distanceTo(obj.position) < 6) {
           interactWithNpc(obj);
         } else {
           showToast('請走近 NPC 再點擊交談喔！', true);
@@ -316,15 +322,34 @@
   }
 
   function interactWithNpc(npc) {
-    if (npc.userData.greeting) {
-      showToast(npc.userData.greeting);
-      return;
-    }
     openNpcDialogue(npc.userData.questId);
+  }
+
+  function snapTo(x,z,floor,yaw=0) {
+    state.floor=floor;
+    const y=floor===2?4.15:world.ground(x,z);
+    world.player.position.set(x,y,z);
+    world.player.rotation.y=Math.PI+yaw;
+    if(world.leoCompanion.visible) world.leoCompanion.position.set(x-.7,y,z-.7);
+    isGrounded=true;playerVelY=0;
+    cameraYaw=yaw;
+    cameraPitch=.46;
+    camera.position.set(x+Math.sin(yaw)*7,y+6.8,z+Math.cos(yaw)*7);
+    $('floor-label').textContent=floor+'F';
   }
 
   function triggerInteract() {
     if (!nearestInteractable || state.modalOpen) return;
+    if(nearestInteractable.type==='stairs'){
+      if(state.floor===1) {
+        snapTo(0,13.3,2);
+        hear(extra.stairsUp);
+      }else{
+        snapTo(0,9.5,1);
+        hear(extra.stairsDown);
+      }
+      return;
+    }
     if (nearestInteractable.type === 'npc') {
       interactWithNpc(nearestInteractable.obj);
     } else if (nearestInteractable.type === 'item') {
@@ -360,9 +385,10 @@
     const def = window.NanheData.ITEMS[itemId];
     itemMesh.userData.collected = true;
     itemMesh.visible = false;
+    state.collected.push(world.collectibles.indexOf(itemMesh));
     addItemToInventory(itemId, 1);
     window.NanheAudio.playPickup();
-    window.NanheAudio.speak(def.en, state.difficulty);
+    hear({en:def.en, zh:def.zh},state.difficulty==='low'?'slow':'normal');
     showToast(`🎒 拾取：${def.icon} ${def.zh} (${def.en})`);
     updateQuestTracker();
   }
@@ -372,7 +398,7 @@
     return window.NanheData.QUEST_ORDER.find(id => !state.completedQuests.includes(id)) || null;
   }
 
-  function completeQuest(questId) {
+  function completeQuest(questId,reply=null) {
     const q = window.NanheData.QUESTS[questId];
     if (!state.completedQuests.includes(questId)) {
       state.completedQuests.push(questId);
@@ -405,253 +431,190 @@
     updateQuestTracker();
     saveProgress();
 
-    // If Activity Center completed (or all 10 completed), offer Certificate!
-    if (questId === 'activity_center' || state.completedQuests.length === window.NanheData.QUEST_ORDER.length) {
-      setTimeout(() => openCertificateModal(), 900);
+    const finished=()=>hear(stations[questId].finish,state.difficulty==='low'?'slow':'normal');
+    if(reply)hear(reply).then(ok=>{if(ok) finished();});else finished();
+    if(state.completedQuests.length===window.NanheData.QUEST_ORDER.length){
+      $('btn-finish').classList.remove('hidden');
     }
   }
 
-  // ---------- NPC Dialogue System ----------
+  const {stations, nav, travel, extra, clean} = window.NanheLines;
+  let dialogueRevision = 0;
+  let playingArrival;
+  let lastHeard;
+  const heardZones = new Set();
+
+  function hear(line, rate='normal') {
+    lastHeard=line;
+    $('caption-en').textContent=line.en;
+    $('caption-zh').textContent=line.zh;
+    $('field-captions').classList.remove('hidden');
+    return window.NanheAudio.speak(line.en,rate);
+  }
+
   function openNpcDialogue(questId) {
     const q = window.NanheData.QUESTS[questId];
-    const tier = q.tiers[state.difficulty];
-    const isDone = state.completedQuests.includes(questId);
-
+    const tier = q?.tiers[state.difficulty];
+    const station = stations[questId];
     clearHeldControls();
     state.modalOpen = true;
     $('dialogue-modal').classList.remove('hidden');
-    $('dlg-avatar').textContent = q.npcAvatar;
-    $('dlg-name').textContent = q.npcName;
-    $('dlg-role').textContent = q.npcRole;
-
-    const enEl = $('dlg-en');
-    const zhEl = $('dlg-zh');
-    const visEl = $('dlg-visual-hint');
-    const hintBtn = $('btn-show-hint');
-    const speakBox = $('speaking-practice-box');
-    const optsEl = $('dlg-options');
-
-    optsEl.innerHTML = '';
-    visEl.classList.add('hidden');
-    hintBtn.classList.add('hidden');
-    speakBox.classList.add('hidden');
-
-    // Replay TTS button
-    let currentSpeakText = tier.enPlain || q.titleEn;
-    $('btn-dlg-speak').onclick = () => window.NanheAudio.speak(currentSpeakText, state.difficulty);
-
-    // Helper for difficulty-based Chinese display
-    function applyTierHint(zhText, visualText) {
-      if (state.difficulty === 'low') {
-        zhEl.textContent = zhText || '';
-        zhEl.classList.remove('hidden');
-        if (visualText) {
-          visEl.textContent = visualText;
-          visEl.classList.remove('hidden');
+    $('dlg-avatar').textContent = q?.npcAvatar || '👨‍🏫';
+    $('dlg-name').textContent = q?.npcName || '陳主任 Director Chen';
+    $('dlg-role').textContent = q?.npcRole || '校園導覽';
+    const enEl = $('dlg-en'), zhEl = $('dlg-zh'), choices = $('dlg-options');
+    const speakers = {leo:'Leo',staff:q?.npcName || '陳主任 Director Chen',guide:'小導遊 · Your guide'};
+    const display = (value, englishOnly=false) => {
+      enEl.textContent=value.en;
+      zhEl.textContent=value.zh;
+      $('scene-speaker').textContent=speakers[value.voice];
+      $('dlg-text').classList.toggle('hidden',englishOnly);
+      $('btn-show-hint').textContent=englishOnly?'顯示中英字幕':'隱藏字幕，練習聽力';
+      $('btn-show-hint').setAttribute('aria-expanded',String(!englishOnly));
+    };
+    let currentLines=[], hideFirst=false, index=0;
+    function page(lines, listenFirst=false, autoplay=true) {
+      ++dialogueRevision;
+      window.NanheAudio.stop();
+      currentLines=lines;
+      hideFirst=listenFirst;
+      index=0;
+      display(lines[0],hideFirst);
+      $('line-count').textContent=lines.length>1?'1 / '+lines.length:'';
+      $('btn-next-line').classList.toggle('hidden',lines.length<2);
+      if(autoplay) play(state.difficulty==='low'?'slow':'normal');
+    }
+    async function play(rate,all=true) {
+      const own=++dialogueRevision;
+      for(let i=index;i<currentLines.length;i++){
+        index=i;
+        display(currentLines[i], $('dlg-text').classList.contains('hidden'));
+        $('line-count').textContent=currentLines.length>1?(i+1)+' / '+currentLines.length:'';
+        const success=await window.NanheAudio.speak(currentLines[i].en,rate);
+        if(own!==dialogueRevision) return;
+        if(!success){
+          display(currentLines[i],false);
+          return;
         }
-      } else if (state.difficulty === 'mid') {
-        zhEl.textContent = zhText || '';
-        zhEl.classList.add('hidden');
-        if (zhText) {
-          hintBtn.classList.remove('hidden');
-          hintBtn.onclick = () => {
-            zhEl.classList.toggle('hidden');
-          };
-        }
-      } else {
-        // High grade: pure English, emergency hint toggle + optional speaking practice
-        zhEl.textContent = zhText || '';
-        zhEl.classList.add('hidden');
-        if (zhText) {
-          hintBtn.classList.remove('hidden');
-          hintBtn.onclick = () => zhEl.classList.toggle('hidden');
-        }
-        if (q.speakPractice && !isDone) {
-          speakBox.classList.remove('hidden');
-          $('speaking-target-text').textContent = `"${q.speakPractice}"`;
-          $('speaking-status').textContent = '點擊麥克風挑戰唸出句子，或直接點下方選項繼續';
-          const micBtn = $('btn-start-mic');
-          micBtn.classList.remove('listening');
-          micBtn.onclick = () => {
-            micBtn.classList.add('listening');
-            window.NanheAudio.startListening(
-              q.speakPractice,
-              (transcript, passed) => {
-                micBtn.classList.remove('listening');
-                if (passed) {
-                  window.NanheAudio.playSuccess();
-                  $('speaking-status').textContent = `🌟 太棒了！辨識結果：「${transcript}」發音很清楚！`;
-                } else {
-                  $('speaking-status').textContent = `聽到：「${transcript}」— 可以再試一次，或直接點下方選項！`;
-                }
-              },
-              (statusMsg) => {
-                $('speaking-status').textContent = statusMsg;
-              }
-            );
-          };
-        }
+        if(!all)break;
       }
     }
-
-    if (isDone) {
-      enEl.innerHTML = `Great job! You already completed <strong>${q.titleEn}</strong>!`;
-      currentSpeakText = `Great job! You already completed ${q.titleEn}!`;
-      zhEl.textContent = `你已經完成「${q.titleZh}」任務囉！可以繼續探索其他南和校園地點！`;
-      zhEl.classList.remove('hidden');
-      window.NanheAudio.speak(currentSpeakText, state.difficulty);
-
-      const closeBtn = document.createElement('button');
-      closeBtn.className = 'dlg-opt-btn primary-opt';
-      closeBtn.textContent = '繼續探索校園 Continue Exploring';
-      closeBtn.onclick = closeAllModals;
-      optsEl.appendChild(closeBtn);
+    $('btn-dlg-speak').onclick=()=>{index=0;play('normal');};
+    $('btn-dlg-slow').onclick=()=>{index=0;play('slow');};
+    $('btn-dlg-stop').onclick=()=>{++dialogueRevision;window.NanheAudio.stop();$('dlg-audio-status').textContent='已停止';};
+    $('btn-next-line').onclick=()=>{index=(index+1)%currentLines.length;play(state.difficulty==='low'?'slow':'normal',false);};
+    $('btn-show-hint').onclick=()=>display(currentLines[index],!$('dlg-text').classList.contains('hidden'));
+    choices.replaceChildren();
+    const message = document.createElement('p');
+    message.className='dialogue-feedback';
+    message.setAttribute('role','status');
+    choices.append(message);
+    function button(label, action, primary=false) {
+      const btn=document.createElement('button');
+      btn.className='dlg-opt-btn'+(primary?' primary-opt':'');
+      btn.textContent=label;
+      btn.onclick=action;
+      choices.append(btn);
+    }
+    function line(en,zh,voice='staff'){return {en,zh,voice};}
+    function wrong(){
+      window.NanheAudio.playWrong();
+      message.textContent='再聽一次，換一個答案試試看。 Listen again and try another answer.';
+    }
+    function finish(reply=null) {
+      closeAllModals();
+      completeQuest(questId,reply);
+    }
+    if(!q || state.completedQuests.includes(questId)){
+      page([q ? station.finish : extra.office]);
+      button('繼續探索　Continue',closeAllModals,true);
       return;
     }
-
-    // Quest type handlers
-    if (q.type === 'dialogue' || q.type === 'presentation') {
-      enEl.innerHTML = tier.en;
-      currentSpeakText = tier.enPlain;
-      applyTierHint(tier.zh, tier.visualHint);
-      window.NanheAudio.speak(currentSpeakText, state.difficulty);
-
-      tier.options.forEach(opt => {
-        const btn = document.createElement('button');
-        btn.className = 'dlg-opt-btn';
-        btn.innerHTML = `<span>${opt.text}${state.difficulty === 'low' && opt.zh ? `<br><small style="color:#64748b">${opt.zh}</small>` : ''}</span><span>💬</span>`;
-        btn.onclick = () => {
-          if (opt.correct) {
-            window.NanheAudio.speak(opt.text.replace(/[^\w\s!.,?']/g, ''), state.difficulty);
-            closeAllModals();
-            completeQuest(questId);
-          } else {
-            window.NanheAudio.playWrong();
-            showToast('再想想看喔！聽聽看對方的英語說什麼 😊', true);
-          }
-        };
-        optsEl.appendChild(btn);
-      });
-    } else if (q.type === 'listening_nav') {
-      enEl.innerHTML = tier.en;
-      currentSpeakText = tier.enPlain;
-      applyTierHint(tier.zh, tier.visualHint);
-      window.NanheAudio.speak(currentSpeakText, state.difficulty);
-
-      const startBtn = document.createElement('button');
-      startBtn.className = 'dlg-opt-btn primary-opt';
-      startBtn.textContent = '🧭 開始聽力導航！親自走去目的地 Start Listening Mission';
-      startBtn.onclick = () => {
-        if (!state.acceptedQuests.includes(questId)) state.acceptedQuests.push(questId);
-        state.activeListeningMission = {
-          questId,
-          targetPos: tier.targetPos,
-          targetLabel: tier.targetLabel,
-          audioText: tier.enPlain,
-          zhHint: tier.zh
-        };
-        closeAllModals();
-        showListeningBanner();
-        window.NanheAudio.speak(tier.enPlain, state.difficulty);
-        updateQuestTracker();
-      };
-      optsEl.appendChild(startBtn);
-    } else if (q.type === 'item_quest') {
-      enEl.innerHTML = tier.en;
-      currentSpeakText = tier.enPlain;
-      applyTierHint(tier.zh, tier.visualHint);
-      window.NanheAudio.speak(currentSpeakText, state.difficulty);
-
-      const req = tier.requiredItems;
-      const reqSummary = Object.entries(req).map(([id, qty]) => {
-        const def = window.NanheData.ITEMS[id];
-        const have = state.inventory[id] || 0;
-        return `${def.icon} ${def.en} (${have}/${qty})`;
-      }).join(' ｜ ');
-
-      const statusDiv = document.createElement('div');
-      statusDiv.style.cssText = 'font-size:0.9rem;font-weight:800;color:#1e3a8a;margin-bottom:4px;';
-      statusDiv.textContent = '目前背包進度：' + reqSummary;
-      optsEl.appendChild(statusDiv);
-
-      if (hasRequiredItems(req)) {
-        const deliverBtn = document.createElement('button');
-        deliverBtn.className = 'dlg-opt-btn primary-opt';
-        deliverBtn.textContent = '🎁 交付物品完成任務！Deliver Items';
-        deliverBtn.onclick = () => {
-          consumeRequiredItems(req);
+    if((questId==='activity_center' && getNextQuestId()!==questId) ||
+      (questId==='library' && !state.completedQuests.includes('corridor'))) {
+      message.textContent=questId==='library'?'請先到中廊接藍主任的聽力導航。':'先完成其他九項任務，再回來向葉校長發表。';
+      page(station.intro,false,false);
+      button('返回校園　Back to campus',closeAllModals,true);
+      return;
+    }
+    if(questId==='corridor' && state.activeListeningMission){
+      page([nav[state.difficulty]],state.difficulty!=='low');
+      button('繼續聽力導航　Continue walking',closeAllModals,true);
+      return;
+    }
+    const taskLine = questId==='corridor' ? nav[state.difficulty] : line(tier.enPlain,tier.zh,questId==='gate'?'leo':'staff');
+    function task(){
+      choices.replaceChildren(message);
+      message.textContent='';
+      if(q.type==='dialogue' || q.type==='presentation') {
+        page([taskLine],state.difficulty!=='low');
+        for(const opt of tier.options)button([opt.text,opt.zh].filter(Boolean).join(' · '),
+          ()=>opt.correct?finish(line(clean(opt.text),opt.zh || (q.id==='gate'?'你好，Leo！歡迎來到南和國小。':'這是我的學校。歡迎來參觀南和國小！'),'guide')):wrong());
+      } else if(q.type==='listening_nav') {
+        page([taskLine],state.difficulty!=='low');
+        button('出發，走到目的地　Start walking',()=>{
+          state.activeListeningMission={questId,targetPos: {x:-6.9,z:13.6}, audioText: taskLine.en, zhHint:taskLine.zh};
           closeAllModals();
-          completeQuest(questId);
-        };
-        optsEl.appendChild(deliverBtn);
-      } else {
-        const goBtn = document.createElement('button');
-        goBtn.className = 'dlg-opt-btn primary-opt';
-        goBtn.textContent = '🔍 好的！我這就去尋找物品 Find Items Now';
-        goBtn.onclick = () => {
-          if (!state.acceptedQuests.includes(questId)) state.acceptedQuests.push(questId);
-          closeAllModals();
+          showListeningBanner();
+          hear(taskLine,state.difficulty==='low'?'slow':'normal');
           updateQuestTracker();
-          showToast('請在附近尋找發光的 3D 物品，靠近按 E 或直接點擊拾取！');
-        };
-        optsEl.appendChild(goBtn);
+        },true);
+      } else if(q.type==='item_quest') {
+        page([taskLine],state.difficulty!=='low' && !state.acceptedQuests.includes(questId));
+        const req=tier.requiredItems;
+        if (state.acceptedQuests.includes(questId)) {
+          message.textContent=Object.entries(req).map(([id,n])=>{
+            const item=window.NanheData.ITEMS[id];
+            return item.icon+' '+item.en+' '+(state.inventory[id]||0)+'/'+n;
+          }).join('　');
+        }
+        if(hasRequiredItems(req)){
+          button('交付物品　Deliver items',()=>{consumeRequiredItems(req);finish();},true);
+        } else {
+          button('開始找物品　Find the items',()=>{
+            if(!state.acceptedQuests.includes(questId))state.acceptedQuests.push(questId);
+            saveProgress();
+            closeAllModals();
+            updateQuestTracker();
+            hear(taskLine,state.difficulty==='low'?'slow':'normal');
+          },true);
+        }
+      } else if(q.type==='anatomy_quiz'){
+        let question=0;
+        function quiz(){
+          choices.replaceChildren(message);
+          const item=tier.questions[question];
+          message.textContent='第 '+(question+1)+' / '+tier.questions.length+' 題';
+          page([line(item.en,item.zh)],state.difficulty!=='low');
+          const opts=item.options.slice();
+          opts.push(...opts.splice(0,(question+1)%opts.length));
+          for(const opt of opts)button(opt.text,()=>{
+            if(!opt.correct){wrong();return;}
+            window.NanheAudio.playPickup();
+            question+=1;
+            if(question>=tier.questions.length) finish();else quiz();
+          });
+        }
+        page([taskLine]);
+        button('開始辨認　Start the quiz',quiz,true);
+      } else if(q.type==='action_mission') {
+        page([taskLine]);
+        button('開始動作挑戰　Start action challenge',()=>{
+          state.activeActionMission={questId,steps:tier.steps.slice(),currentIdx:0,runTimer:0};
+          closeAllModals();
+          showActionMissionBanner();
+          updateQuestTracker();
+        },true);
       }
-    } else if (q.type === 'anatomy_quiz') {
-      let qIdx = 0;
-      function renderQuizStep() {
-        const item = tier.questions[qIdx];
-        optsEl.innerHTML = '';
-        enEl.innerHTML = `<strong>Q${qIdx + 1}/${tier.questions.length}:</strong> ${item.en}`;
-        currentSpeakText = item.en;
-        applyTierHint(item.zh, tier.visualHint);
-        window.NanheAudio.speak(currentSpeakText, state.difficulty);
-
-        item.options.forEach(opt => {
-          const btn = document.createElement('button');
-          btn.className = 'dlg-opt-btn';
-          btn.textContent = opt.text;
-          btn.onclick = () => {
-            if (opt.correct) {
-              window.NanheAudio.playPickup();
-              qIdx++;
-              if (qIdx >= tier.questions.length) {
-                closeAllModals();
-                completeQuest(questId);
-              } else {
-                renderQuizStep();
-              }
-            } else {
-              window.NanheAudio.playWrong();
-              showToast('不太對喔！觀察一下旁邊的大蝴蝶模型再選一次 🦋', true);
-            }
-          };
-          optsEl.appendChild(btn);
-        });
-      }
-      renderQuizStep();
-    } else if (q.type === 'action_mission') {
-      enEl.innerHTML = tier.en;
-      currentSpeakText = tier.enPlain;
-      applyTierHint(tier.zh, tier.visualHint);
-      window.NanheAudio.speak(currentSpeakText, state.difficulty);
-
-      const goBtn = document.createElement('button');
-      goBtn.className = 'dlg-opt-btn primary-opt';
-      goBtn.textContent = '⚽ 開始動作挑戰！Start Action Mission';
-      goBtn.onclick = () => {
-        state.activeActionMission = {
-          questId,
-          steps: tier.steps.slice(),
-          currentIdx: 0,
-          runTimer: 0
-        };
-        closeAllModals();
-        showActionMissionBanner();
-        updateQuestTracker();
-      };
-      optsEl.appendChild(goBtn);
+    }
+    if(state.acceptedQuests.includes(questId) && q.type==='item_quest'){
+      task();
+    }else{
+      page(station.intro);
+      button('前往任務　Start mission',task,true);
     }
   }
+
 
   // ---------- Listening Navigation Mission ----------
   function showListeningBanner() {
@@ -666,7 +629,7 @@
     $('mission-banner-en').textContent =
       state.difficulty === 'high' ? '🔊 Listen & Walk to the Target!' : `🔊 "${m.audioText}"`;
     $('mission-banner-zh').textContent =
-      state.difficulty === 'low' ? '直走穿過中廊，再左轉走到圖書室門口！' : '依照聽到的英語方向指令實際移動到目的地';
+      state.difficulty==='low'?m.zhHint:'依英文語音指令步行。可按「顯示中英字幕」查看提示。';
     $('mission-banner-progress').textContent = '💡 可點左側「重聽英語指令」再次播放';
   }
 
@@ -691,7 +654,7 @@
     $('mission-banner-en').textContent = `⚽ Command: ${p.en}`;
     $('mission-banner-zh').textContent = state.difficulty === 'high' ? 'Perform the action on the playground!' : p.zh;
     $('mission-banner-progress').textContent = `進度 Step ${m.currentIdx + 1} / ${m.steps.length}`;
-    window.NanheAudio.speak(p.en, state.difficulty);
+    hear(extra[step],state.difficulty==='low'?'slow':'normal');
   }
 
   function advanceActionMissionStep(msg) {
@@ -714,6 +677,7 @@
 
   // ---------- Modals ----------
   function closeAllModals() {
+    ++dialogueRevision;
     clearHeldControls();
     ['dialogue-modal', 'inventory-modal', 'passport-modal', 'map-modal', 'settings-modal', 'certificate-modal'].forEach(id => {
       $(id).classList.add('hidden');
@@ -809,6 +773,7 @@
     state.modalOpen = true;
     $('map-modal').classList.remove('hidden');
 
+    drawMap($('large-map'));
     const grid = $('campus-map-grid');
     grid.innerHTML = '';
     window.NanheData.QUEST_ORDER.forEach(qid => {
@@ -818,7 +783,7 @@
       card.className = 'map-loc-card' + (done ? ' done' : '');
       card.innerHTML = `
         <div class="map-loc-top">
-          <span>${z.icon} ${z.zh}</span>
+          <span>${z.icon} ${z.zh} · ${z.floor}F</span>
           <span>${done ? '✅' : '📍'}</span>
         </div>
         <div class="map-loc-en">${z.en}</div>
@@ -830,15 +795,14 @@
       tpBtn.style.fontSize = '0.82rem';
       tpBtn.textContent = '🚶 前往此地點 Go Here';
       tpBtn.onclick = () => {
-        if (state.activeListeningMission) {
-          showToast('聽力導航任務進行中，請親自走路前往目的地喔！', true);
+        if (state.activeListeningMission || state.activeActionMission) {
+          showToast('聽力任務進行中，請在場景內走路完成。', true);
           return;
         }
-        world.player.position.set(z.spawnPos.x, 0, z.spawnPos.z);
-        if (world.leoCompanion.visible) {
-          world.leoCompanion.position.set(z.spawnPos.x + 1.8, 0, z.spawnPos.z + 1.2);
-        }
+        snapTo(z.spawnPos.x,z.spawnPos.z,z.floor,z.id==='farm'?Math.PI:0);
         closeAllModals();
+        heardZones.add(z.id);
+        hear(travel[z.id],state.difficulty==='low'?'slow':'normal');
         showToast(`已抵達：${z.icon} ${z.zh} (${z.en})`);
       };
       card.appendChild(tpBtn);
@@ -870,7 +834,7 @@
       row.appendChild(span);
     });
     window.NanheAudio.playSuccess();
-    window.NanheAudio.speak('Congratulations! You are now a Nanhe Elementary School English Tour Guide!', state.difficulty);
+    window.NanheAudio.speak('Well done! You’re now a Nanhe English tour guide.', state.difficulty);
   }
 
   // ---------- HUD & Quest Tracker ----------
@@ -889,7 +853,7 @@
       world.beaconGroup.visible = state.difficulty === 'low';
       world.beaconGroup.position.set(
         state.activeListeningMission.targetPos.x,
-        0,
+        4.15,
         state.activeListeningMission.targetPos.z
       );
       return;
@@ -917,110 +881,41 @@
 
     // Show golden beacon for low/mid grade (subtle/off in high grade)
     world.beaconGroup.visible = state.difficulty !== 'high';
-    world.beaconGroup.position.set(z.pos.x, 0, z.pos.z);
+    world.beaconGroup.position.set(z.pos.x, z.floor===2?4.15:0, z.pos.z);
   }
 
   // ---------- Minimap (Matching 南和國小校園平面圖V2.png) ----------
-  function drawMinimap() {
-    const canvas = $('minimap-canvas');
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    const W = canvas.width;
-    const H = canvas.height;
-
-    // Map world [-74..74] x [-48..58] -> [0..W] x [0..H]
-    const toMX = x => ((x + 74) / 148) * W;
-    const toMZ = z => ((z + 48) / 106) * H;
-
-    ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = '#d8f3dc';
-    ctx.fillRect(0, 0, W, H);
-
-    // Upper Track (Red)
-    ctx.fillStyle = '#e06666';
-    ctx.fillRect(toMX(-38), toMZ(-42), toMX(38) - toMX(-38), toMZ(-28) - toMZ(-42));
-    // Lower Playground (Green)
-    ctx.fillStyle = '#2f9e6b';
-    ctx.fillRect(toMX(-33), toMZ(-22), toMX(33) - toMX(-33), toMZ(-4) - toMZ(-22));
-    // Main Building (Warm Yellow)
-    ctx.fillStyle = '#f6c26b';
-    ctx.fillRect(toMX(-47), toMZ(2), toMX(47) - toMX(-47), toMZ(22) - toMZ(2));
-    // Central Corridor
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(toMX(-4), toMZ(2), toMX(4) - toMX(-4), toMZ(22) - toMZ(2));
-    // Roundabout
-    ctx.fillStyle = '#5cb85c';
-    ctx.beginPath();
-    ctx.arc(toMX(0), toMZ(33), 8, 0, Math.PI * 2);
-    ctx.fill();
-    // Butterfly Garden (SW)
-    ctx.fillStyle = '#4ade80';
-    ctx.fillRect(toMX(-69), toMZ(27), 18, 28);
-    // Farm & Butterfly Pavilion (E)
-    ctx.fillStyle = '#a3e635';
-    ctx.fillRect(toMX(51), toMZ(-2), 18, 20);
-    ctx.fillStyle = '#c084fc';
-    ctx.fillRect(toMX(51), toMZ(12), 18, 18);
-
-    // Quest dots
-    const nextId = getNextQuestId();
-    window.NanheData.QUEST_ORDER.forEach(qid => {
-      const z = window.NanheData.ZONES[qid];
-      const done = state.completedQuests.includes(qid);
-      ctx.beginPath();
-      ctx.arc(toMX(z.pos.x), toMZ(z.pos.z), qid === nextId ? 5 : 3.2, 0, Math.PI * 2);
-      ctx.fillStyle = done ? '#22c55e' : qid === nextId ? '#facc15' : '#94a3b8';
-      ctx.fill();
-      if (qid === nextId) {
-        ctx.strokeStyle = '#92400e';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-      }
+  function drawMap(canvas) {
+    window.NanheMap.draw(canvas,{
+      player:world.player.position,heading:cameraYaw,floor:state.floor,next:getNextQuestId(),
+      done:state.completedQuests,showTarget:!(state.activeListeningMission && state.difficulty!=='low')
     });
-
-    // Player dot (Blue)
-    ctx.beginPath();
-    ctx.arc(toMX(world.player.position.x), toMZ(world.player.position.z), 4.5, 0, Math.PI * 2);
-    ctx.fillStyle = '#2563eb';
-    ctx.fill();
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 1.8;
-    ctx.stroke();
   }
 
-  // ---------- Movement, Collision & World Update ----------
-  function collidesAt(nx, nz) {
-    if (nx < -71 || nx > 71 || nz < -45 || nz > 52) return true;
-    const r = 0.65;
-    for (let i = 0; i < world.colliders.length; i++) {
-      const c = world.colliders[i];
-      if (nx + r > c.minX && nx - r < c.maxX && nz + r > c.minZ && nz - r < c.maxZ) {
-        return true;
-      }
-    }
-    return false;
+  function collidesAt(nx,nz) {
+    return !world.walkable(nx,nz,state.floor,world.player.position);
   }
 
   function animateCharacterLimbs(char, isMoving, speedMult, dt) {
-    const p = char.userData.parts;
-    if (!p) return;
-    if (isMoving) {
-      walkCycle += dt * 8 * speedMult;
-      const swing = Math.sin(walkCycle) * 0.65;
-      p.leftLeg.rotation.x = swing;
-      p.rightLeg.rotation.x = -swing;
-      p.leftArm.rotation.x = -swing * 0.8;
-      p.rightArm.rotation.x = swing * 0.8;
-    } else {
-      p.leftLeg.rotation.x *= 0.8;
-      p.rightLeg.rotation.x *= 0.8;
-      p.leftArm.rotation.x *= 0.8;
-      p.rightArm.rotation.x *= 0.8;
-    }
+    const p=char.userData.parts;
+    if(!p)return;
+    const elapsed=clock.elapsedTime;
+    p.phase+=dt*(isMoving ? 8*speedMult : 3);
+    const swing=isMoving?Math.sin(p.phase)*.56:0;
+    const blend=1-Math.exp(-12*dt);
+    p.leftLeg.rotation.x=THREE.MathUtils.lerp(p.leftLeg.rotation.x,swing,blend);
+    p.rightLeg.rotation.x=THREE.MathUtils.lerp(p.rightLeg.rotation.x,-swing,blend);
+    p.leftArm.rotation.x=THREE.MathUtils.lerp(p.leftArm.rotation.x,-swing*.72,blend);
+    p.rightArm.rotation.x=THREE.MathUtils.lerp(p.rightArm.rotation.x,swing*.72,blend);
+    p.body.position.y=isMoving?Math.abs(Math.sin(p.phase))*.089:Math.sin(elapsed*2+char.position.x)*.025;
+    p.head.rotation.z=Math.sin(elapsed*1.7+char.position.x)*.042;
+    p.eyes.scale.y=(elapsed+char.position.x*.23+17)%4.5<.115 ? .10 : 1;
   }
 
   function update(dt) {
     const elapsed = clock.elapsedTime;
+    world.campus.animate(elapsed,camera);
+    for(const npc of world.npcs) if(npc.visible) animateCharacterLimbs(npc,false,1,dt);
 
     // Animate butterflies
     world.butterflies.forEach(b => {
@@ -1060,9 +955,9 @@
 
     if (!state.started) {
       // Gentle cinematic title-screen orbit over Nanhe campus
-      const a = elapsed * 0.12;
-      camera.position.set(Math.sin(a) * 52, 34, 15 + Math.cos(a) * 48);
-      camera.lookAt(0, 2, 12);
+      const a = elapsed * .033 + .17;
+      camera.position.set(Math.sin(a) * 39, 32, 18 + Math.cos(a) * 46);
+      camera.lookAt(0, 5, 6);
       return;
     }
 
@@ -1082,6 +977,7 @@
     const isRunning = !state.modalOpen && (runId !== null || !!(keys['ShiftLeft'] || keys['ShiftRight']));
     const speed = isRunning ? 15.5 : 9.8;
 
+    const before=world.player.position.clone();
     if (isMoving) {
       const len = Math.max(1, Math.hypot(moveX, moveZ));
       moveX /= len;
@@ -1100,7 +996,7 @@
       if (!collidesAt(world.player.position.x, nz)) world.player.position.z = nz;
 
       const targetRot = Math.atan2(worldDX, worldDZ);
-      world.player.rotation.y = targetRot;
+      world.player.rotation.y += Math.atan2(Math.sin(targetRot-world.player.rotation.y),Math.cos(targetRot-world.player.rotation.y))*(1-Math.exp(-16*dt));
 
       stepCooldown -= dt;
       if (isGrounded && stepCooldown <= 0) {
@@ -1109,7 +1005,7 @@
       }
 
       // Check Playground Action Mission: Run!
-      if (state.activeActionMission && isRunning) {
+      if (state.activeActionMission && isRunning && onCourt() && before.distanceTo(world.player.position)>dt) {
         const step = state.activeActionMission.steps[state.activeActionMission.currentIdx];
         if (step === 'run') {
           state.activeActionMission.runTimer += dt;
@@ -1120,29 +1016,36 @@
       }
     }
 
-    // Gravity & Jump
+    // Gravity, jumps and the two terrain levels.
+    const player=world.player.position;
+    const floorY=state.floor===2?4.15:world.ground(player.x,player.z);
+    if(isGrounded) player.y=floorY;
     if (!isGrounded) {
       playerVelY -= 24 * dt;
       world.player.position.y += playerVelY * dt;
-      if (world.player.position.y <= 0) {
-        world.player.position.y = 0;
+      if (world.player.position.y <= floorY) {
+        world.player.position.y = floorY;
         playerVelY = 0;
         isGrounded = true;
       }
     }
 
-    animateCharacterLimbs(world.player, isMoving && isGrounded, isRunning ? 1.5 : 1, dt);
+    animateCharacterLimbs(world.player, before.distanceTo(player)>dt && isGrounded, isRunning ? 1.5 : 1, dt);
 
     // Companion Leo follows player smoothly!
     if (world.leoCompanion.visible) {
       const toPlayer = new THREE.Vector3().subVectors(world.player.position, world.leoCompanion.position);
       toPlayer.y = 0;
       const dist = toPlayer.length();
+      world.leoCompanion.position.y=state.floor===2?4.15:world.ground(world.leoCompanion.position.x,world.leoCompanion.position.z);
       if (dist > 2.6) {
         toPlayer.normalize();
         const leoSpeed = Math.min(13, (dist - 1.5) * 4.2);
-        world.leoCompanion.position.x += toPlayer.x * leoSpeed * dt;
-        world.leoCompanion.position.z += toPlayer.z * leoSpeed * dt;
+        const leo=world.leoCompanion.position;
+        const nx=leo.x+toPlayer.x*leoSpeed*dt, nz=leo.z+toPlayer.z*leoSpeed*dt;
+        if(world.walkable(nx,leo.z,state.floor,leo))leo.x=nx;
+        if(world.walkable(leo.x,nz,state.floor,leo))leo.z=nz;
+        if(dist>13)leo.copy(player);
         world.leoCompanion.rotation.y = Math.atan2(toPlayer.x, toPlayer.z);
         animateCharacterLimbs(world.leoCompanion, true, 1.0, dt);
       } else {
@@ -1154,7 +1057,7 @@
     if (state.activeListeningMission) {
       const tp = state.activeListeningMission.targetPos;
       const dist = Math.hypot(world.player.position.x - tp.x, world.player.position.z - tp.z);
-      if (dist < 4.5) {
+      if (state.floor===2 && dist < 2.25) {
         const qid = state.activeListeningMission.questId;
         state.activeListeningMission = null;
         $('mission-banner').classList.add('hidden');
@@ -1167,6 +1070,7 @@
     let closestZone = window.NanheData.ZONES.gate;
     let minZoneDist = Infinity;
     Object.values(window.NanheData.ZONES).forEach(z => {
+      if(z.floor!==state.floor)return;
       const d = Math.hypot(world.player.position.x - z.pos.x, world.player.position.z - z.pos.z);
       if (d < minZoneDist) {
         minZoneDist = d;
@@ -1179,10 +1083,16 @@
       $('zone-name-zh').textContent = closestZone.zh;
       $('zone-name-en').textContent = closestZone.en;
     }
+    if(minZoneDist<6 && !state.modalOpen && !state.activeListeningMission && !state.activeActionMission &&
+      !heardZones.has(closestZone.id) && performance.now()>(playingArrival||0)){
+      heardZones.add(closestZone.id);
+      playingArrival=performance.now()+5900;
+      hear(travel[closestZone.id],state.difficulty==='low'?'slow':'normal');
+    }
 
     // Find nearest interactable (NPC, Collectible, or Basketball)
     nearestInteractable = null;
-    let bestDist = 4.6;
+    let bestDist = 3.5;
 
     if (state.activeActionMission && state.activeActionMission.steps[state.activeActionMission.currentIdx] === 'catch') {
       const bd = world.player.position.distanceTo(world.basketball.position);
@@ -1193,7 +1103,7 @@
     }
 
     world.collectibles.forEach(item => {
-      if (!item.visible || item.userData.collected) return;
+      if (!item.visible || item.userData.collected || item.userData.floor!==state.floor) return;
       const d = Math.hypot(world.player.position.x - item.position.x, world.player.position.z - item.position.z);
       if (d < bestDist) {
         bestDist = d;
@@ -1203,15 +1113,19 @@
     });
 
     world.npcs.forEach(npc => {
-      if (!npc.visible) return;
+      if (!npc.visible || npc.userData.floor!==state.floor) return;
       const d = Math.hypot(world.player.position.x - npc.position.x, world.player.position.z - npc.position.z);
-      if (d < bestDist + 0.8) {
+      if (d < bestDist) {
         bestDist = d;
         const q = window.NanheData.QUESTS[npc.userData.questId];
         nearestInteractable = { type: 'npc', obj: npc, label: `與 ${q?.npcName || npc.userData.surnameLabel} 交談` };
       }
     });
 
+    const stairDistance=Math.hypot(player.x,player.z-(state.floor===1?7.8:13.35));
+    if(stairDistance<2.55 && stairDistance<bestDist){
+      nearestInteractable={type:'stairs',label:state.floor===1?'上二樓　Go upstairs':'下一樓　Go downstairs'};
+    }
     const promptEl = $('interaction-prompt');
     if (nearestInteractable && !state.modalOpen) {
       promptEl.classList.remove('hidden');
@@ -1221,15 +1135,24 @@
     }
 
     // Update Third-Person Camera smoothly
-    const camX = world.player.position.x + Math.sin(cameraYaw) * Math.cos(cameraPitch) * cameraDist;
-    const camY = world.player.position.y + 2.2 + Math.sin(cameraPitch) * cameraDist;
-    const camZ = world.player.position.z + Math.cos(cameraYaw) * Math.cos(cameraPitch) * cameraDist;
-    camera.position.lerp(new THREE.Vector3(camX, camY, camZ), 0.14);
-    camera.lookAt(world.player.position.x, world.player.position.y + 1.8, world.player.position.z);
-
-    drawMinimap();
+    const target=new THREE.Vector3(player.x,player.y+1.97,player.z);
+    const offset=new THREE.Vector3(Math.sin(cameraYaw)*Math.cos(cameraPitch),Math.sin(cameraPitch),Math.cos(cameraYaw)*Math.cos(cameraPitch));
+    let distance=cameraDist;
+    for(let step=1;step<=cameraDist;step+=.55){
+      const x=target.x+offset.x*step,z=target.z+offset.z*step,y=target.y+offset.y*step;
+      if(world.colliders.some(c=>x>c.minX&&x<c.maxX&&z>c.minZ&&z<c.maxZ) &&
+        world.campus.altitude(x,z,1)>y+.3){
+        distance=Math.max(2,step-.55);
+        break;
+      }
+    }
+    const goal=target.clone().addScaledVector(offset,distance);
+    camera.position.lerp(goal,1-Math.exp(-14*dt));
+    camera.lookAt(target);
+    if(elapsed-lastMapDraw>.085){drawMap($('minimap-canvas'));lastMapDraw=elapsed;}
   }
 
+  let lastMapDraw=0;
   function animate() {
     requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(), 0.05);
@@ -1260,7 +1183,8 @@
           difficulty: saved.difficulty || 'low',
           completedQuests: saved.completedQuests || [],
           acceptedQuests: saved.acceptedQuests || [],
-          inventory: saved.inventory || {}
+          inventory: saved.inventory || {},
+          collected: Array.isArray(saved.collected)?saved.collected:[]
         });
         startGame(true);
       });
@@ -1277,6 +1201,26 @@
       startGame(false);
     });
 
+    document.addEventListener('nanhe-audio',e=>{
+      $('dlg-audio-status').textContent=e.detail.message;
+      $('field-audio-status').textContent=e.detail.problem?e.detail.message:'';
+      if(e.detail.problem && lastHeard) $('caption-content').classList.remove('hidden');
+    });
+    $('btn-caption-close').onclick=()=>$('field-captions').classList.add('hidden');
+    $('btn-caption-normal').onclick=()=>lastHeard&&hear(lastHeard);
+    $('btn-caption-slow').onclick=()=>lastHeard&&hear(lastHeard,'slow');
+    $('btn-caption-text').onclick=()=>$('caption-content').classList.toggle('hidden');
+    $('btn-camera-center').onclick=()=>{cameraYaw=0;cameraPitch=.46;cameraDist=11.8;};
+    $('btn-finish').onclick=openCertificateModal;
+    $('sound-volume').value=Math.round(window.NanheAudio.getVolume()*100);
+    $('sound-volume').oninput=e=>window.NanheAudio.setVolume(e.target.value/100);
+    $('quality-mode').onchange=e=>{
+      const eco=e.target.value==='eco';
+      renderer.setPixelRatio(eco?1:Math.min(window.devicePixelRatio,1.5));
+      renderer.shadowMap.enabled=!eco;
+      renderer.shadowMap.needsUpdate=true;
+    };
+    $('btn-toggle-sound').textContent=window.NanheAudio.isEnabled()?'🔊':'🔇';
     // HUD buttons
     $('btn-open-inventory').addEventListener('click', openInventoryModal);
     $('btn-open-passport').addEventListener('click', openPassportModal);
@@ -1326,6 +1270,12 @@
   function startGame(isContinue) {
     world = { ...world, player: window.NanheWorld.setPlayerAvatar(scene, world.player, state.avatarStyle) };
     state.started = true;
+    snapTo(0,37.2,1);
+    world.collectibles.forEach((item,i)=>{
+      item.userData.collected=state.collected.includes(i);
+      item.visible=!item.userData.collected;
+    });
+    if(state.completedQuests.length===window.NanheData.QUEST_ORDER.length)$('btn-finish').classList.remove('hidden');
     $('title-screen').classList.add('hidden');
     $('hud').classList.remove('hidden');
 
@@ -1350,14 +1300,21 @@
     updateHUD();
     updateQuestTracker();
     window.NanheAudio.playSuccess();
-    showToast('🏫 歡迎來到南和國小！前往校門口迎接新朋友 Leo 吧！');
+    heardZones.add('gate');
+    hear(extra.welcome,state.difficulty==='low'?'slow':'normal');
   }
 
   // Boot
   window.addEventListener('DOMContentLoaded', () => {
-    initThree();
+    try { initThree(); } catch(error) {
+      $('webgl-error').classList.remove('hidden');
+      $('btn-start-game').disabled=true;
+      console.error(error);
+      return;
+    }
     initControls();
     initUI();
     animate();
   });
 })();
+

@@ -18,8 +18,9 @@ window.NanheData = (function () {
       zh: '校門口',
       en: 'School Gate',
       icon: '🏫',
-      pos: { x: 0, z: 46 },
-      spawnPos: { x: 0, z: 49 },
+      floor: 1,
+      pos: { x: 1.9, z: 34.5 },
+      spawnPos: { x: 0, z: 37.2 },
       radius: 10,
       learning: 'Hello! Welcome to Nanhe.'
     },
@@ -28,8 +29,9 @@ window.NanheData = (function () {
       zh: '中廊',
       en: 'Central Corridor',
       icon: '🧭',
-      pos: { x: 0, z: 17 },
-      spawnPos: { x: 0, z: 23 },
+      floor: 1,
+      pos: { x: 0.9, z: 11.7 },
+      spawnPos: { x: 0, z: 15.4 },
       radius: 8,
       learning: 'Go straight. Turn left. / Turn right.'
     },
@@ -38,8 +40,9 @@ window.NanheData = (function () {
       zh: '圖書室',
       en: 'Library',
       icon: '📚',
-      pos: { x: -11, z: 6 },
-      spawnPos: { x: -11, z: 11 },
+      floor: 2,
+      pos: { x: -6.9, z: 13.6 },
+      spawnPos: { x: -5.2, z: 14.1 },
       radius: 9,
       learning: 'Find a blue book.'
     },
@@ -48,8 +51,9 @@ window.NanheData = (function () {
       zh: '蝴蝶館',
       en: 'Butterfly Pavilion',
       icon: '🦋',
-      pos: { x: 58, z: 18 },
-      spawnPos: { x: 52, z: 18 },
+      floor: 1,
+      pos: { x: 52.3, z: 15.4 },
+      spawnPos: { x: 51.9, z: 18.3 },
       radius: 9,
       learning: 'Wings, legs, antennae'
     },
@@ -58,8 +62,9 @@ window.NanheData = (function () {
       zh: '蝴蝶生態園',
       en: 'Butterfly Garden',
       icon: '🌼',
-      pos: { x: -62, z: 36 },
-      spawnPos: { x: -56, z: 36 },
+      floor: 1,
+      pos: { x: -52.4, z: 17.8 },
+      spawnPos: { x: -51.8, z: 16 },
       radius: 10,
       learning: 'Find three yellow flowers.'
     },
@@ -68,8 +73,9 @@ window.NanheData = (function () {
       zh: '和童農場',
       en: 'Hetong Farm',
       icon: '🥕',
-      pos: { x: 58, z: 4 },
-      spawnPos: { x: 51, z: 4 },
+      floor: 1,
+      pos: { x: 51, z: 3.8 },
+      spawnPos: { x: 50.7, z: 3.0 },
       radius: 9,
       learning: 'Carrots, tomatoes, vegetables'
     },
@@ -78,8 +84,9 @@ window.NanheData = (function () {
       zh: '下操場',
       en: 'Lower Playground',
       icon: '⚽',
-      pos: { x: 0, z: -13 },
-      spawnPos: { x: 0, z: -6 },
+      floor: 1,
+      pos: { x: -4, z: -14.5 },
+      spawnPos: { x: -3, z: -11.7 },
       radius: 18,
       learning: 'Jump. Run. Catch the ball.'
     },
@@ -88,8 +95,9 @@ window.NanheData = (function () {
       zh: '健康中心',
       en: 'Health Center',
       icon: '🏥',
-      pos: { x: -41, z: 18 },
-      spawnPos: { x: -41, z: 23 },
+      floor: 1,
+      pos: { x: -34.7, z: 12.5 },
+      spawnPos: { x: -34.7, z: 15.6 },
       radius: 8,
       learning: 'I have a headache.'
     },
@@ -98,8 +106,9 @@ window.NanheData = (function () {
       zh: '教室',
       en: 'Classroom',
       icon: '✏️',
-      pos: { x: 20, z: 18 },
-      spawnPos: { x: 20, z: 23 },
+      floor: 1,
+      pos: { x: 8.1, z: 12.5 },
+      spawnPos: { x: 7.4, z: 15.5 },
       radius: 9,
       learning: 'Pencil, ruler, notebook'
     },
@@ -108,8 +117,9 @@ window.NanheData = (function () {
       zh: '活動中心',
       en: 'Activity Center',
       icon: '🎤',
-      pos: { x: 24, z: 6 },
-      spawnPos: { x: 24, z: 11 },
+      floor: 2,
+      pos: { x: 20, z: 13.4 },
+      spawnPos: { x: 19.5, z: 14.5 },
       radius: 11,
       learning: 'This is my school.'
     }
@@ -444,7 +454,7 @@ window.NanheData = (function () {
       npcAvatar: '🧑‍🌾',
       titleZh: '蝴蝶生態園：尋找黃色花朵',
       titleEn: 'Butterfly Garden: Yellow Flowers',
-      objectiveZh: '在西南側的蝴蝶生態園裡，採集指定的花朵交給 Mr. Chen',
+      objectiveZh: '在蝴蝶生態園找指定花色的觀察卡，交給自然老師',
       speakPractice: 'I found three yellow flowers in the garden.',
       tiers: {
         low: {
@@ -644,9 +654,9 @@ window.NanheData = (function () {
           ]
         },
         high: {
-          en: 'Final Showcase! Present Nanhe Elementary School to Leo and all our guests (you can also try the microphone speaking challenge!).',
+          en: 'Final Showcase! Present Nanhe Elementary School to Leo and all our guests.',
           enPlain: 'Final Showcase! Present Nanhe Elementary School to Leo and all our guests!',
-          zh: '成果發表壓軸！用英語向 Leo 與貴賓介紹南和國小（可挑戰上方麥克風口語朗讀）。',
+          zh: '成果發表壓軸！用英語向 Leo 與貴賓介紹南和國小。',
           options: [
             { text: 'This is my school, Nanhe Elementary School! Welcome to visit our library, butterfly pavilion, and Hetong Farm!', correct: true },
             { text: 'I cannot find the school gate because I have a stomachache.', correct: false },

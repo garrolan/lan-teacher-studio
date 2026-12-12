@@ -1,80 +1,78 @@
-/* =========================================================
-   js/audio.js — Sound Effects, English TTS & Speech Recognition
-   ========================================================= */
-
-window.NanheAudio = (function () {
-  let enabled = true;
-  let audioCtx = null;
-  let preferredVoice = null;
-  let recognition = null;
-
+/* Local English MP3s and synthesized game effects. No microphone or cloud speech. */
+window.NanheAudio = (() => {
+  const audio = new Audio();
+  audio.preload = 'metadata';
+  let audioCtx, effectsBus;
+  let enabled = localStorageValue('nanhe_en_sound') !== 'off';
+  const initial = localStorageValue('nanhe_en_volume');
+  let volume = initial === null ? .76 : Math.max(0, Math.min(1, Number(initial) || 0));
+  let generation = 0;
+  let pending = null;
+  const source = new URL('../audio/',document.currentScript.src);
+  function localStorageValue(key,value) {
+    try { return value === undefined ? localStorage.getItem(key) : localStorage.setItem(key,value); }
+    catch { return null; }
+  }
   function initAudioContext() {
-    if (!audioCtx) {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (AudioCtx) audioCtx = new AudioCtx();
-    }
-    if (audioCtx && audioCtx.state === 'suspended') {
-      audioCtx.resume().catch(() => {});
-    }
-  }
-
-  function loadVoices() {
-    if (!('speechSynthesis' in window)) return;
-    const voices = window.speechSynthesis.getVoices();
-    if (!voices || !voices.length) return;
-    preferredVoice =
-      voices.find(v => v.lang === 'en-US' && /Google|Natural|Aria|Jenny|Samantha/i.test(v.name)) ||
-      voices.find(v => v.lang === 'en-US') ||
-      voices.find(v => v.lang && v.lang.startsWith('en')) ||
-      voices[0];
-  }
-
-  if ('speechSynthesis' in window) {
-    loadVoices();
-    window.speechSynthesis.onvoiceschanged = loadVoices;
-  }
-
-  function speak(text, difficulty = 'low') {
-    if (!enabled || !text || !('speechSynthesis' in window)) return;
     try {
-      window.speechSynthesis.cancel();
-      if (!preferredVoice) loadVoices();
-      const voices = window.speechSynthesis.getVoices();
-      const mandarin = voices.find(v => /^zh[-_]TW$/i.test(v.lang)) ||
-        voices.find(v => /^zh(?:[-_]|$)/i.test(v.lang) && !/Cantonese|Hong Kong/i.test(v.name) && !/[-_]HK$/i.test(v.lang));
-      const rate = difficulty === 'low' ? 0.82 : difficulty === 'mid' ? 0.95 : 1.02;
-      function enqueue(line, voice, lang) {
-        if (!/[\p{L}\p{N}]/u.test(line)) return;
-        const utter = new SpeechSynthesisUtterance(line.trim());
-        if (voice) utter.voice = voice;
-        utter.lang = lang;
-        utter.rate = rate;
-        utter.pitch = 1.05;
-        window.speechSynthesis.speak(utter);
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        audioCtx = new AC();
+        effectsBus = audioCtx.createGain();
+        effectsBus.gain.value = volume * .64;
+        effectsBus.connect(audioCtx.destination);
       }
-      // The visible text and speaking-recognition targets stay unchanged.
-      const schoolName = /(\bNan[\s-]*he\b|南和)/gi;
-      if (mandarin) {
-        text.split(schoolName).forEach((segment, index) => {
-          if (index % 2) enqueue('南和', mandarin, mandarin.lang);
-          else enqueue(segment, preferredVoice, 'en-US');
-        });
-      } else {
-        // English-only device: use two phonetic syllables instead of reading "he" as /hiː/.
-        enqueue(text.replace(schoolName, 'Nahn Huh'), preferredVoice, 'en-US');
-      }
-    } catch (e) {
-      // Ignore speech synthesis errors on restricted environments
-    }
+      if(audioCtx.state==='suspended') audioCtx.resume().catch(()=>{});
+    } catch {}
   }
-
-  function stopSpeak() {
-    if ('speechSynthesis' in window) {
-      try { window.speechSynthesis.cancel(); } catch (e) {}
-    }
+  function stop() {
+    ++generation;
+    audio.pause();
+    if(pending){const settle=pending;pending=null;settle(false);}
   }
-
-  // Synthesized Web Audio SFX
+  function report(message, problem=false) {
+    document.dispatchEvent(new CustomEvent('nanhe-audio',{detail:{message,problem}}));
+  }
+  function speak(text, speed='normal') {
+    stop();
+    if (!enabled || volume===0) {
+      report('語音已靜音，可查看字幕。',true);
+      return Promise.resolve(false);
+    }
+    const id=window.NanheAudioIndex?.[text];
+    if(!id){report('這句語音未載入，請查看字幕。',true);return Promise.resolve(false);}
+    const own = generation;
+    return new Promise(resolve=>{
+      pending=resolve;
+      const finish=(success,message)=>{
+        if(own!==generation || pending!==resolve)return;
+        pending=null;
+        if(message) report(message,!success);
+        resolve(success);
+      };
+      audio.onended=()=>finish(true,'可按播放重聽');
+      audio.onerror=()=>finish(false,'語音載入失敗，可查看字幕。');
+      audio.volume=volume;
+      audio.src=new URL(id+'.mp3',source).href;
+      audio.playbackRate=speed==='low'||speed==='slow' ? .79 : 1;
+      audio.preservesPitch=true;
+      audio.play().then(()=>{
+        if(own===generation && pending===resolve) report(audio.playbackRate<1?'正在慢速播放':'正在播放英語');
+      }).catch(e=>finish(false,e.name==='NotAllowedError'?'請點播放按鈕啟用聲音。':'此裝置無法播放語音，可查看字幕。'));
+    });
+  }
+  function setVolume(value) {
+    volume = Math.max(0,Math.min(1,Number(value)||0));
+    audio.volume=volume;
+    if(effectsBus)effectsBus.gain.value=volume*.64;
+    localStorageValue('nanhe_en_volume',String(volume));
+  }
+  function setEnabled(value) {
+    enabled=value;
+    localStorageValue('nanhe_en_sound',enabled?'on':'off');
+    if(!enabled)stop();
+  }
   function playTone(freq, duration, type = 'sine', volume = 0.14, delay = 0) {
     if (!enabled) return;
     initAudioContext();
@@ -88,7 +86,7 @@ window.NanheAudio = (function () {
     gain.gain.exponentialRampToValueAtTime(volume, now + 0.015);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
     osc.connect(gain);
-    gain.connect(audioCtx.destination);
+    gain.connect(effectsBus);
     osc.start(now);
     osc.stop(now + duration + 0.02);
   }
@@ -123,7 +121,7 @@ window.NanheAudio = (function () {
     gain.gain.setValueAtTime(0.12, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
     osc.connect(gain);
-    gain.connect(audioCtx.destination);
+    gain.connect(effectsBus);
     osc.start(now);
     osc.stop(now + 0.17);
   }
@@ -136,66 +134,7 @@ window.NanheAudio = (function () {
     playTone(520, 0.06, 'sine', 0.09, 0);
   }
 
-  function isSpeechRecognitionSupported() {
-    return !!(window.SpeechRecognition || window.webkitSpeechRecognition);
-  }
 
-  function startListening(targetPhrase, onResult, onStatus) {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) {
-      onStatus('此瀏覽器不支援麥克風辨識，可直接點擊下方選項完成！');
-      return;
-    }
-    try {
-      if (recognition) {
-        try { recognition.abort(); } catch (e) {}
-      }
-      recognition = new SR();
-      recognition.lang = 'en-US';
-      recognition.interimResults = false;
-      recognition.maxAlternatives = 3;
-      onStatus('🎙️ 正在聆聽... 請唸出英語句子！');
-
-      recognition.onresult = (event) => {
-        const transcript = (event.results[0][0].transcript || '').trim();
-        const cleanTarget = targetPhrase.toLowerCase().replace(/[^a-z0-9\s]/g, '');
-        const cleanSpoken = transcript.toLowerCase().replace(/[^a-z0-9\s]/g, '');
-        const targetWords = cleanTarget.split(/\s+/).filter(Boolean);
-        const matched = targetWords.filter(w => cleanSpoken.includes(w)).length;
-        const score = targetWords.length ? matched / targetWords.length : 1;
-        onResult(transcript, score >= 0.5);
-      };
-      recognition.onerror = () => {
-        onStatus('沒有聽到聲音或未授權麥克風，可再試一次或直接點擊下方選項。');
-      };
-      recognition.onend = () => {};
-      recognition.start();
-    } catch (e) {
-      onStatus('無法啟動麥克風，可直接點擊下方選項繼續。');
-    }
-  }
-
-  function setEnabled(val) {
-    enabled = !!val;
-    if (!enabled) stopSpeak();
-  }
-
-  function isEnabled() {
-    return enabled;
-  }
-
-  return {
-    speak,
-    stopSpeak,
-    playPickup,
-    playSuccess,
-    playWrong,
-    playJump,
-    playStep,
-    playClick,
-    isSpeechRecognitionSupported,
-    startListening,
-    setEnabled,
-    isEnabled
-  };
+  return {speak,stop,initAudioContext,setEnabled,isEnabled:()=>enabled,setVolume,getVolume:()=>volume,
+    playPickup,playSuccess,playWrong,playJump,playStep,playClick};
 })();

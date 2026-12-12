@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>南和英語校園冒險｜Nanhe English Adventure</title>
   <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/edition.css" />
+  <link rel="icon" href="data:," />
   <!-- Three.js r128 (works over both file:// and http://) -->
   <script src="vendor/three.min.js"></script>
 </head>
@@ -15,24 +17,20 @@
   <!-- Start / Title Screen -->
   <div id="title-screen" class="overlay-screen">
     <div class="title-card">
-      <div class="title-badge">3D 校園情境英語 RPG</div>
-      <h1>南和英語校園冒險</h1>
+      <div class="title-mark" aria-hidden="true">✦</div>
+      <h1>南和英語<br class="mobile-break" />校園冒險</h1>
       <p class="subtitle">Nanhe English Adventure</p>
-      <p class="story-intro">
-        今天，南和國小來了一位只會說英語的新朋友 <strong>Leo</strong>！<br />
-        你將扮演「<strong>南和小小英語導遊</strong>」，帶他認識校園、蝴蝶館、和童農場與特色課程，<br />
-        完成 10 大情境任務，獲得專屬的<strong>南和國小英語導遊證書</strong>！
-      </p>
-
+      <p class="story-intro">帶新朋友 Leo 走訪南和國小。聽懂指令、完成十個校園任務，領取你的英語導遊證書。</p>
+      <p id="webgl-error" class="hidden" role="alert">此瀏覽器無法啟動 3D。請用支援 WebGL 且啟用圖形加速的瀏覽器。</p>
       <div class="setup-row">
-        <label for="player-name-input">導遊姓名（將印在證書上）：</label>
+        <label for="player-name-input">導遊暱稱（僅存此瀏覽器）</label>
         <input id="player-name-input" type="text" maxlength="16" placeholder="例如：小明 / Amy" value="南和小導遊" />
       </div>
 
       <fieldset class="avatar-picker">
         <legend>選擇 3D 角色</legend>
-        <label><input type="radio" name="avatar-style" value="boy" checked /><span>🧢 男生・森林綠</span></label>
-        <label><input type="radio" name="avatar-style" value="girl" /><span>🎀 女生・薰衣草紫</span></label>
+        <label><input type="radio" name="avatar-style" value="boy" checked /><span>🧢 男生・黃白運動服</span></label>
+        <label><input type="radio" name="avatar-style" value="girl" /><span>🎀 女生・藍蝶衣</span></label>
       </fieldset>
 
       <div class="difficulty-section">
@@ -42,26 +40,26 @@
             <div class="diff-icon">🌱</div>
             <div class="diff-title">低年級模式</div>
             <div class="diff-en">Beginner</div>
-            <div class="diff-desc">圖像提示 + 中文輔助<br />慢速英語朗讀 + 光柱引導</div>
+            <div class="diff-desc">圖像提示 + 中文輔助<br />慢速英語與路標</div>
           </button>
           <button class="diff-card" data-diff="mid">
             <div class="diff-icon">🌿</div>
             <div class="diff-title">中年級模式</div>
             <div class="diff-en">Intermediate</div>
-            <div class="diff-desc">簡單英語句型 + 關鍵字提示<br />標準語速 + 可選中文提示</div>
+            <div class="diff-desc">先聽情境指令<br />可開啟中英字幕</div>
           </button>
           <button class="diff-card" data-diff="high">
             <div class="diff-icon">🌳</div>
             <div class="diff-title">高年級模式</div>
             <div class="diff-en">Advanced</div>
-            <div class="diff-desc">多步驟指令 + 對話理解<br />純英語挑戰 + 選配口語練習</div>
+            <div class="diff-desc">多步驟指令 + 對話理解<br />更多物品與挑戰</div>
           </button>
         </div>
       </div>
 
       <div class="title-actions">
-        <button id="btn-start-game" class="btn-primary btn-large">🎒 開始校園冒險 Start Adventure!</button>
-        <button id="btn-continue-game" class="btn-secondary btn-large hidden">▶️ 繼續上次冒險 Continue</button>
+        <button id="btn-start-game" class="btn-primary btn-large">開始冒險　Start</button>
+        <button id="btn-continue-game" class="btn-secondary btn-large hidden">繼續上次　Continue</button>
       </div>
 
       <p class="touch-hint">平板：左手拖搖桿移動，右手滑畫面轉視角；靠近後按「互動」，也能輕點人物。</p>
@@ -84,6 +82,7 @@
         <div>
           <div id="zone-name-zh">校門口</div>
           <div id="zone-name-en">School Gate</div>
+          <span id="floor-label">1F</span>
         </div>
       </div>
       <div id="quest-tracker" class="hud-panel">
@@ -125,6 +124,23 @@
     </div>
 
     <!-- Center-Top Mission Banner (Listening / Playground Action / Toast) -->
+    <div id="scene-tools">
+      <button id="btn-camera-center" type="button">↻ 回正視角</button>
+      <button id="btn-finish" type="button" class="hidden">領取證書</button>
+    </div>
+    <section id="field-captions" class="hidden" aria-label="最近聽到的英語">
+      <div class="caption-tools">
+        <button id="btn-caption-normal" title="正常語速">▶ 重聽</button>
+        <button id="btn-caption-slow">慢速</button>
+        <button id="btn-caption-text">字幕</button>
+        <button id="btn-caption-close" aria-label="關閉字幕">×</button>
+      </div>
+      <div id="caption-content">
+        <strong id="caption-en" lang="en"></strong>
+        <span id="caption-zh"></span>
+      </div>
+      <span id="field-audio-status" role="status"></span>
+    </section>
     <div id="mission-banner" class="hidden">
       <div id="mission-banner-en">Go straight. Turn left.</div>
       <div id="mission-banner-zh"></div>
@@ -163,25 +179,23 @@
           <div class="npc-name" id="dlg-name">Leo</div>
           <div class="npc-role" id="dlg-role">外國交換小夥伴</div>
         </div>
-        <button id="btn-dlg-speak" class="btn-speak" title="朗讀英語">🔊 朗讀 Listen</button>
+        
         <button id="btn-dlg-close" class="btn-close">✕</button>
       </div>
 
-      <div class="dialogue-body">
-        <div class="dlg-english" id="dlg-en"></div>
-        <div class="dlg-chinese" id="dlg-zh"></div>
-        <div class="dlg-visual-hint hidden" id="dlg-visual-hint"></div>
-        <button id="btn-show-hint" class="btn-hint hidden">💡 顯示中文提示 Show Hint</button>
-      </div>
-
-      <!-- Optional Speaking Practice (High Grade) -->
-      <div id="speaking-practice-box" class="speaking-box hidden">
-        <div class="speaking-title">🎤 口語練習挑戰（選配 Speaking Practice）</div>
-        <div class="speaking-target" id="speaking-target-text"></div>
-        <div class="speaking-controls">
-          <button id="btn-start-mic" class="btn-mic">🎙️ 按住或點擊唸出來 Speak</button>
-          <span id="speaking-status" class="speaking-status">點擊麥克風練習發音，或直接點選下方選項繼續</span>
+      <div class="dialogue-listen">
+        <div class="scene-meta"><strong id="scene-speaker"></strong><span id="line-count"></span></div>
+        <div id="dlg-text">
+          <p id="dlg-en" lang="en"></p><p id="dlg-zh"></p>
         </div>
+        <div class="listen-buttons">
+          <button class="btn-speak" id="btn-dlg-speak">▶ 正常播放</button>
+          <button class="btn-speak" id="btn-dlg-slow">▶ 慢速播放</button>
+          <button class="btn-speak" id="btn-dlg-stop">暫停</button>
+          <button class="btn-speak" id="btn-next-line">下一句</button>
+          <button class="btn-hint" id="btn-show-hint" aria-controls="dlg-text">字幕</button>
+        </div>
+        <div id="dlg-audio-status" role="status"></div>
       </div>
 
       <!-- Interactive Options / Quest Action Buttons -->
@@ -236,6 +250,7 @@
       </div>
       <div class="modal-body">
         <p class="modal-desc">點擊任一地點可查看英語學習重點，或直接「快速移動」到該地點（聽力導航任務進行中除外）。</p>
+        <canvas id="large-map" width="660" height="440" role="img" aria-label="南和地圖，北方在上，校門在下"></canvas>
         <div id="campus-map-grid" class="campus-map-grid"></div>
       </div>
     </div>
@@ -254,13 +269,15 @@
           <select id="setting-diff-select">
             <option value="low">低年級模式（圖像+中文+慢速語音）</option>
             <option value="mid">中年級模式（簡單英語+可選提示）</option>
-            <option value="high">高年級模式（多步驟+純英語+口語練習）</option>
+            <option value="high">高年級模式（多步驟指令與更多物品）</option>
           </select>
         </div>
         <div class="setting-item">
           <label>導遊姓名：</label>
           <input id="setting-name-input" type="text" maxlength="16" />
         </div>
+        <div class="setting-item"><label for="sound-volume">音量</label><input id="sound-volume" type="range" min="0" max="100" value="76"></div>
+        <div class="setting-item"><label for="quality-mode">畫質</label><select id="quality-mode"><option value="standard">標準</option><option value="eco">省電</option></select></div>
         <div class="setting-actions">
           <button id="btn-save-settings" class="btn-primary">💾 儲存設定</button>
           <button id="btn-reset-progress" class="btn-danger">🔄 重新開始所有任務</button>
@@ -282,13 +299,13 @@
           <div class="cert-name" id="cert-player-name">南和小導遊</div>
           <p class="cert-desc">
             成功帶領外國朋友 Leo 完成南和國小十大校園英語情境任務，<br />
-            展現優秀的英語聽力、詞彙運用、生活溝通與校園導覽能力，特頒此證！
+            展現優秀的英語聽力、詞彙運用、生活溝通與校園導覽能力，完成遊戲學習挑戰！
           </p>
           <div class="cert-badges-row" id="cert-badges-row"></div>
           <div class="cert-meta">
             <div>挑戰模式：<span id="cert-diff">低年級模式</span></div>
             <div>頒發日期：<span id="cert-date"></span></div>
-            <div>認證單位：南和國小英語探索中心</div>
+            <div>遊戲學習紀錄</div>
           </div>
         </div>
       </div>
@@ -300,8 +317,13 @@
   </div>
 
   <!-- Game Scripts (Classic scripts for zero-CORS file:// compatibility) -->
-  <script src="js/audio.js"></script>
   <script src="js/quests.js"></script>
+  <script src="js/lines.js"></script>
+  <script src="js/audio-index.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/campus.js"></script>
+  <script src="js/characters.js"></script>
+  <script src="js/map.js"></script>
   <script src="js/world.js"></script>
   <script src="js/game.js"></script>
 </body>

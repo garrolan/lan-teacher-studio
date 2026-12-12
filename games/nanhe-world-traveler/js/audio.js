@@ -1,7 +1,7 @@
 /**
  * js/audio.js
  * 《從南和出發——世界旅行家》
- * Web Audio API 冒險音效 + 多語言問候語語音合成（Web Speech API）
+ * Web Audio API 冒險音效與隨遊戲提供的語音音檔
  */
 (function () {
   class TravelAudio {
@@ -9,14 +9,6 @@
       this.enabled = true;
       this.sequence = 0;
       this.ctx = null;
-      this.voices = [];
-      if (window.speechSynthesis) {
-        const loadVoices = () => {
-          try { this.voices = window.speechSynthesis.getVoices() || []; } catch (_) {}
-        };
-        loadVoices();
-        window.speechSynthesis.onvoiceschanged = loadVoices;
-      }
     }
 
     ensureContext() {
@@ -32,10 +24,7 @@
     }
 
     toggle() {
-      this.stop();this.enabled = !this.enabled;
-      if (!this.enabled && window.speechSynthesis) {
-        window.speechSynthesis.cancel();
-      }
+      this.enabled = !this.enabled;
       return this.enabled;
     }
 
@@ -139,42 +128,32 @@
 
     playClip(name) {
       this.stop();
-      if(!this.enabled)return this.note("目前靜音，請開啟音效再試。");
-      const seq=this.sequence;
-      const clip=this.clip=new Audio("data/"+name+".wav");
-      clip.onended=()=>{if(this.sequence===seq)this.note("播放完畢，可再點一次重播。")};
-      clip.play().catch(()=>{if(this.sequence===seq)this.note("音檔暫時無法播放，請看文字練習。")});
-    }
-    stop() {
-      this.clip?.pause();this.clip=null;
-      ++this.sequence;
-      clearTimeout(this.timeout);
-      window.speechSynthesis?.cancel();
-      document.getElementById("voice-note").hidden=true;
+      const sequence = this.sequence;
+      const audio = this.clip = new Audio("data/" + name);
+      const announce = (text) => {
+        if (sequence === this.sequence) this.note(text);
+      };
+      let failed = false;
+      const reportError = () => {
+        if (failed) return;
+        failed = true;
+        announce("這段語音載入失敗，請再點一次。");
+      };
+      audio.addEventListener("playing", () => announce("正在播放語音"), { once: true });
+      audio.addEventListener("ended", () => announce("播放完畢，可再點一次重播。"), { once: true });
+      audio.addEventListener("error", reportError, { once: true });
+      this.note("正在載入語音…");
+      audio.play().catch(reportError);
     }
 
-    speakGreeting(text, lang) {
-      this.stop();
-      if (!this.enabled) return this.note("目前靜音，請開啟音效再試。");
-      if (!text) return this.note("海陸客語請跟老師練習，這一句只提供文字。");
-      const fallback=()=>this.note("此裝置沒有可用的本機語音，請看文字練習。");
-      const seq=this.sequence;
-      try {
-        const synth=window.speechSynthesis;
-        const list=synth.getVoices().filter(v=>v.localService);
-        const voice=list.find(v=>v.lang.toLowerCase()===lang.toLowerCase()) ||
-          (lang==="en" && list.find(v=>/^en[-_]/i.test(v.lang)));
-        if(!voice) return fallback();
-        const line=new SpeechSynthesisUtterance(text);
-        line.lang=voice.lang;
-        line.voice=voice;
-        line.rate=.88;
-        line.onstart=()=>{if(this.sequence===seq){clearTimeout(this.timeout);this.note("正在朗讀 "+voice.lang+"　再點一次重播")}};
-        line.onend=()=>{if(this.sequence===seq)clearTimeout(this.timeout)};
-        line.onerror=()=>{if(this.sequence===seq){clearTimeout(this.timeout);fallback()}};
-        this.timeout=setTimeout(()=>{if(this.sequence===seq){this.stop();fallback()}},3200);
-        synth.speak(line);
-      } catch (_) {fallback()}
+    stop() {
+      this.sequence++;
+      if (this.clip) {
+        this.clip.pause();
+        this.clip = null;
+      }
+      clearTimeout(this.timer);
+      document.getElementById("voice-note").hidden = true;
     }
   }
 

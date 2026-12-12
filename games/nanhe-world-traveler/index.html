@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="css/style.css" />
   <script src="vendor/three.min.js"></script>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="css/journey.css">
+  <link rel="stylesheet" href="css/journey.css?v=20261213-audio">
 </head>
 <body>
   <!-- 3D WebGL World Container -->
@@ -44,6 +44,7 @@
       <button id="btn-start-game" class="board">從南和國小出發 <span>➜</span></button>
       <div class="ticket-foot">
         <button id="btn-open-atlas-title">旅行護照 <b id="ticket-count"></b></button>
+        <button id="btn-voice-sample" type="button">🔊 語音試聽</button>
         <button id="btn-open-qr-title">班級 QR</button>
       </div>
       <div class="help-line">拖曳轉向　搖桿或 WASD 移動　E 互動　M 地球</div>
@@ -75,7 +76,7 @@
         <button id="btn-hud-globe" class="hud-btn hud-btn-accent" title="開啟 3D 互動地球 (M)">地球</button>
         <button id="btn-hud-home" class="hud-btn" title="回到南和國小旅行基地">回南和</button>
         <button id="btn-hud-atlas" class="hud-btn" title="世界旅行圖鑑與護照">護照 <strong id="hud-stamp-count">0/6</strong></button>
-        <button id="btn-hud-sound" class="hud-btn" title="音效與語音開關">🔊</button>
+        <button id="btn-hud-sound" class="hud-btn" title="遊戲音效開關" aria-label="遊戲音效" aria-pressed="true">🔊</button>
         <button id="btn-hud-menu" class="hud-btn" title="回首頁">首頁</button>
       </div>
 
@@ -167,7 +168,7 @@
       <!-- Focused View Switcher (No Cramming!) -->
       <div class="cm-view-tabs">
         <button class="cm-view-tab active" data-view="overview" type="button">速覽</button>
-        <button class="cm-view-tab" data-view="greetings" type="button">問候語</button>
+        <button class="cm-view-tab" data-view="greetings" type="button">🔊 問候語</button>
         <button class="cm-view-tab" data-view="culture" type="button">文化小卡</button>
       </div>
 
@@ -179,7 +180,7 @@
 
       <!-- View 2: Greetings -->
       <div id="cm-view-greetings" class="cm-view-panel hidden">
-        <div class="cm-section-title">點選句子可重播。裝置缺少對應的本機聲音時，請跟著文字練習。</div>
+        <div class="cm-section-title">點有喇叭的句子就能聽和重播。標示「文字練習」的句子可跟老師練習。</div>
         <div id="cm-greetings" class="cm-greetings"></div>
       </div>
 
@@ -260,14 +261,15 @@
   </div>
 
   <!-- Modular Data & Engine Scripts -->
-  <script src="data/countries.js"></script>
+  <script src="data/countries.js?v=20261213-audio"></script>
+  <script src="data/voices.js?v=20261213-audio"></script>
   <script src="data/quests.js"></script>
-  <script src="js/audio.js"></script>
+  <script src="js/audio.js?v=20261213-audio"></script>
   <script src="data/land.js"></script>
   <script src="data/journeys.js"></script>
   <script src="js/scene_campus.js"></script>
   <script src="js/scene_globe.js"></script>
   <script src="js/scene_countries.js"></script>
-  <script src="js/game.js"></script>
+  <script src="js/game.js?v=20261213-audio"></script>
 </body>
 </html>

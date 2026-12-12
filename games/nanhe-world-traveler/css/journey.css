@@ -174,3 +174,12 @@ body[data-layer=cover]{background:linear-gradient(#68d0e1,#b3eeeb 32%,#fff9e9 55
 #trail{top:auto;bottom:166px;left:50%;transform:translateX(-50%);white-space:nowrap}
 #place-list{top:auto;bottom:218px;max-height:calc(100dvh - 226px);left:50%;transform:translateX(-50%);width:min(95vw,325px)}
 }
+
+/* Place real playback controls above the fold on both route and spot cards. */
+.overview-voices, .spot-voice { display: grid; gap: 10px; margin: 12px 0; }
+.overview-voices > .english, .spot-voice > .english { margin: 0; }
+.greeting-btn, .english { text-align: left; }
+.greeting-btn small, .english small { display: block; margin-top: 3px; white-space: normal; }
+.greeting-btn.text-greeting { cursor: default; background: #f8fafc; border-color: #cbd5e1; }
+.greeting-btn.text-greeting:hover { background: #f8fafc; transform: none; }
+#btn-voice-sample { color: #00696f; }

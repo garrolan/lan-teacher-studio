@@ -436,11 +436,36 @@
       b.onclick=()=>guideTo(it);panel.append(b);
     });
   }
-  function english(c){
-    const b=document.createElement("button"),[, ,phrase,zh]=JOURNEYS[c.id];
-    b.className="english";b.innerHTML=`<b lang="en">▷ ${phrase}</b>　${zh} <small>英語・重播</small>`;
-    b.onclick=()=>TravelAudio.speakGreeting(phrase,"en");return b;
+  function voiceButton(className, file, heading, detail) {
+    const card = document.createElement(file ? "button" : "div");
+    card.className = className;
+    const title = document.createElement("b");
+    title.textContent = (file ? "🔊 " : "") + heading;
+    const caption = document.createElement("small");
+    caption.textContent = detail;
+    card.append(title, caption);
+    if (file) {
+      card.type = "button";
+      card.dataset.voice = file;
+      card.addEventListener("click", () => TravelAudio.playClip(file));
+    } else {
+      card.classList.add("text-greeting");
+    }
+    return card;
   }
+
+  function english(country) {
+    const [, , phrase, translation] = JOURNEYS[country.id];
+    return voiceButton("english", "voice/en-" + country.id + ".wav", phrase, translation + " · 英式英語合成");
+  }
+
+  function greetingCard(country, index) {
+    const greeting = country.greetings[index];
+    const file = WORLD_VOICES[country.id][index];
+    return voiceButton("greeting-btn", file && "voice/" + file,
+      greeting.native, greeting.phonetic + " · " + greeting.meaning + (file ? "" : " · 文字練習"));
+  }
+
   function renderGlobeCountryBar(){
     const bar=$("globe-country-bar");bar.replaceChildren();
     for(const c of countries){
@@ -685,27 +710,18 @@
       <div class="meta-chip"><strong>時區</strong>${c.timezone}</div>
     `;
     $("cm-summary").textContent = c.summary+"　"+JOURNEYS[c.id][4];
-    $("cm-summary").append(english(c));
+    const voices = document.createElement("div");
+    voices.className = "overview-voices";
+    const firstRecording = WORLD_VOICES[c.id].findIndex(Boolean);
+    voices.append(english(c), greetingCard(c, firstRecording < 0 ? 0 : firstRecording));
+    $("cm-summary").append(voices);
 
-    // Greetings with multi-language Web Speech API
     const gWrap = $("cm-greetings");
-    gWrap.innerHTML = "";
-    c.greetings.forEach((g) => {
-      const btn = document.createElement("button");
-      btn.className = "greeting-btn";
-      btn.innerHTML = `
-        <div class="greeting-native">${g.speech?"▷":"文字"} ${g.native}</div>
-        <div class="greeting-sub">${g.phonetic} ・ ${g.meaning}</div>
-      `;
-      btn.addEventListener("click", () => {
-        window.TravelAudio.speakGreeting(g.speech, c.speechLang);
-      });
-      gWrap.appendChild(btn);
-    });
+    gWrap.replaceChildren(...c.greetings.map((_, index) => greetingCard(c, index)));
 
     const practice=document.createElement("div");practice.className="practice";
     practice.innerHTML='<strong>美式英語・真人重播</strong><button data-audio="hello">▷ Hello　你好</button><button data-audio="thanks">▷ Thank you　謝謝</button>';
-    practice.querySelectorAll("button").forEach(b=>b.onclick=()=>TravelAudio.playClip(b.dataset.audio));
+    practice.querySelectorAll("button").forEach(b=>b.onclick=()=>TravelAudio.playClip(b.dataset.audio + ".wav"));
     gWrap.append(english(c),practice);
     // 10-Domain Single-Card Culture Viewer
     const tabsWrap = $("cm-domain-tabs");
@@ -770,7 +786,11 @@
     act.appendChild(btnClose);
 
     if (npc.id === "teacher") {
-      $("tm-body").append(english(getCountry("taiwan")));
+      const taiwan = getCountry("taiwan");
+      const practice = document.createElement("div");
+      practice.className = "spot-voice";
+      practice.append(english(taiwan), greetingCard(taiwan, taiwan.greetings.length - 1));
+      $("tm-body").append(practice);
       const btnTw = document.createElement("button");
       btnTw.className = "btn-success";
       btnTw.textContent = "🇹🇼 挑戰臺灣家鄉文化任務（領取啟航章）";
@@ -808,7 +828,7 @@
   function openCountrySpotModal(countryId, spot) {
     const country = window.WORLD_DATA.getCountry(countryId);
     const task = window.QUEST_DATA.COUNTRY_TASKS[spot.taskId];
-    const greeting = country.greetings[spot.greetingIdx || 0];
+    const greetingIndex = spot.greetingIdx || 0;
     const domainObj = window.WORLD_DATA.CULTURE_DOMAINS.find((d) => d.id === spot.domain);
     const factText = country.facts[spot.domain] || "";
 
@@ -823,21 +843,18 @@
       <div class="npc-speech-box">
         <strong>${spot.npcTitle}：</strong>「${spot.intro}」
       </div>
-      <div style="margin-bottom:12px;">
-        <button id="spot-speak-btn" class="greeting-btn" type="button">
-          <div class="greeting-native">🔊 聆聽問候語：${greeting.native}</div>
-          <div class="greeting-sub">${greeting.phonetic} ・ ${greeting.meaning}</div>
-        </button>
-      </div>
+      <div class="spot-voice"></div>
       <div class="cm-domain-body">
         <strong>${domainObj ? domainObj.icon + " " + domainObj.label : "文化小百科"}：</strong><br/>
         ${factText}
       </div>
     `;
-    body.append(english(country));
-    $("spot-speak-btn").addEventListener("click", () => {
-      window.TravelAudio.speakGreeting(greeting.speech, country.speechLang);
-    });
+    const spotVoice = body.querySelector(".spot-voice");
+    spotVoice.append(english(country), greetingCard(country, greetingIndex));
+    if (!WORLD_VOICES[country.id][greetingIndex]) {
+      const recordedGreeting = WORLD_VOICES[country.id].findIndex(Boolean);
+      if (recordedGreeting >= 0) spotVoice.append(greetingCard(country, recordedGreeting));
+    }
 
     const act = $("tm-actions");
     act.innerHTML = "";
@@ -1287,6 +1304,7 @@
 
   $("btn-open-atlas-title").addEventListener("click", () => openAtlasModal("passport"));
   $("btn-open-qr-title").addEventListener("click", openQRModal);
+  $("btn-voice-sample").addEventListener("click", () => TravelAudio.playClip("hello.wav"));
 
   $("btn-toggle-mode").addEventListener("click", () => {
     state.mode = state.mode === "quest" ? "free" : "quest";
@@ -1313,6 +1331,7 @@
   $("btn-hud-sound").addEventListener("click", () => {
     const on = window.TravelAudio.toggle();
     $("btn-hud-sound").textContent = on ? "🔊" : "🔇";
+    $("btn-hud-sound").setAttribute("aria-pressed", String(on));
   });
   $("btn-hud-menu").onclick=showCover;
 

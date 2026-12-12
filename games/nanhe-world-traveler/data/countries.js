@@ -39,7 +39,8 @@
       greetings: [
         { native: "你好！歡迎來到南和！", phonetic: "Nǐ hǎo! (華語)", meaning: "你好！", speech: "你好，歡迎來到南和" },
         { native: "恁早！(海陸客語)", phonetic: "海陸腔・請跟老師練習", meaning: "早安！", speech: null },
-        { native: "謝謝！", phonetic: "Xièxie", meaning: "謝謝你", speech: "謝謝" }
+        { native: "謝謝！", phonetic: "Xièxie", meaning: "謝謝你", speech: "謝謝" },
+        { native: "多謝！", phonetic: "海陸客語", meaning: "非常感謝", speech: null }
       ],
       souvenir: {
         id: "suv_taiwan",
@@ -384,7 +385,7 @@
       currency: { code: "AUD", symbol: "A$", name: "澳幣" },
       summary: "位於南半球的獨占大陸國家！季節與臺灣相反，擁有大堡礁、獨特有袋類動物、雪梨歌劇院與屋頂太陽能創新科技。",
       greetings: [
-        { native: "G'day, mate!", phonetic: "Guh-day, mayt", meaning: "日安，朋友！（親切澳式問候）", speech: "G'day, mate!" },
+        { native: "G'day!", phonetic: "Guh-day", meaning: "你好！（澳式問候，也可說 G'day, mate!）", speech: "G'day" },
         { native: "No worries!", phonetic: "No wuh-reez", meaning: "沒問題／別客氣！", speech: "No worries!" },
         { native: "How are you going?", phonetic: "How ah yoo go-ing", meaning: "你最近好嗎？（澳式說法）", speech: "How are you going?" }
       ],
@@ -484,7 +485,7 @@
       summary: "臺灣南方的親近鄰居！由超過 7,600 座島嶼組成，以社區互助傳統 Bayanihan、多彩吉普尼文化與熱帶海洋生態聞名。",
       greetings: [
         { native: "Kumusta!", phonetic: "Ku-mus-ta", meaning: "你好嗎？", speech: "Kumusta" },
-        { native: "Salamat po!", phonetic: "Sa-la-mat po", meaning: "謝謝您！（加 po 表示禮貌）", speech: "Salamat po" },
+        { native: "Salamat!", phonetic: "Sa-la-mat", meaning: "謝謝！加上 po 可以更有禮貌地說「Salamat po」。", speech: "Salamat" },
         { native: "Mabuhay!", phonetic: "Ma-bu-hay", meaning: "歡迎！祝你平安長壽！", speech: "Mabuhay" }
       ],
       souvenir: {

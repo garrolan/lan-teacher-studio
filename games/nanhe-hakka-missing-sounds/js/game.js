@@ -1,1433 +1,463 @@
-/* =========================================================
-   js/game.js — 《南和好客庄——消失的聲音》 3D Hakka Exploration Engine
-   ========================================================= */
-
-(function () {
-  const SAVE_KEY = 'nanhe_hakka_lost_voices_v1';
-
-  let VOCAB_DATA = null;
-  let QUEST_DATA = null;
-  const vocabMap = new Map();
-  const zoneMap = new Map();
-
-  const state = {
-    started: false,
-    avatarStyle: 'boy',
-    mode: 'beginner',      // 'beginner' | 'explore' | 'listening'
-    dialect: 'hailu',      // 'hailu' | 'sixian'
-    showHakka: true,
-    showPinyin: true,
-    showZh: true,
-    showBeacon: true,
-    speechRate: 0.85,
-    unlockedIds: [],       // unlocked vocab IDs in 好客聲音圖鑑
-    completedZones: [],    // completed zone IDs
-    completedDialogues: [], // completed everyday dialogue NPC IDs
-    activeFetchQuest: null,    // { zoneId, requiredIds, collectedIds }
-    activeTreasureQuest: null, // { zoneId, steps, stepIdx }
-    activeRandomMission: null, // { vocabId, objectId, zoneId }
-    currentZoneId: 'gate',
-    modalOpen: false,
-    soundCardVocabId: null
-  };
-
-  // Three.js & controls
-  let scene, camera, renderer, world;
-  const clock = new THREE.Clock();
-  const keys = {};
-  let cameraYaw = 0;
-  let cameraPitch = 0.42;
-  let cameraDist = 13.5;
-  let orbit = null;
-  let stickId = null;
-  let runActive = false;
-  const touchMove = { x: 0, z: 0 };
-  const coarsePointer = window.matchMedia('(pointer: coarse)');
-  if (coarsePointer.matches) document.documentElement.classList.add('touch-input');
-
-  let playerVelY = 0;
-  let isGrounded = true;
-  let walkCycle = 0;
-  let stepCooldown = 0;
-  let nearestTarget = null;
-  let lastJumpTriggered = false;
-
-  const raycaster = new THREE.Raycaster();
-  const pointer = new THREE.Vector2();
-  const $ = id => document.getElementById(id);
-
-  // ---------- Load JSON Data (HTTPS fetch with file:// bundle fallback) ----------
-  async function loadGameData() {
-    try {
-      const [vRes, qRes] = await Promise.all([
-        fetch('data/hakka_vocab.json'),
-        fetch('data/hakka_quests.json')
-      ]);
-      if (vRes.ok && qRes.ok) {
-        VOCAB_DATA = await vRes.json();
-        QUEST_DATA = await qRes.json();
-      }
-    } catch (e) {
-      // Fallback to bundled JS for file:// local opening
-    }
-    if (!VOCAB_DATA || !QUEST_DATA) {
-      if (window.HakkaDataBundle) {
-        VOCAB_DATA = window.HakkaDataBundle.vocab;
-        QUEST_DATA = window.HakkaDataBundle.quests;
-      } else {
-        throw new Error('無法載入客語詞庫資料檔。');
-      }
-    }
-    VOCAB_DATA.entries.forEach(e => vocabMap.set(e.id, e));
-    QUEST_DATA.zones.forEach(z => zoneMap.set(z.id, z));
+'use strict';
+(()=>{
+const $=q=>document.querySelector(q),$$=q=>Array.from(document.querySelectorAll(q));
+const paths={
+ sound:'M3 9v6h4l5 4V5L7 9zM16 8q4 4 0 8m3-11q6 7 0 14',
+ book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M6 9l2 .4M6 13l2 .4',
+ map:'M2 6l7-3 6 3 7-3v15l-7 3-6-3-7 3zM9 3v15m6-12v15',
+ go:'M4 12h15m-6-6 6 6-6 6',x:'M6 6l12 12M6 18 18 6',
+ pin:'M12 22S4 14 4 9a8 8 0 0 1 16 0c0 5-8 13-8 13M15 9a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+ gear:'M9 3H5m14 0h-4M3 12h10m6 0h2M3 21h4m6 0h8M12 6a3 3 0 1 1 0-6 3 3 0 0 1 0 6M16 15a3 3 0 1 1 0-6 3 3 0 0 1 0 6M10 24a3 3 0 1 1 0-6 3 3 0 0 1 0 6',
+ listen:'M3 15v-4a9 9 0 0 1 18 0v4M3 12h4v8H5q-2 0-2-2zM21 12h-4v8h2q2 0 2-2z',
+ check:'M4 13l5 5L20 6',play:'M7 4l12 8L7 20z',dice:'M3 3h18v18H3zM7 7h.5M16 7h.5M11.7 12h.5M7 17h.5M16 17h.5',
+ person:'M8 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0M4 21a8 7 0 0 1 16 0Z',
+};
+const ic=(s)=>`<svg aria-hidden="true" viewBox="-1 -1 26 26"><path d="${paths[s]}"/></svg>`;
+const fl='<img src="flower.svg" alt="">';
+const btn=(a,l,c='',tag='')=>`<button data-act="${a}" class="${c}" ${tag}>${l}</button>`;
+const closeBtn=btn('close',ic('x'),'close','aria-label="關閉"');
+const esc=s=>String(s).replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
+const sample=a=>a[Math.floor(Math.random()*a.length)],shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){let j=~~(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const data=window.HakkaDataBundle.quests,zones=data.zones,entries=window.HakkaDataBundle.vocab.entries;
+const vocab=Object.fromEntries(entries.map(e=>[e.id,e])),friends=data.dialogueNpcs;
+const titles=['校門口','中廊','一甲・二甲','三甲・四甲','健康中心','蝴蝶館','和童農場','下操場','圖書室','活動中心'];
+const themes=['迎接來訪的朋友','中廊遇見老師','早自習到放學','整理美勞用具','探望同學','蝴蝶與花的顏色','採收三種蔬菜','方向與跳躍','聽故事找詞語','節慶的聲音'];
+const modes={beginner:'初學',explore:'自由探索',listening:'聽力挑戰'};
+const stories={beginner:'跟著花燈走訪十站，慢慢聽客語，讓校園再度響起熟悉的聲音。',explore:'想先去哪裡？打開地圖，和老師、同學說話，點花燈聽客語。',listening:'挑戰只聽聲音找答案。聽不清楚就重播，隨時能看文字提示。'};
+const scenes=['校長正在迎接來訪的朋友。聽一聽，猜猜校長說了什麼。','中廊人來人往。先聽老師說的詞，再想想下一句可以用什麼詞。','早上走進教室，聽聽導師的提示，一起過一天的校園生活。','教導主任正在準備美勞課。聽原音，找出桌上的三件文具。','同學來到健康中心。聽護理師說的詞，認識身體和生活習慣。','花叢裡有一雙翅膀！聽解說員介紹蝴蝶和牠身上的顏色。','小農夫正在盤點收成。聽聽今天菜籃裡要放哪三種蔬菜。','面向上操場，左邊是西，右邊是東。聽方向打開兩個寶箱，再做一個動作。','閱讀小志工從故事裡挑了幾個詞，聽出它們的意思吧。','音樂老師帶來節慶的聲音。聽聽這些詞，想想你會在哪裡遇到。'];
+// The recorded prompt and the word the pupil needs are separate learning targets.
+const prompts={
+ corridor:['老師問路後，你想稱讚同學帶路帶得「非常好」。','老師提醒你小心走。你想說「可以」。','重聽老師的話，找出表示「沒關係」的詞。'],
+ classroom_west:['坐好以後，要用耳朵專心做什麼？找出「聽」。','扮家家酒要結帳了。找出數字「五」。','一天的課結束了，找出「放學」。'],
+ health_center:['你想告訴同學飲水機在哪裡。找出「喝水」。','找出剛才聽到的「休息」。','大家養成洗手的習慣。找出「健康」。'],
+ activity_center:['舞台上除了敲鑼，還有人在唱歌。找出「唱」。','換到新年場景，找出貼在門邊的「春聯」。','找出能形容心情舒暢快樂的詞。']
+};
+const friendLines=[['同學說早餐很好吃。你也想說「非常好」。','約好隔天一起來，找出「明天」。'],['同學想借一把剪刀。找出「剪刀」。','你願意借給同學。找出「可以」。'],['受邀去玩，你覺得「相當高興」。'],['同學不小心碰倒了你的水壺。你想說「沒關係」。'],['雨後吹來一陣風，找出「涼爽」。','水池裡還有什麼？找找「小魚」。'],['澆完水去吃點心。你想說「真好吃」。'],['比賽結束了。找出「獲勝」。','你想稱讚隊友很厲害。'],['故事裡還有一個妹妹。找出「妹妹」。']];
+const notes={son_sii:'結帳、算帳／認定有效',tag_er:'嗩吶一類的吹管樂器',ha_ma:'蛤蟆',hag_ga_rhim:'客家話的口音或發音',a_gung_po:'祖先',zeu:'跑',rhiu:'右邊',ziab:'接、承接',ted:'踢',tiab:'蝴蝶',han_ho_shid:'真好吃'};
+const zh=id=>notes[id]||vocab[id].zh.split('（')[0];
+const modeBtn=()=>Object.entries(modes).map(([id,l],i)=>btn('mode:'+id,ic(['book','map','listen'][i])+l,mode===id?'selected':'',`aria-pressed="${mode===id}"`)).join('');
+const link=new URLSearchParams(location.search),deep=zones.findIndex(z=>z.id===link.get('scene'));
+const key='nanhe_hakka_lost_voices_v1',newKey='nanhe_sound_walk_v3';
+let saved,blockedSave=false;
+try{saved=JSON.parse(localStorage.getItem(newKey)||localStorage.getItem(key)||'null')}catch{blockedSave=true}
+let mode=Object.hasOwn(modes,link.get('mode'))?link.get('mode'):'beginner',speed=mode==='beginner'?.85:1,avatar=0;
+let game,active=false,panel='',task=null,idx=0,hearing=null,visible=[true,true,true],timer,progress,prevFocus,lastZone=-1,prevTarget,customURL,bookTab='all',filter='all',search='',joy=null;
+const msg=(s,ms=2800)=>{let t=$('#toast');t.hidden=false;t.textContent=s;clearTimeout(timer);timer=setTimeout(()=>t.hidden=true,ms)};
+const audio=makeSound((m,w)=>{msg(m,4200);if(w&&panel==='quiz'){reveal(w.id);$('#answer').textContent='原音暫時無法播放，請先看文字。'}});
+const play=(id,rate=speed,cb)=>{hearing=id;audio.say(vocab[id],rate,cb)};
+const load=a=>({
+ words:new Set((a?.unlockedIds||[]).filter(id=>vocab[id])),
+ wins:new Set((a?.completedZones||[]).filter(id=>zones.some(z=>z.id===id))),
+ chats:new Set((a?.completedDialogues||[]).filter(id=>friends.some(z=>z.id===id))),
+ review:new Set((a?.review||[]).filter(id=>vocab[id])),final:!!a?.final
+});
+function save(){
+ if(!active)return;
+ saved={avatarStyle:avatar?'girl':'boy',mode,unlockedIds:[...progress.words],completedZones:[...progress.wins],completedDialogues:[...progress.chats],review:[...progress.review],final:progress.final,zone:idx,speed,visible};
+ try{localStorage.setItem(newKey,JSON.stringify(saved))}catch{if(!blockedSave)msg('這個瀏覽器無法儲存，進度只留在本頁。');blockedSave=true}
+}
+function title(){
+ active=false;task=null;panel='';audio.stop();game.title();game.choose(avatar);
+ $('#title').hidden=false;$('#hud').hidden=$('#curtain').hidden=true;
+ $('#modes').innerHTML=modeBtn();$('#story').textContent=stories[mode];
+ $('#go').innerHTML=(saved?btn('continue','繼續 '+load(saved).wins.size+' / 10 '+ic('go'),'primary'):'')+btn(saved?'confirm':'start',(saved?'重新開始':(deep>=0?'前往'+titles[deep]:'開始探險'))+ic('go'),saved?'':'primary');
+ $('.bubble').innerHTML=ic('sound')+'來尞！<small>來玩吧</small>';
+ $('#change').innerHTML=ic('person')+'換小隊員';
+ $('#note').textContent=link.get('dialect')==='sixian'?'四縣腔還沒有音檔，本次使用海陸腔。':blockedSave?'無法使用本機儲存，請在同一分頁遊玩。':'教育部《臺灣客語辭典》原音　·　進度只存在這台裝置';
+}
+function start(resume){
+ dismiss();active=true;task=null;audio.enable();
+ progress=load(resume?saved:null);
+ if(resume){
+   if(!link.has('mode')&&Object.hasOwn(modes,saved.mode))mode=saved.mode;
+   if(!link.has('mode')&&saved.visible?.length===3)visible=saved.visible.map(Boolean);
+   avatar=+(saved.avatarStyle==='girl')
+ }else visible=[true,true,true];
+ speed=resume&&!link.has('mode')&&[.85,1].includes(saved.speed)?saved.speed:mode==='beginner'?.85:1;
+ idx=deep>=0?deep:resume&&Number.isInteger(saved.zone)&&zones[saved.zone]?saved.zone:0;
+ game.choose(avatar);game.light(progress.wins);$('#title').hidden=true;$('#hud').hidden=false;$('#caption').hidden=true;
+ game.run=false;$('#run').classList.remove('selected');game.visit(idx);target(game.main(idx));save();
+ if(idx===0){play('loi_liau');caption('loi_liau')}else audio.cue('start');
+ if(deep<0&&mode==='explore'&&!resume)map();
+}
+function show(type,name,html,classes=''){
+ if(!panel)prevFocus=document.activeElement;$('#hud').inert=true;$('#title').inert=true;
+ panel=type;game.paused=true;game.cancel();releaseJoy();audio.stop();
+ const p=$('#panel');$('#toast').hidden=true;$('#curtain').hidden=false;p.className=classes;
+ p.innerHTML=`<header>${fl}<h2 id="heading">${name}</h2>${closeBtn}</header><div id="page">${html}</div>`;
+ p.focus({preventScroll:true});p.scrollTop=0
+}
+function dismiss(){
+ panel='';$('#hud').inert=false;$('#title').inert=false;$('#curtain').hidden=true;$('#panel').innerHTML='';game.paused=false;audio.stop();
+ if(customURL){URL.revokeObjectURL(customURL);customURL=null}
+ if(prevFocus?.isConnected)prevFocus.focus({preventScroll:true});
+ if(active)refresh()
+}
+function confirmNew(){
+ show('confirm','重新開始？',`<p>這會清空這次的花燈、詞卡和複習紀錄。</p><div class="row">${btn('close','保留進度')}${btn('start','重新開始','primary')}</div>`)
+}
+function target(t){game.aim=t;idx=t.zone;refresh()}
+function nextZone(){for(let i=1;i<=10;i++){const n=(idx+i)%10;if(!progress.wins.has(zones[n].id))return n}return -1}
+function refresh(){
+ const t=game.aim;if(!active||!t)return;
+ $('#mission').innerHTML=`<span class="medal">${fl}<b>${progress.wins.size}/10</b></span><span><strong>${progress.wins.size===10&&!progress.final?'最後的合奏':titles[idx]+'　'+t.label}</strong><small>${progress.wins.size===10&&!progress.final?'點這裡，完成最後挑戰':game.routing?'正在帶路，移動可接手':ic('pin')+'點這裡帶路'}</small></span>`;
+ $('#tools').innerHTML=btn('random',ic('dice')+'<small>抽題</small>','','aria-label="隨機練習"')+btn('book',ic('book')+'<small>詞卡</small>','','aria-label="聲音圖鑑"')+btn('settings',ic('gear')+'<small>設定</small>','','aria-label="設定"');
+ prevTarget=null;frame()
+}
+function interactive(){
+ let n=game.near(),t=game.aim;
+ if(n?.kind==='prop'&&game.dist(n)<1.82)return n;
+ if(t&&game.dist(t)<5.28&&(!n||game.dist(n)>2.65||game.dist(t)-game.dist(n)<1.35))return t;
+ return n
+}
+function frame(){
+ if(!active||!game.aim)return;
+ let t=game.aim,n=interactive(),p=$('#point');
+ const [x,y,front]=game.project(t),d=game.dist(t);
+ const ready=game.routing?'stop':n?n.id:'route';
+ if(ready!==prevTarget){
+   prevTarget=ready;
+   $('#use').innerHTML=ic(game.routing||!n?'pin':'listen')+(game.routing?'停下':task?.collect==='tiau'?'跳起來':task?.collect?'領取道具':n?n.kind==='prop'?'聽原音':n.kind==='stand'?'點花燈':'找'+n.label:'帶路')+'<kbd>E</kbd>';
+   if(progress.wins.size!==10||progress.final)$('#mission small').innerHTML=game.routing?'正在帶路，移動可接手':ic('pin')+'點這裡帶路'
+ }
+ p.hidden=!front||d>52||x<55||x>innerWidth-55||y<85||y>innerHeight-70;
+ if(!p.hidden){p.style.left=clamp(x,80,innerWidth-80)+'px';p.style.top=y+'px';p.textContent=t.label}
+ draw($('#radar canvas'),false)
+}
+function route(){
+ if(progress.wins.size===10&&!progress.final)return finale();
+ if(game.routing){game.cancel();refresh();return}
+ if(game.dist(game.aim)<5.28)return use(game.aim);
+ game.walk(game.aim);refresh()
+}
+function use(t){
+ if(panel||!active)return;
+ game.cancel();
+ if(t.kind==='prop')return detail(t.id,false);
+ if(t.kind==='stand'){filter=zones[t.zone].id;search='';bookTab='lantern';return book()}
+ target(t);save();const side=t.kind==='friend',z=zones[idx],d=side?friends.find(a=>a.id===t.id):z.npc;
+ const title=side?d.role:themes[idx];
+ const text=side?['聊聊早餐和明天的約定。','美勞課，兩人一起借文具。','收到同學的邀請了！','在健康中心關心同學。','到西南角的生態園，和志工一起觀察雨後的變化。','聊聊澆水和收成後的點心。','球賽結束了，和隊長聊一聊。','聽故事，認識家人的稱呼。'][friends.indexOf(d)]:scenes[idx];
+ show('intro',titles[idx]+'・'+d.title,`<p class="eyebrow">${side?'同伴對話':'花燈任務'}　${idx>=8?'・樓梯口':''}</p><h3>${title}</h3><p>${text}</p>
+ <div class="row">${btn('begin:'+t.id,ic('listen')+'開始聆聽','primary')}${btn('close','先走走')}</div>`)
+}
+function questions(t){
+ const z=zones[t.zone],side=t.kind==='friend',def=side?friends.find(a=>a.id===t.id):z.quest;
+ if(def.turns)return def.turns.map((turn,i)=>({id:turn.correctVocabId,heard:turn.npcVocabId,options:shuffle(turn.options),ask:(side?friendLines[friends.indexOf(def)]:prompts[z.id])[i]}));
+ if(def.requiredItems||def.treasureSteps){
+  const ids=def.requiredItems||def.treasureSteps.map(x=>x.vocabId);
+  return ids.map(id=>({id,heard:id,options:def.requiredItems?shuffle(ids):ids,action:true,ask:t.zone===7?'面向上操場，聽指令選寶箱或跳躍。':t.zone===6?'聽一聽，把蔬菜放進菜籃。':'聽一聽，把桌上的文具放進書包。'}))
+ }
+ return def.targetVocabIds.map(id=>listenItem(id))
+}
+const pools={loi_liau:['dong_fon_hi','shin_mung'],shin_mung:['ciang','dong_ho'],dong_fon_hi:['loi_liau','shin_mung'],tiab:['diau_er','pung_er'],vong:['liug','kio_sed'],liug:['vong','pag'],kio_sed:['fun_fung','vong'],ngied_gong:['siang_er','rhun'],hag_ga_rhim:['hag_ga_zong','go'],hag_ga_zong:['hag_ga_rhim','vug_ha'],se_ngin_er:['lo_moi','a_ba']};
+function listenItem(id){
+ const others=pools[id]||shuffle(entries.filter(v=>v.zone===vocab[id].zone&&v.id!==id&&zh(v.id)!==zh(id)).map(v=>v.id)).slice(0,2);
+ return {id,heard:id,options:shuffle([...others,id]),ask:'哪一張卡片和你聽到的意思相同？'}
+}
+function begin(t){
+ task={type:t.kind,t,items:questions(t),step:0,errors:0};quiz()
+}
+function random(ids){
+ if(task?.collect)target(task.source);
+ const chosen=ids?.length?shuffle(ids).slice(0,5):shuffle(entries.map(e=>e.id)).slice(0,3);
+ task={type:'random',items:chosen.map(listenItem),step:0,errors:0};quiz()
+}
+function pair(id,all=true){
+ const w=vocab[id];
+ return `<span class="pair">${all||visible[0]?'<b>'+w.hakka+'</b>':''}${all||visible[1]?'<em>'+w.pinyin.hailu+'</em>':''}${all||visible[2]?'<span>華語　'+zh(id)+'</span>':''}</span>`
+}
+function soundTools(id){
+ return `<div class="row sounds">${btn('play:'+id,ic('sound')+'重聽','replay')}${btn('slow:'+id,'慢聽 0.8×')}${btn('hint','看提示')}</div>`
+}
+function reveal(id){const x=$('#clue');if(x)x.innerHTML=pair(id)}
+const art={bid:'✏️',chag:'📏',pu_er:'📒',coi_teu:'<span class="radish"></span>',go_li_coi:'🥬',kio_er:'🍆',zo_pien:'←',rhiu:'→',tiau:'↑'};
+function quiz(){
+ const q=task.items[task.step];task.correct=false;task.mistake=null;
+ const conversation=!!task.t&&q.ask&&!q.action&&!!(zones[idx].quest.turns||task.type==='friend');
+ const label=task.type==='random'?'隨機練習':task.type==='friend'?task.t.label:titles[idx];
+ const clue=mode==='beginner'?pair(q.heard,false):'<span class="equalizer"><i></i><i></i><i></i><i></i><i></i></span><small>海陸腔原音</small>';
+ let choices=q.options.map((id,i)=>{
+   const label=conversation?vocab[id].hakka:q.action&&id!=='tiau'&&idx===7?(id==='zo_pien'?'左邊寶箱':'右邊寶箱'):zh(id);
+   const graph=art[id]||vocab[id].icon;
+   return btn('pick:'+id,`<span class="glyph">${graph}</span><strong>${label}</strong>${conversation&&mode!=='listening'?'<small>'+vocab[id].pinyin.hailu+'</small>':''}`,'choice',`aria-label="${label}"`)
+ }).join('');
+ show('quiz',label+'　'+(task.step+1)+' / '+task.items.length,`<div class="track"><div style="width:${100*(task.step+1)/task.items.length}%"></div></div>
+ <div class="soundbox"><div><small>${conversation?'先聽對方的詞':'聽海陸腔'}</small><div id="clue">${clue}</div></div>${soundTools(q.heard)}</div>
+ <h3>${q.ask}</h3><div class="choices">${choices}</div>
+ <div id="answer" aria-live="polite"></div>`,'quiz')
+ play(q.heard)
+}
+function pick(id){
+ if(task.correct)return;
+ const q=task.items[task.step],ans=$('#answer');
+ const b=$('[data-act="pick:'+id+'"]');
+ if(id!==q.id){
+   task.errors++;task.mistake=id;progress.review.add(q.id);save();b.classList.add('miss');
+   ans.innerHTML=`<p>你選了「${vocab[id].hakka}」＝${zh(id)}。聽聽差別，再試一次。</p><div class="row">${btn('play:'+id,'聽我的選擇')}${btn('slow:'+q.id,'慢聽要找的詞','replay')}${btn('compare','依序比較')}</div>`;
+   play(id)
+ }else{
+   task.correct=true;progress.words.add(id);progress.words.add(q.heard);
+   if(!task.mistake)progress.review.delete(id);
+   save();b.classList.add('hit');$$('.choice').forEach(x=>x.disabled=true);
+   let text=q.action?(idx===7?id==='tiau'?'跳起來了！':'打開了寶箱':idx===6?'放進菜籃了！':'收進書包了！'):'聽對了！';
+   const insight={
+    loi_liau:'朋友來作客，可以用這個詞歡迎他。',shin_mung:'受到幫忙時，可以用這個詞道謝。',dong_fon_hi:'說的是心情，想想你收到邀請時的感覺。',
+    dong_ho:'稱讚做得很好時可以用。',zo_ded:'聽到同學問能不能借東西時，可以這樣回應。',m_pa:'這裡用來安慰對方，表示沒關係。',
+    tang:'先聽，再跟著念一遍。',num_5:'「算數」在這裡是結帳。伸出五根手指跟讀吧。',san_hog:'指一天課程結束，和下課休息不一樣。',
+    pu_er:'「仔」也出現在桌仔、樹仔裡。',rhim_shui:'「飲水」是喝水，農場會用「淋水」表示澆水。',kio_sed:'想想茄子的顏色。客語用「茄仔色」說紫色。',
+    coi_teu:'蘿蔔也可以做成「菜頭粄」。',kio_er:'「茄仔」是蔬菜，「茄仔色」是顏色。',tiau:'按下一步，再讓小隊員跳起來。',ngied_gong:'故事中的「月光」指天上的月亮。',
+    hag_ga_rhim:'留意最後一個音。客家音指客家話的口音或發音。',hag_ga_zong:'客家莊指客家人居住的村落。',chun_lien:'春聯是過年貼的。補天穿則和農曆正月二十的天穿日有關。',chong:'唱歌時用自己的聲音，打銅鑼時用樂器發聲。'
+   }[id];
+   ans.innerHTML=`<section class="success">${ic('check')}<span>${text}${pair(id)}</span>${btn('play:'+id,ic('sound'),'','aria-label="再聽正解"')}${btn('next',(task.step+1<task.items.length?'下一題':q.action?'去完成動作':task.type==='random'?'完成練習':'完成任務')+ic('go'),'primary')}</section>`+(insight?'<div class="insight">'+insight+'</div>':'');
+   play(id)
+ }
+ ans.scrollIntoView({block:'nearest'})
+}
+function next(){
+ if(!task?.correct)return;
+ const q=task.items[task.step++];
+ if(q.action){
+   dismiss();
+   const item=game.things.find(t=>t.kind==='prop'&&t.id===q.id);
+   if(item){item.label=zh(item.id)+(idx===7?'寶箱':'');target(item);game.face(item)}
+   if(q.id==='tiau'){msg('按「跳」或空白鍵，跟著聲音跳起來！')}
+   else msg('點發光的物品，或按「領取道具」走過去。',2600);
+   task.collect=q.id;task.source=task.t;refresh();
+   if(!item)play('tiau');
+   return
+ }
+ advance()
+}
+function finishPickup(){
+ const id=task.collect;task.collect=null;
+ if(id!=='tiau')audio.cue('find');
+ target(task.source);
+ if(task.step===task.items.length)return finish();
+ quiz()
+}
+function advance(){if(task.step>=task.items.length)finish();else quiz()}
+function finish(){
+ const t=task.t,side=task.type==='friend',bonus=task.type==='random';
+ if(!bonus){
+  const d=side?friends.find(x=>x.id===t.id):zones[t.zone].quest;
+  (side?progress.chats:progress.wins).add(side?t.id:zones[t.zone].id);
+  d.rewardFragmentIds.forEach(id=>progress.words.add(id));
+  target(t);game.light(progress.wins)
+ }
+ save();
+ const n=nextZone(),extra=game.things.find(a=>a.kind==='friend'&&a.zone===idx&&!progress.chats.has(a.id));
+ const cards=task.items.map(q=>btn('play:'+q.id,ic('sound')+vocab[q.id].hakka+' · '+zh(q.id),'mini')).join('');
+ show('done',bonus?'練習完成':side?'對話完成':titles[idx]+'的聲音回來了',`<div class="crown">${fl}<b>${progress.wins.size} / 10</b></div>
+ <p>${task.mistake||task.errors?'再聽一次剛才的詞，容易混淆的已放進複習區。':'每一題都一次答對！試著跟著原音說一遍。'}</p>
+ <div class="row">${cards}</div><div class="row actions">${bonus?btn('random','再抽三題','primary'):n>=0?btn('walk:'+n,'走到'+titles[n]+ic('go'),'primary'):btn('final','最後的合奏','primary')}${extra&&!bonus?btn('friend:'+extra.zone,'找'+extra.label):''}${btn('map','地圖')}</div>`);
+ task=null;audio.cue('good')
+}
+// Three short recordings, individually replayable, never stitched into a synthetic sentence.
+function finale(){
+ const ids=shuffle([sample(['loi_liau','dong_fon_hi','shin_mung']),sample(['bid','pu_er','chag']),sample(['kio_er','coi_teu','go_li_coi'])]);
+ task={type:'final',ids,step:0,errors:0};
+ show('final','最後的合奏',`<p>校園裡的花燈全亮了！依照聽到的順序，點三張詞卡。</p>
+ <div class="row">${btn('sequence',ic('sound')+'重聽全部','replay')}${btn('one','聽下一個')}${btn('hint','文字提示')}</div>
+ <div id="clue" class="row"></div>
+ <div class="choices">${shuffle(ids).map(id=>btn('order:'+id,'<span class="glyph">'+(art[id]||vocab[id].icon)+'</span>'+zh(id),'choice')).join('')}</div><p id="answer" aria-live="polite">已找回 0 / 3 個聲音</p>`);
+ sequence(ids)
+}
+function sequence(ids,i=0){if(i<ids.length)play(ids[i],1,()=>sequence(ids,i+1))}
+function order(id,b){
+ if(task.ids[task.step]!==id){task.errors++;$('#answer').textContent='順序不一樣。再聽下一個聲音，前面答對的都保留。';play(task.ids[task.step],.8);return}
+ b.disabled=true;b.classList.add('hit');b.innerHTML+='<b>第 '+(++task.step)+' 個</b>';
+ $('#answer').textContent='已找回 '+task.step+' / 3 個聲音';
+ play(id);
+ if(task.step===3){
+   progress.final=true;save();show('win','校園的聲音回來了！',`<div class="burst">${fl}</div>
+   <h3>南和聲音小隊員</h3><p>你點亮了十盞花燈，還記住了三個聲音的順序。</p>
+   <div class="score"><b>10 / 10<small>花燈</small></b><b>${progress.words.size} / 117<small>詞卡</small></b><b>${progress.chats.size} / 8<small>同伴對話</small></b></div>
+   <p>${progress.review.size?'還有 '+progress.review.size+' 個詞可以再練一次。':'選一個最喜歡的詞，教身邊的人說說看。'}</p>
+   <div class="row">${btn('review','聽音複習','primary')}${btn('map','繼續探索')}${btn('confirm','再玩一次')}</div>`,'win');
+   audio.cue('end');task=null
+ }
+}
+function draw(canvas,full){
+ const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
+ c.save();c.scale(w/124,h/90);c.translate(62,44);
+ const rect=(x,z,w,h,color,r=0)=>{c.beginPath();c.roundRect(x-w/2,z-h/2,w,h,r);c.fillStyle=color;c.fill()};
+ const circle=(x,z,r,color)=>{c.fillStyle=color;c.beginPath();c.arc(x,z,r,0,TAU);c.fill()};
+ rect(0,1,124,90,'#c0dd90');rect(0,0,118,80,'#f8e6b7',3);
+ rect(0,-31,70,17,'#da6954',9);rect(0,-31,63,11,'#92c878',7);
+ rect(0,-14.7,54,14,'#68bacc',1);
+ for(let s of [-1,1]){
+   rect(s*20.5,6,35.6,11,'#d08052',1);rect(s*20.5,5.3,34.2,9,'#ffce7b',1);
+   rect(s*23,24,30,17,'#92c563',8);
+   for(let i=0;i<7;i++)circle(s*(10+i*4.8),36,1.87,'#48885d')
+ }
+ rect(-33,-10,10,21,'#e29b5d');rect(-47,-7,15,29,'#9ba9a8');
+ rect(50,-31,16,15,'#54b8b4',3);rect(37,-14,13,11,'#66c6c8',3);rect(54,-14,9,11,'#da9b54');
+ rect(-43,26,8,12,'#eb9963');rect(-53,25,9,18,'#63ac5f');circle(46,26,5.3,'#428d55');
+ rect(53,9,10,7.5,'#64a4ae');rect(52,-2,12,10,'#69ab57');circle(0,22,5.6,'#6da152');circle(0,22,2.7,'#fff2c4');
+ rect(0,42,124,4,'#91a0a1');
+ if(full){
+  c.fillStyle='#15404b';c.textAlign='center';c.font='bold 2.4px sans-serif';
+  for(let [s,x,z] of [['上操場',0,-30],['水生池',50,-30],['廚房',54,-13],['前庭',-22,25],['大榕樹',46,34],['生態園',-53,30],['行政',-33,-9],['校門',0,43],['圓環',0,23],['北 ↑',-53,-34]])c.fillText(s,x,z)
+ }
+ for(let i=0;i<10;i++){
+   const a=game.main(i);circle(a.x,a.z,full?2.96:2.58,'#fff8da');circle(a.x,a.z,full?2.59:1.96,progress.wins.has(zones[i].id)?'#217361':'#ce4134');
+   if(full){c.fillStyle='#fff';c.font='bold 3.4px sans-serif';c.fillText(String(i+1),a.x,a.z+1.1)}
+ }
+ const p=game.loc;c.translate(p.x,p.z);c.rotate(-game.yaw);
+ c.beginPath();c.moveTo(0,-4.85);c.lineTo(2.9,2.69);c.lineTo(0,1.47);c.lineTo(-2.9,2.69);c.closePath();c.strokeStyle='white';c.lineWidth=1.55;c.stroke();c.fillStyle='#1855df';c.fill();c.restore()
+}
+function map(){
+ const spots=titles.map((s,i)=>btn('spot:'+i,`<b>${i+1}</b>${s}${progress.wins.has(zones[i].id)?ic('check'):''}`,i===idx?'selected':'')).join('');
+ show('map','校園地圖',`<div class="atlas"><div><canvas id="big" width="992" height="720"></canvas><small>藍色箭頭是你　・　綠燈代表完成<br>依校園平面圖 V2 示意，圖書室和活動中心在樓梯口集合。</small></div><div class="places">${spots}</div></div>
+ <div class="row actions">${btn('copy:'+idx,'複製本站連結')}${btn('side','找同伴 '+progress.chats.size+'/8')}${progress.wins.size===10?btn('final','最後的合奏','primary'):''}</div>`,'wide');
+ draw($('#big'),true)
+}
+function spot(i){
+ const t=game.main(i),side=game.things.find(a=>a.kind==='friend'&&a.zone===i);
+ show('spot',titles[i],`<p>${t.label}　・　${themes[i]}</p><div class="row">${btn('walk:'+i,'走過去','primary')}${btn('visit:'+i,'直接到站')}${side?btn('friend:'+i,'找'+side.label):''}</div><div class="row actions">${btn('map','返回地圖')}${btn('copy:'+i,'複製本站連結')}</div>`)
+}
+function navigate(i,walk,side=false){
+ task=null;idx=i;dismiss();
+ const t=side?game.things.find(a=>a.kind==='friend'&&a.zone===idx):game.main(idx);
+ if(!walk)game.visit(idx);
+ target(t);save();if(walk){game.walk(t);refresh()}else msg(titles[i]+'到了！用右下角按鈕和'+t.label+'說話。')
+}
+function sideMenu(){
+ show('side','找同伴說說話',`<div class="places">${friends.map(d=>{const i=zones.findIndex(z=>z.id===d.zoneId);return btn('friend:'+i,(i===5?'蝴蝶生態園':titles[i])+'<br>'+d.title+(progress.chats.has(d.id)?' ✓':''))}).join('')}</div><div class="row actions">${btn('map','返回地圖')}</div>`)
+}
+function caption(id){
+ const a=$('#caption');a.hidden=false;
+ a.innerHTML=btn('play:'+id,ic('sound')+(mode==='listening'?'聽原音':pair(id,false)))+btn('hide',ic('x'),'','aria-label="關閉詞卡"');
+ clearTimeout(caption.timer);caption.timer=setTimeout(()=>a.hidden=true,4400)
+}
+function book(){
+ const tabs=[['all','全部 '+progress.words.size+'/117'],['review','再練 '+progress.review.size],['lantern','花燈詞卡'],['about','來源與待校對']];
+ show('book','好客聲音圖鑑',`<div class="row tabs">${tabs.map(([id,l])=>btn('tab:'+id,l,bookTab===id?'selected':'')).join('')}</div>${bookTab==='about'?`<p>${window.HakkaDataBundle.vocab.attribution}</p><p>本遊戲使用海陸腔詞目原音。情境說明和華語提示是教學引導，沒有整句客語配音。數字是辭典所列的調值。</p><p>${data.pendingReviewItems.map(v=>'・'+esc(v.proposedZh)).join('<br>')}<br>以上尚待校對或錄製，沒有替代語音。</p><p>選一張詞卡可在本機試聽教師錄音。離開詞卡即清除，不會上傳或更改題目。</p><p>校園依南和國小平面圖 V2 示意。使用 Three.js r128（MIT）。</p>`:`<div class="row tools"><select aria-label="詞卡地點" id="filter"><option value="all">全校</option>${zones.map((z,i)=>`<option value="${z.id}">${titles[i]}</option>`).join('')}</select><input id="search" type="search" placeholder="找客語、華語或拼音" aria-label="搜尋詞卡">${bookTab==='review'?btn('review','開始複習','primary'):''}</div><div id="cards"></div>`}`,'wide');
+ if($('#cards')){
+  $('#filter').value=filter;$('#search').value=search;
+  $('#filter').onchange=e=>{filter=e.target.value;cards()};$('#search').oninput=e=>{search=e.target.value;cards()};cards()
+ }
+}
+function cards(){
+ const lantern=new Set(data.worldObjects.filter(v=>filter==='all'||v.zone===filter).map(v=>v.vocabId));
+ const west=new Set(['co','son_sii','san_hog','num_4','num_5','num_10','chong_den','tang']);
+ const list=entries.filter(e=>(bookTab==='lantern'?lantern.has(e.id):(filter==='all'||(west.has(e.id)?'classroom_west':e.zone)===filter)&&(bookTab!=='review'||progress.review.has(e.id)))&&[e.zh,e.hakka,e.pinyin.hailu,zh(e.id)].some(s=>s.includes(search.trim().toLowerCase())));
+ $('#cards').innerHTML=list.map(e=>btn('card:'+e.id,'<span>'+e.icon+'</span><span><b>'+e.hakka+'</b><small>'+zh(e.id)+'</small></span>'+(progress.words.has(e.id)?ic('check'):'') )).join('')||'<p>這裡還沒有詞卡。試試其他地點或關鍵字。</p>'
+}
+function detail(id,back=true){
+ const w=vocab[id];progress.words.add(id);save();
+ show('detail',w.category,`<div class="detail"><span class="glyph">${w.icon}</span>${pair(id)}</div><div class="row">${btn('play:'+id,ic('sound')+'原音 1×','replay')}${btn('slow:'+id,'慢聽 0.8×')}${btn('star:'+id,progress.review.has(id)?'移出複習':'加入複習')}</div>
+ <p>${esc(w.moeDef||'華語提示依原遊戲提供。')}</p><small>教育部《臺灣客語辭典》海陸腔　#${w.source.moeId}</small>
+ <div class="row actions">${btn(back?'back':'close',back?'返回圖鑑':'回校園','primary')}<label class="file">試聽教師錄音<input type="file" accept="audio/mpeg,audio/wav" id="clip"></label></div><small id="preview">僅在這張卡試聽，離開即清除。</small>`);
+ $('#clip').onchange=e=>{const file=e.target.files[0];if(!file)return;if(customURL)URL.revokeObjectURL(customURL);customURL=URL.createObjectURL(file);$('#preview').textContent='試聽本機檔案中。點「原音」切回教育部錄音。';audio.say(w,1,null,customURL)};
+ play(id,1)
+}
+function settings(){
+ show('settings','設定與操作',`<div class="row">${modeBtn()}</div>
+ <p>${stories[mode]}</p><div class="row">${[.85,1].map(v=>btn('rate:'+v,v+'×',speed===v?'selected':'')).join('')}${btn('fx','音效 '+(audio.fx?'開':'關'))}
+ <label>音量 <input type="range" id="vol" min="0" max="100" value="${Math.round(audio.volume*100)}"></label></div>
+ <p>初學提示和詞卡字幕</p><div class="row">${['客語','拼音','華語'].map((t,i)=>btn('subtitle:'+i,t,visible[i]?'selected':'')).join('')}${btn('joy','搖桿 '+($('#joy').hidden?'關':'開'))}${btn('eco','省電 '+(game.eco?'開':'關'))}</div>
+ <p class="small">點地面走路，拖曳轉向。左上任務可帶路，地圖可直接到站。點角色、花燈和道具都能聽客語。<br>方向鍵或 WASD 移動，Shift 跑，空白鍵跳，E 互動，F 帶路，M 地圖，C 詞卡，Esc 返回。</p>
+ <div class="row">${btn('home','回首頁')}${btn('confirm','重新開始')}${btn('close','繼續探索','primary')}</div>`)
+ $('#vol').oninput=e=>{audio.volume=+e.target.value/100};
+ $('#vol').onchange=()=>audio.cue('good')
+}
+function releaseJoy(){
+ joy=null;$('#joy div').style.transform='';game.stick(0,0)
+}
+function interact(t){
+ if(task?.collect){
+   if(task.collect==='tiau')return game.leap();
+   if(t?.id===task.collect){if(game.dist(t)>(idx===6?4.35:3.2))return game.walk(t);return finishPickup()}
+   if(t?.kind==='prop'){play(t.id);msg('聽聽這件物品。發光的是剛才選對的那一件。');return}
+   msg('先收下剛才選對的物品。按右下角可以帶路。');return
+ }
+ use(t)
+}
+function action(){
+ if(game.routing){game.cancel();refresh();return}
+ if(task?.collect==='tiau'){game.leap();return}
+ if(task?.collect){const t=game.aim;if(game.dist(t)<(idx===6?4.35:3.2))return finishPickup();game.walk(t);refresh();return}
+ const n=interactive();if(n)use(n);else route()
+}
+function click(a,b){
+ const [k,s]=a.split(':'),i=Number(s);audio.enable();
+ switch(k){
+  case 'sample':play('loi_liau',1);break;
+  case 'avatar':avatar=1-avatar;game.choose(avatar);audio.cue('good');break;
+  case 'mode':mode=s;speed=s==='beginner'?.85:1;if(active){save();settings()}else title();break;
+  case 'start':case 'continue':start(k==='continue');break;
+  case 'close':dismiss();break;
+  case 'hide':$('#caption').hidden=true;audio.stop();break;
+  case 'use':action();break;
+  case 'route':if(task?.collect)action();else route();break;
+  case 'run':game.run=!game.run;b.classList.toggle('selected',game.run);break;
+  case 'jump':game.leap();break;
+  case 'random':random();break;
+  case 'map':map();break;
+  case 'side':sideMenu();break;
+  case 'spot':spot(i);break;
+  case 'walk':case 'visit':case 'friend':navigate(i,k!=='visit',k==='friend');break;
+  case 'copy':{
+   const url='https://garrolan.github.io/lan-teacher-studio/games/nanhe-hakka-missing-sounds/?scene='+zones[i].id+'&mode='+mode+'&dialect=hailu';
+   const showURL=()=>show('share','本站連結','<input readonly id="url" value="'+esc(url)+'"><p>複製這個網址即可前往本站。</p>'+btn('map','返回地圖'));
+   if(navigator.clipboard)navigator.clipboard.writeText(url).then(()=>msg('已複製'+titles[i]+'的連結'),showURL);else showURL();break
   }
-
-  // ---------- Local Storage (Zero Login, Privacy First) ----------
-  function saveProgress() {
-    try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify({
-        avatarStyle: state.avatarStyle,
-        mode: state.mode,
-        dialect: state.dialect,
-        showHakka: state.showHakka,
-        showPinyin: state.showPinyin,
-        showZh: state.showZh,
-        unlockedIds: state.unlockedIds,
-        completedZones: state.completedZones,
-        completedDialogues: state.completedDialogues
-      }));
-    } catch (e) {}
-  }
-
-  function loadProgress() {
-    try {
-      const raw = localStorage.getItem(SAVE_KEY);
-      return raw ? JSON.parse(raw) : null;
-    } catch (e) {
-      return null;
-    }
-  }
-
-  function clearProgress() {
-    try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
-  }
-
-  // ---------- Toast ----------
-  function showToast(msg, isWarn = false) {
-    const container = $('toast-container');
-    const div = document.createElement('div');
-    div.className = 'toast' + (isWarn ? ' warn' : '');
-    div.textContent = msg;
-    container.appendChild(div);
-    setTimeout(() => {
-      div.style.opacity = '0';
-      div.style.transition = 'opacity 0.3s';
-      setTimeout(() => div.remove(), 320);
-    }, 3000);
-  }
-
-  // ---------- Display Mode & Toggles ----------
-  function applyModePreset(modeId) {
-    const preset = QUEST_DATA.modes[modeId] || QUEST_DATA.modes.beginner;
-    state.mode = preset.id;
-    state.showHakka = preset.showHakka;
-    state.showPinyin = preset.showPinyin;
-    state.showZh = preset.showZh;
-    state.showBeacon = preset.showBeacon;
-    state.speechRate = preset.speechRate;
-    window.HakkaAudio.setPlaybackRate(state.speechRate);
-    syncDisplayToggleUI();
-    updateBeacon();
-  }
-
-  function syncDisplayToggleUI() {
-    $('tog-hakka').classList.toggle('active', state.showHakka);
-    $('tog-pinyin').classList.toggle('active', state.showPinyin);
-    $('tog-zh').classList.toggle('active', state.showZh);
-    if (state.soundCardVocabId) {
-      renderSoundCard(vocabMap.get(state.soundCardVocabId));
-    }
-    document.querySelectorAll('[data-set-mode]').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.setMode === state.mode);
-    });
-    document.querySelectorAll('[data-set-dialect]').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.setDialect === state.dialect);
-    });
-    document.querySelectorAll('[data-set-rate]').forEach(btn => {
-      btn.classList.toggle('active', Number(btn.dataset.setRate) === state.speechRate);
-    });
-  }
-
-  // ---------- Unlock Sound Fragment ----------
-  function unlockFragment(vocabId, silent = false) {
-    if (!vocabMap.has(vocabId)) return false;
-    const isNew = !state.unlockedIds.includes(vocabId);
-    if (isNew) {
-      state.unlockedIds.push(vocabId);
-      saveProgress();
-      updateHUDProgress();
-      if (!silent) {
-        const v = vocabMap.get(vocabId);
-        window.HakkaAudio.playFragmentCollect();
-        showToast(`✨ 蒐集到聲音碎片：${v.icon} ${v.hakka}（${v.zh}）`);
-      }
-    }
-    return isNew;
-  }
-
-  function playVocabWithNotice(vocabEntry, opts) {
-    if (!vocabEntry) return;
-    window.HakkaAudio.playVocab(vocabEntry, opts).then(res => {
-      if (res && res.fallbackNotice) {
-        showToast(res.fallbackNotice, true);
-      }
-    });
-  }
-
-  // ---------- Floating Sound Speech Card ----------
-  function showSoundCard(vocabEntry) {
-    if (!vocabEntry) return;
-    state.soundCardVocabId = vocabEntry.id;
-    renderSoundCard(vocabEntry);
-    $('sound-card').classList.remove('hidden');
-  }
-
-  function renderSoundCard(v) {
-    if (!v) return;
-    $('sc-icon').textContent = v.icon || '🔊';
-    $('sc-hakka').textContent = state.showHakka ? v.hakka : '（客語漢字已隱藏）';
-    const py = (state.dialect === 'sixian' && v.pinyin.sixian) ? `${v.pinyin.sixian}（四縣腔）` : `${v.pinyin.hailu}（海陸腔）`;
-    $('sc-pinyin').textContent = state.showPinyin ? py : '';
-    $('sc-pinyin').classList.toggle('hidden', !state.showPinyin);
-    $('sc-zh').textContent = state.showZh ? v.zh : '';
-    $('sc-zh').classList.toggle('hidden', !state.showZh);
-  }
-
-  // ---------- HUD Progress & Waypoint Beacon ----------
-  function updateHUDProgress() {
-    const total = VOCAB_DATA.entries.length;
-    const count = state.unlockedIds.length;
-    $('fragment-progress-count').textContent = `${count} / ${total}`;
-    $('codex-badge-count').textContent = `${count}/${total}`;
-    $('codex-count-label').textContent = `${count}/${total}`;
-
-    // Update NPC markers
-    if (world && world.npcs) {
-      world.npcs.forEach(npc => {
-        if (!npc.userData.marker) return;
-        if (npc.userData.isDialogueNpc) {
-          npc.userData.marker.visible = !state.completedDialogues.includes(npc.userData.npcId);
-        } else if (npc.userData.zoneId) {
-          npc.userData.marker.visible = !state.completedZones.includes(npc.userData.zoneId);
-        }
-      });
-    }
-
-    // Update tracker text
-    if (state.activeRandomMission) {
-      const v = vocabMap.get(state.activeRandomMission.vocabId);
-      const z = zoneMap.get(state.activeRandomMission.zoneId);
-      $('tracker-title').textContent = `🎲 隨機生活任務（${z ? z.name : '校園'}）`;
-      $('tracker-objective').textContent = `聽海陸腔提示，前往「${z ? z.name : ''}」找出對應的發光物品！`;
-      $('tracker-audio-bar').classList.remove('hidden');
-      $('btn-replay-tracker').onclick = () => playVocabWithNotice(v);
-    } else if (state.activeFetchQuest) {
-      const fq = state.activeFetchQuest;
-      const z = zoneMap.get(fq.zoneId);
-      const remain = fq.requiredIds.filter(id => !fq.collectedIds.includes(id));
-      $('tracker-title').textContent = `${z.icon} ${z.quest.title}`;
-      if (remain.length > 0) {
-        const nextV = vocabMap.get(remain[0]);
-        $('tracker-objective').textContent = `已找到 ${fq.collectedIds.length}/${fq.requiredIds.length} 件！點擊下方重聽下一個目標並於場景中點選。`;
-        $('tracker-audio-bar').classList.remove('hidden');
-        $('btn-replay-tracker').onclick = () => playVocabWithNotice(nextV);
-      } else {
-        $('tracker-objective').textContent = `全部找齊了！回去找「${z.npc.title}」交付完成任務！`;
-        $('tracker-audio-bar').classList.add('hidden');
-      }
-    } else if (state.activeTreasureQuest) {
-      const tq = state.activeTreasureQuest;
-      const step = tq.steps[tq.stepIdx];
-      const v = vocabMap.get(step.vocabId);
-      $('tracker-title').textContent = '🏀 操場客語方向尋寶';
-      $('tracker-objective').textContent = `步驟 ${tq.stepIdx + 1}/${tq.steps.length}：聽海陸腔提示，找出寶箱或完成動作！`;
-      $('tracker-audio-bar').classList.remove('hidden');
-      $('btn-replay-tracker').onclick = () => playVocabWithNotice(v);
-    } else {
-      const nextZone = QUEST_DATA.zones.find(z => !state.completedZones.includes(z.id));
-      $('tracker-audio-bar').classList.add('hidden');
-      if (nextZone) {
-        $('tracker-title').textContent = `${nextZone.icon} 推薦前往：${nextZone.name}`;
-        $('tracker-objective').textContent = `找「${nextZone.npc.title}」接取任務，或找藍色「💬 對話」角色練習日常客語！`;
-      } else {
-        $('tracker-title').textContent = '🎉 10 大場域聲音已全數恢復！';
-        $('tracker-objective').textContent = '你可以繼續蒐集 117 片聲音碎片，或按右上角「🎲 隨機任務」重複挑戰！';
-      }
-    }
-    updateBeacon();
-  }
-
-  function updateBeacon() {
-    if (!world || !world.beaconGroup) return;
-    if (!state.showBeacon) {
-      world.beaconGroup.visible = false;
-      return;
-    }
-    let pos = null;
-    if (state.activeTreasureQuest) {
-      const step = state.activeTreasureQuest.steps[state.activeTreasureQuest.stepIdx];
-      if (step && step.targetPos) pos = step.targetPos;
-    } else if (state.activeFetchQuest) {
-      const z = zoneMap.get(state.activeFetchQuest.zoneId);
-      pos = z.npc.pos;
-    } else if (state.activeRandomMission) {
-      const z = zoneMap.get(state.activeRandomMission.zoneId);
-      pos = z ? z.pos : null;
-    } else {
-      const nextZone = QUEST_DATA.zones.find(z => !state.completedZones.includes(z.id));
-      if (nextZone) pos = nextZone.npc.pos;
-    }
-    if (pos) {
-      world.beaconGroup.visible = true;
-      world.beaconGroup.position.set(pos.x, 0, pos.z);
-    } else {
-      world.beaconGroup.visible = false;
-    }
-  }
-
-  // ---------- Interact with 3D Sound Object ----------
-  function interactWithSoundObject(mesh) {
-    const vocabId = mesh.userData.vocabId;
-    const v = vocabMap.get(vocabId);
-    if (!v) return;
-
-    playVocabWithNotice(v);
-    showSoundCard(v);
-    unlockFragment(vocabId);
-
-    // Check Random Mission match
-    if (state.activeRandomMission) {
-      if (state.activeRandomMission.vocabId === vocabId) {
-        window.HakkaAudio.playSuccess();
-        showToast(`🎉 隨機任務完成！你聽懂並找到了「${v.hakka}（${v.zh}）」！`);
-        state.activeRandomMission = null;
-        $('mission-banner').classList.add('hidden');
-        updateHUDProgress();
-        return;
-      }
-    }
-
-    // Check Fetch Quest pickup
-    if (state.activeFetchQuest) {
-      const fq = state.activeFetchQuest;
-      if (fq.requiredIds.includes(vocabId)) {
-        if (!fq.collectedIds.includes(vocabId)) {
-          fq.collectedIds.push(vocabId);
-          window.HakkaAudio.playSuccess();
-          showToast(`✅ 找到任務物品：${v.icon} ${v.hakka}（${fq.collectedIds.length}/${fq.requiredIds.length}）`);
-          const remain = fq.requiredIds.filter(id => !fq.collectedIds.includes(id));
-          if (remain.length > 0) {
-            setTimeout(() => playVocabWithNotice(vocabMap.get(remain[0])), 900);
-          } else {
-            const z = zoneMap.get(fq.zoneId);
-            showToast(`🎒 全部找齊了！快回去找「${z.npc.title}」吧！`);
-          }
-          updateHUDProgress();
-        } else {
-          showToast(`這項物品（${v.hakka}）已經收進籃子囉！`);
-        }
-      }
-    }
-  }
-
-  // ---------- Interact with Playground Treasure Chest ----------
-  function interactWithTreasureChest(chest) {
-    const sideId = chest.userData.sideId;
-    const v = vocabMap.get(sideId);
-    if (v) {
-      playVocabWithNotice(v);
-      showSoundCard(v);
-      unlockFragment(sideId);
-    }
-    if (!state.activeTreasureQuest) {
-      showToast('🎁 這是下操場的聲音寶箱！先和「體育老師」對話開啟方向尋寶任務吧！');
-      return;
-    }
-    const tq = state.activeTreasureQuest;
-    const step = tq.steps[tq.stepIdx];
-    if (step && step.vocabId === sideId) {
-      window.HakkaAudio.playSuccess();
-      showToast(`🎉 打開正確的「${v.hakka}（${v.zh}）」聲音寶箱！`);
-      advanceTreasureStep();
-    } else {
-      window.HakkaAudio.playTryAgain();
-      showToast('😊 這個寶箱是另一側喔！再聽一次老師的方向提示，往另一邊找找看～', true);
-      if (step) playVocabWithNotice(vocabMap.get(step.vocabId));
-    }
-  }
-
-  function advanceTreasureStep() {
-    const tq = state.activeTreasureQuest;
-    if (!tq) return;
-    tq.stepIdx++;
-    if (tq.stepIdx >= tq.steps.length) {
-      const z = zoneMap.get(tq.zoneId);
-      state.activeTreasureQuest = null;
-      $('mission-banner').classList.add('hidden');
-      completeZoneQuest(z);
-    } else {
-      showTreasureBanner();
-    }
-    updateHUDProgress();
-  }
-
-  function showTreasureBanner() {
-    const tq = state.activeTreasureQuest;
-    if (!tq) return;
-    const step = tq.steps[tq.stepIdx];
-    const v = vocabMap.get(step.vocabId);
-    $('mission-banner').classList.remove('hidden');
-    $('mission-banner-main').textContent = `🧭 方向尋寶 (${tq.stepIdx + 1}/${tq.steps.length})：${state.showHakka ? v.hakka : '🎧 請聽語音'} ${state.showPinyin ? '(' + v.pinyin.hailu + ')' : ''}`;
-    $('mission-banner-sub').textContent = state.showZh ? step.hintZh : '仔細聽海陸腔指令，移動到正確的寶箱或做出動作！';
-    $('btn-banner-replay').onclick = () => playVocabWithNotice(v);
-    playVocabWithNotice(v);
-  }
-
-  // ---------- NPC Dialogue & Quest Flows ----------
-  function openModal(id) {
-    state.modalOpen = true;
-    $(id).classList.remove('hidden');
-  }
-
-  function closeModal(id) {
-    $(id).classList.add('hidden');
-    const anyOpen = ['dialogue-modal', 'codex-modal', 'map-modal', 'settings-modal']
-      .some(m => !$(m).classList.contains('hidden'));
-    state.modalOpen = anyOpen;
-  }
-
-  function interactWithNPC(npcMesh) {
-    const ud = npcMesh.userData;
-    if (ud.isDialogueNpc && ud.dialogueDef) {
-      const d = ud.dialogueDef;
-      const done = state.completedDialogues.includes(d.id);
-      openDialogueBase(d.avatar, d.title, d.role,
-        done ? `嗨！我們之前聊過囉，想再練習一次「${d.title}」的日常客語對話嗎？` : d.introZh,
-        null
-      );
-      $('dlg-options').innerHTML = '';
-      addDlgOption(done ? '🔄 再練習一次日常對話' : '💬 開始日常客語對話', () => {
-        runDialogueRoleplay(
-          { avatar: d.avatar, title: d.title, role: d.role },
-          d.turns,
-          0,
-          () => {
-            if (!state.completedDialogues.includes(d.id)) state.completedDialogues.push(d.id);
-            (d.rewardFragmentIds || []).forEach(id => unlockFragment(id, true));
-            saveProgress();
-            window.HakkaAudio.playSuccess();
-            showToast(`💬 完成與「${d.title}」的日常客語對話！解鎖多片聲音碎片！`);
-            updateHUDProgress();
-            openDialogueBase(d.avatar, d.title, d.role,
-              `太棒了！你用海陸腔自然完成了日常對話，相關詞彙與日常用語已收入「好客聲音圖鑑」！`,
-              vocabMap.get((d.rewardFragmentIds || [])[0])
-            );
-            $('dlg-options').innerHTML = '';
-            addDlgOption('📖 打開好客聲音圖鑑', () => { closeModal('dialogue-modal'); openCodexModal(); }, true);
-            addDlgOption('繼續探索校園', () => closeModal('dialogue-modal'));
-          }
-        );
-      }, true);
-      addDlgOption('待會再聊', () => closeModal('dialogue-modal'));
-      return;
-    }
-
-    const zone = zoneMap.get(ud.zoneId);
-    if (!zone) return;
-    const quest = zone.quest;
-
-    // If fetch quest is already active for this zone
-    if (state.activeFetchQuest && state.activeFetchQuest.zoneId === zone.id) {
-      const fq = state.activeFetchQuest;
-      if (fq.collectedIds.length >= fq.requiredIds.length) {
-        state.activeFetchQuest = null;
-        completeZoneQuest(zone);
-        openDialogueBase(zone.npc.avatar, zone.npc.title, zone.npc.role, quest.completeZh, vocabMap.get(quest.rewardFragmentIds[0]));
-        $('dlg-options').innerHTML = '';
-        addDlgOption('📖 打開好客聲音圖鑑', () => { closeModal('dialogue-modal'); openCodexModal(); }, true);
-        addDlgOption('繼續探索校園', () => closeModal('dialogue-modal'));
-      } else {
-        const remainId = fq.requiredIds.find(id => !fq.collectedIds.includes(id));
-        const nextV = vocabMap.get(remainId);
-        openDialogueBase(zone.npc.avatar, zone.npc.title, zone.npc.role,
-          `目前找到 ${fq.collectedIds.length}/${fq.requiredIds.length} 件物品囉！仔細聽這個客語，在附近找找看並點擊它：`, nextV);
-        $('dlg-options').innerHTML = '';
-        addDlgOption('好，我去找找看！', () => closeModal('dialogue-modal'), true);
-      }
-      return;
-    }
-
-    // Intro or replay dialogue
-    const alreadyDone = state.completedZones.includes(zone.id);
-    const msg = alreadyDone
-      ? `歡迎再來「${zone.name}」！這裡的客家聲音都已經恢復囉，你想再練習一次任務嗎？`
-      : quest.introZh;
-
-    openDialogueBase(zone.npc.avatar, zone.npc.title, zone.npc.role, msg, null);
-    $('dlg-options').innerHTML = '';
-    addDlgOption(alreadyDone ? '🔄 再玩一次情境任務' : `🎵 開始任務：${quest.title}`, () => {
-      startZoneQuest(zone);
-    }, true);
-    addDlgOption('先在附近自由探索', () => closeModal('dialogue-modal'));
-  }
-
-  function openDialogueBase(avatar, name, role, messageZh, promptVocab) {
-    $('dlg-avatar').textContent = avatar;
-    $('dlg-name').textContent = name;
-    $('dlg-role').textContent = role;
-    $('dlg-message').textContent = messageZh;
-    $('dlg-feedback').classList.add('hidden');
-    setupDialoguePromptCard(promptVocab, false);
-    openModal('dialogue-modal');
-  }
-
-  function setupDialoguePromptCard(vocabEntry, forcePeek) {
-    const card = $('dlg-prompt-card');
-    const replayBtn = $('btn-dlg-replay');
-    if (!vocabEntry) {
-      card.classList.add('hidden');
-      replayBtn.classList.add('hidden');
-      return;
-    }
-    card.classList.remove('hidden');
-    replayBtn.classList.remove('hidden');
-    const showH = forcePeek || state.showHakka;
-    const showP = forcePeek || state.showPinyin;
-    const showZ = forcePeek || state.showZh;
-
-    $('dlg-hakka').textContent = showH ? `${vocabEntry.icon} ${vocabEntry.hakka}` : '🎧 聽海陸腔發音辨識';
-    $('dlg-pinyin').textContent = showP ? `${vocabEntry.pinyin.hailu}（海陸腔）` : '';
-    $('dlg-zh-hint').textContent = showZ ? `華語：${vocabEntry.zh}` : '';
-
-    replayBtn.onclick = () => playVocabWithNotice(vocabEntry);
-    $('btn-dlg-slow').onclick = () => playVocabWithNotice(vocabEntry, { rate: 0.78 });
-    $('btn-dlg-peek').onclick = () => {
-      setupDialoguePromptCard(vocabEntry, true);
-      playVocabWithNotice(vocabEntry);
-    };
-    playVocabWithNotice(vocabEntry);
-  }
-
-  function addDlgOption(label, onClick, isPrimary = false) {
-    const btn = document.createElement('button');
-    btn.className = 'opt-btn' + (isPrimary ? ' primary-opt' : '');
-    btn.textContent = label;
-    btn.onclick = onClick;
-    $('dlg-options').appendChild(btn);
-  }
-
-  function startZoneQuest(zone) {
-    const q = zone.quest;
-    if (q.type === 'listen_match' || q.type === 'nature_identify') {
-      runListenMatchSequence(zone, q.targetVocabIds, 0);
-    } else if (q.type === 'dialogue_roleplay') {
-      runDialogueRoleplay(
-        { avatar: zone.npc.avatar, title: zone.npc.title, role: `${zone.name}・日常情境對話` },
-        q.turns,
-        0,
-        () => {
-          completeZoneQuest(zone);
-          openDialogueBase(zone.npc.avatar, zone.npc.title, zone.npc.role, q.completeZh, vocabMap.get((q.rewardFragmentIds || [])[0]));
-          $('dlg-options').innerHTML = '';
-          addDlgOption('📖 查看好客聲音圖鑑', () => { closeModal('dialogue-modal'); openCodexModal(); }, true);
-          addDlgOption('繼續探索其他場景', () => closeModal('dialogue-modal'));
-        }
-      );
-    } else if (q.type === 'fetch_item') {
-      state.activeFetchQuest = {
-        zoneId: zone.id,
-        requiredIds: q.requiredItems.slice(),
-        collectedIds: []
-      };
-      const firstV = vocabMap.get(q.requiredItems[0]);
-      openDialogueBase(zone.npc.avatar, zone.npc.title, zone.npc.role,
-        `請聽第一個物品的海陸腔發音，關閉對話框後，在「${zone.name}」點擊找到這 ${q.requiredItems.length} 件物品再回來交給我！`, firstV);
-      $('dlg-options').innerHTML = '';
-      addDlgOption('🏃 出發尋找物品！', () => {
-        closeModal('dialogue-modal');
-        updateHUDProgress();
-      }, true);
-    } else if (q.type === 'direction_treasure') {
-      state.activeTreasureQuest = {
-        zoneId: zone.id,
-        steps: q.treasureSteps,
-        stepIdx: 0
-      };
-      closeModal('dialogue-modal');
-      showTreasureBanner();
-      updateHUDProgress();
-    }
-  }
-
-  function runDialogueRoleplay(meta, turns, idx, onComplete) {
-    if (!turns || idx >= turns.length) {
-      onComplete();
-      return;
-    }
-    const turn = turns[idx];
-    const npcV = vocabMap.get(turn.npcVocabId);
-    const correctV = vocabMap.get(turn.correctVocabId);
-    if (npcV) unlockFragment(npcV.id, true);
-
-    openDialogueBase(
-      meta.avatar,
-      meta.title,
-      `${meta.role}（第 ${idx + 1}/${turns.length} 回合）`,
-      `${turn.situationZh}\n👉 ${turn.questionZh}`,
-      npcV
-    );
-
-    const optContainer = $('dlg-options');
-    optContainer.innerHTML = '';
-    const optionIds = (turn.options || []).slice().sort(() => Math.random() - 0.5);
-    optionIds.forEach(optId => {
-      const ov = vocabMap.get(optId);
-      if (!ov) return;
-      const row = document.createElement('div');
-      row.className = 'dialogue-opt-row';
-
-      const listenBtn = document.createElement('button');
-      listenBtn.className = 'btn-opt-listen';
-      listenBtn.title = '先試聽這個客語回應';
-      listenBtn.textContent = '🔊';
-      listenBtn.onclick = e => {
-        e.stopPropagation();
-        playVocabWithNotice(ov);
-      };
-
-      const pickBtn = document.createElement('button');
-      pickBtn.className = 'opt-btn';
-      const labelHakka = state.showHakka ? ov.hakka : '（點左側🔊試聽）';
-      const labelPinyin = state.showPinyin ? ` [${ov.pinyin.hailu}]` : '';
-      const labelZh = state.showZh ? ` — ${ov.zh}` : '';
-      pickBtn.textContent = `${ov.icon} ${labelHakka}${labelPinyin}${labelZh}`;
-      pickBtn.onclick = () => {
-        const fb = $('dlg-feedback');
-        fb.classList.remove('hidden', 'ok', 'gentle');
-        if (optId === turn.correctVocabId) {
-          fb.classList.add('ok');
-          fb.textContent = `🎉 回應得真自然！「${correctV.hakka}（${correctV.pinyin.hailu}）」就是「${correctV.zh}」！`;
-          window.HakkaAudio.playSuccess();
-          unlockFragment(optId, true);
-          playVocabWithNotice(correctV);
-          setTimeout(() => runDialogueRoleplay(meta, turns, idx + 1, onComplete), 1150);
-        } else {
-          fb.classList.add('gentle');
-          fb.textContent = `💛 這個說的是「${ov.hakka}（${ov.zh}）」，可以按各選項左邊的 🔊 試聽後再選一次喔（不扣分）！`;
-          window.HakkaAudio.playTryAgain();
-          playVocabWithNotice(ov);
-        }
-      };
-
-      row.append(listenBtn, pickBtn);
-      optContainer.appendChild(row);
-    });
-  }
-
-  function runListenMatchSequence(zone, vocabIds, idx) {
-    if (idx >= vocabIds.length) {
-      completeZoneQuest(zone);
-      openDialogueBase(zone.npc.avatar, zone.npc.title, zone.npc.role, zone.quest.completeZh, vocabMap.get(vocabIds[0]));
-      $('dlg-options').innerHTML = '';
-      addDlgOption('📖 查看好客聲音圖鑑', () => { closeModal('dialogue-modal'); openCodexModal(); }, true);
-      addDlgOption('繼續探索其他場景', () => closeModal('dialogue-modal'));
-      return;
-    }
-    const targetId = vocabIds[idx];
-    const targetV = vocabMap.get(targetId);
-
-    // Build 3-4 friendly choices from same zone or nearby pool
-    const pool = VOCAB_DATA.entries.filter(e => e.id !== targetId && e.zone === zone.id);
-    const distractors = pool.sort(() => Math.random() - 0.5).slice(0, 2);
-    const choices = [targetV, ...distractors].sort(() => Math.random() - 0.5);
-
-    openDialogueBase(
-      zone.npc.avatar,
-      zone.npc.title,
-      `${zone.name}・聲音辨識 (${idx + 1}/${vocabIds.length})`,
-      '請聽聽看海陸腔發音，選出對應的卡片（答錯沒關係，可以無限次重聽再試喔！）：',
-      targetV
-    );
-
-    $('dlg-options').innerHTML = '';
-    choices.forEach(c => {
-      addDlgOption(`${c.icon} ${c.zh}`, () => {
-        const fb = $('dlg-feedback');
-        fb.classList.remove('hidden', 'ok', 'gentle');
-        if (c.id === targetId) {
-          fb.classList.add('ok');
-          fb.textContent = `🎉 答對了！這就是「${targetV.hakka}（${targetV.pinyin.hailu}）」— ${targetV.zh}！`;
-          window.HakkaAudio.playSuccess();
-          unlockFragment(targetId, true);
-          setTimeout(() => runListenMatchSequence(zone, vocabIds, idx + 1), 950);
-        } else {
-          fb.classList.add('gentle');
-          fb.textContent = `💛 很接近囉！剛才那是「${c.zh}」，再聽一次海陸腔發音試試看（完全不扣分）！`;
-          window.HakkaAudio.playTryAgain();
-          playVocabWithNotice(targetV, { rate: 0.85 });
-        }
-      });
-    });
-  }
-
-  function completeZoneQuest(zone) {
-    if (!state.completedZones.includes(zone.id)) {
-      state.completedZones.push(zone.id);
-    }
-    const rewards = (zone.quest.rewardFragmentIds || []).concat(zone.quest.targetVocabIds || [], zone.quest.requiredItems || []);
-    rewards.forEach(id => unlockFragment(id, true));
-    saveProgress();
-    window.HakkaAudio.playSuccess();
-    showToast(`🎊 「${zone.name}」的客家聲音已恢復！解鎖多片好客聲音碎片！`);
-    updateHUDProgress();
-  }
-
-  // ---------- Random Repeatable Life Mission ----------
-  function startRandomMission() {
-    const objs = QUEST_DATA.worldObjects || [];
-    if (!objs.length) return;
-    const pick = objs[Math.floor(Math.random() * objs.length)];
-    const v = vocabMap.get(pick.vocabId);
-    const z = zoneMap.get(pick.zone);
-    state.activeRandomMission = { vocabId: pick.vocabId, objectId: pick.id, zoneId: pick.zone };
-    $('mission-banner').classList.remove('hidden');
-    $('mission-banner-main').textContent = `🎲 隨機生活任務：前往「${z ? z.name : '校園'}」尋找這個客語物品！`;
-    $('mission-banner-sub').textContent = state.showZh ? `提示：${v.hakka}（${v.pinyin.hailu}）— ${v.zh}` : '點擊「再聽一次」聽海陸腔提示，找到對應 3D 物品！';
-    $('btn-banner-replay').onclick = () => playVocabWithNotice(v);
-    playVocabWithNotice(v);
-    updateHUDProgress();
-    showToast(`🎲 已接取隨機任務！提示地點：${z ? z.name : '校園'}`);
-  }
-
-  // ---------- 好客聲音圖鑑 Modal ----------
-  let activeCodexZoneFilter = 'all';
-
-  function openCodexModal() {
-    renderCodexFilters();
-    renderCodexGrid();
-    renderPendingList();
-    openModal('codex-modal');
-  }
-
-  function renderCodexFilters() {
-    const row = $('codex-zone-filters');
-    row.innerHTML = '';
-    const allBtn = document.createElement('button');
-    allBtn.className = 'btn-chip' + (activeCodexZoneFilter === 'all' ? ' active' : '');
-    allBtn.textContent = '全部場域';
-    allBtn.onclick = () => { activeCodexZoneFilter = 'all'; renderCodexFilters(); renderCodexGrid(); };
-    row.appendChild(allBtn);
-
-    QUEST_DATA.zones.forEach(z => {
-      const btn = document.createElement('button');
-      btn.className = 'btn-chip' + (activeCodexZoneFilter === z.id ? ' active' : '');
-      btn.textContent = `${z.icon} ${z.name.split('（')[0]}`;
-      btn.onclick = () => { activeCodexZoneFilter = z.id; renderCodexFilters(); renderCodexGrid(); };
-      row.appendChild(btn);
-    });
-  }
-
-  function renderCodexGrid() {
-    const grid = $('codex-grid');
-    grid.innerHTML = '';
-    const list = VOCAB_DATA.entries.filter(e => activeCodexZoneFilter === 'all' || e.zone === activeCodexZoneFilter);
-    list.forEach(v => {
-      const unlocked = state.unlockedIds.includes(v.id);
-      const card = document.createElement('div');
-      card.className = 'codex-item ' + (unlocked ? 'unlocked' : 'locked');
-      const customBadge = window.HakkaAudio.hasCustomAudio(v.id) ? '（已套用教師自錄音檔）' : '';
-      card.innerHTML = `
-        <div class="codex-top">
-          <span class="codex-word">${v.icon} ${v.hakka}</span>
-          <span>${unlocked ? '✅ 已蒐集' : '🔒 未探索'}</span>
-        </div>
-        <div class="codex-pinyin">海陸：${v.pinyin.hailu} ${customBadge}</div>
-        <div class="codex-zh">${v.zh}</div>
-        <div class="codex-def">${v.moeDef ? v.moeDef.slice(0, 56) + (v.moeDef.length > 56 ? '…' : '') : ''}</div>
-      `;
-      const act = document.createElement('div');
-      act.className = 'codex-actions';
-
-      const playBtn = document.createElement('button');
-      playBtn.className = 'btn-mini';
-      playBtn.textContent = '🔊 聽原音';
-      playBtn.onclick = () => playVocabWithNotice(v);
-      act.appendChild(playBtn);
-
-      const uploadLbl = document.createElement('label');
-      uploadLbl.className = 'upload-label';
-      uploadLbl.innerHTML = `替換音檔<input type="file" accept="audio/*" />`;
-      uploadLbl.querySelector('input').onchange = ev => {
-        const file = ev.target.files && ev.target.files[0];
-        if (!file) return;
-        const url = URL.createObjectURL(file);
-        window.HakkaAudio.registerCustomAudio(v.id, url);
-        showToast(`✅ 已為「${v.hakka}」暫時套用教師音檔：${file.name}`);
-        renderCodexGrid();
-        playVocabWithNotice(v);
-      };
-      act.appendChild(uploadLbl);
-
-      card.appendChild(act);
-      grid.appendChild(card);
-    });
-  }
-
-  function renderPendingList() {
-    const list = $('pending-list');
-    list.innerHTML = '';
-    (QUEST_DATA.pendingReviewItems || []).forEach(item => {
-      const div = document.createElement('div');
-      div.className = 'pending-card';
-      div.innerHTML = `
-        <div><strong>⚠️ [待校對] ${item.proposedZh}</strong></div>
-        <div style="font-size:0.86rem;color:#92400e;margin:4px 0;">客語漢字：${item.hakka} ｜ 拼音：${item.pinyin}</div>
-        <div style="font-size:0.82rem;color:#475569;">${item.note}</div>
-      `;
-      list.appendChild(div);
-    });
-  }
-
-  // ---------- Campus Map & QR Code Deep-Link Modal ----------
-  function openMapModal() {
-    const grid = $('campus-map-grid');
-    grid.innerHTML = '';
-    $('qr-share-box').classList.add('hidden');
-    QUEST_DATA.zones.forEach(z => {
-      const done = state.completedZones.includes(z.id);
-      const card = document.createElement('div');
-      card.className = 'map-card' + (done ? ' done' : '');
-      card.innerHTML = `
-        <div class="map-card-head">
-          <span>${z.icon} ${z.name}</span>
-          <span>${done ? '✅ 已恢復' : '🎵 待探索'}</span>
-        </div>
-        <div style="font-size:0.82rem;color:#475569;">主題：${z.theme}</div>
-        <div style="font-size:0.8rem;color:#be123c;font-weight:700;">詞彙：${z.hakkaTag}</div>
-      `;
-      const actions = document.createElement('div');
-      actions.className = 'map-card-actions';
-
-      const goBtn = document.createElement('button');
-      goBtn.className = 'btn-mini';
-      goBtn.textContent = '🚀 快速前往';
-      goBtn.onclick = () => {
-        teleportToZone(z.id);
-        closeModal('map-modal');
-      };
-
-      const qrBtn = document.createElement('button');
-      qrBtn.className = 'btn-mini';
-      qrBtn.textContent = '🔗 場景連結/QR';
-      qrBtn.onclick = () => showSceneShareUrl(z);
-
-      actions.append(goBtn, qrBtn);
-      card.appendChild(actions);
-      grid.appendChild(card);
-    });
-    openModal('map-modal');
-  }
-
-  function showSceneShareUrl(zone) {
-    const base = window.location.href.split('?')[0];
-    const url = `${base}?scene=${encodeURIComponent(zone.id)}&mode=${encodeURIComponent(state.mode)}&dialect=${encodeURIComponent(state.dialect)}`;
-    $('qr-scene-title').textContent = `${zone.icon} 「${zone.name}」直達網址（可製作為校園海報 QR Code）`;
-    $('qr-url-input').value = url;
-    $('qr-copy-status').textContent = '';
-    $('qr-share-box').classList.remove('hidden');
-  }
-
-  function teleportToZone(zoneId) {
-    const z = zoneMap.get(zoneId);
-    if (!z || !world) return;
-    world.player.position.set(z.spawnPos.x, 0, z.spawnPos.z);
-    playerVelY = 0;
-    isGrounded = true;
-    updateCurrentZone();
-    showToast(`🚀 已抵達：${z.icon} ${z.name}`);
-  }
-
-  // ---------- 3D Engine & Controls ----------
-  function initThree() {
-    scene = new THREE.Scene();
-    camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.1, 300);
-
-    renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, coarsePointer.matches ? 1.4 : 2));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    $('game-container').appendChild(renderer.domElement);
-
-    world = window.HakkaWorld.buildCampus(scene, QUEST_DATA, vocabMap);
-
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
-
-    // Camera orbit + tap-to-click 3D objects/NPCs
-    const dom = renderer.domElement;
-    dom.addEventListener('pointerdown', e => {
-      if (!state.started || state.modalOpen || orbit || (e.button !== 0 && e.button !== 2)) return;
-      orbit = { id: e.pointerId, x: e.clientX, y: e.clientY, distance: 0, canClick: e.button === 0 };
-      dom.setPointerCapture(e.pointerId);
-    });
-    dom.addEventListener('pointermove', e => {
-      if (!orbit || e.pointerId !== orbit.id) return;
-      const dx = e.clientX - orbit.x;
-      const dy = e.clientY - orbit.y;
-      orbit.distance += Math.hypot(dx, dy);
-      orbit.x = e.clientX;
-      orbit.y = e.clientY;
-      cameraYaw -= dx * 0.0055;
-      cameraPitch = Math.max(0.18, Math.min(1.05, cameraPitch + dy * 0.0045));
-    });
-    const endOrbit = e => {
-      if (!orbit || e.pointerId !== orbit.id) return;
-      const wasTap = orbit.canClick && orbit.distance < 12;
-      orbit = null;
-      if (wasTap) handleCanvasClick(e.clientX, e.clientY);
-    };
-    dom.addEventListener('pointerup', endOrbit);
-    dom.addEventListener('pointercancel', endOrbit);
-    dom.addEventListener('contextmenu', e => e.preventDefault());
-
-    dom.addEventListener('wheel', e => {
-      if (!state.started || state.modalOpen) return;
-      cameraDist = Math.max(7.5, Math.min(22, cameraDist + e.deltaY * 0.01));
-    }, { passive: true });
-  }
-
-  function handleCanvasClick(clientX, clientY) {
-    if (!state.started || state.modalOpen) return;
-    const rect = renderer.domElement.getBoundingClientRect();
-    pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
-    pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
-    raycaster.setFromCamera(pointer, camera);
-
-    const targets = [...world.soundObjects, ...world.npcs, ...world.treasureChests];
-    const hits = raycaster.intersectObjects(targets, true);
-    if (!hits.length) return;
-
-    let obj = hits[0].object;
-    while (obj && obj.parent && !obj.userData.isSoundObject && !obj.userData.isNPC && !obj.userData.isTreasureChest) {
-      obj = obj.parent;
-    }
-    if (!obj) return;
-    if (obj.userData.isSoundObject) {
-      interactWithSoundObject(obj);
-    } else if (obj.userData.isNPC) {
-      interactWithNPC(obj);
-    } else if (obj.userData.isTreasureChest) {
-      interactWithTreasureChest(obj);
-    }
-  }
-
-  function setupTouchJoystick() {
-    const joy = $('touch-joystick');
-    const stick = $('touch-stick');
-    const maxR = 38;
-
-    function updateStick(clientX, clientY) {
-      const rect = joy.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      let dx = clientX - cx;
-      let dy = clientY - cy;
-      const dist = Math.hypot(dx, dy);
-      if (dist > maxR) {
-        dx = (dx / dist) * maxR;
-        dy = (dy / dist) * maxR;
-      }
-      stick.style.transform = `translate(${dx}px, ${dy}px)`;
-      touchMove.x = dx / maxR;
-      touchMove.z = dy / maxR;
-    }
-
-    joy.addEventListener('pointerdown', e => {
-      if (stickId !== null) return;
-      stickId = e.pointerId;
-      joy.setPointerCapture(e.pointerId);
-      updateStick(e.clientX, e.clientY);
-    });
-    joy.addEventListener('pointermove', e => {
-      if (e.pointerId !== stickId) return;
-      updateStick(e.clientX, e.clientY);
-    });
-    const resetStick = e => {
-      if (e.pointerId !== stickId) return;
-      stickId = null;
-      touchMove.x = 0;
-      touchMove.z = 0;
-      stick.style.transform = 'translate(0px, 0px)';
-    };
-    joy.addEventListener('pointerup', resetStick);
-    joy.addEventListener('pointercancel', resetStick);
-  }
-
-  function triggerJump() {
-    if (!state.started || state.modalOpen) return;
-    if (isGrounded) {
-      playerVelY = 9.2;
-      isGrounded = false;
-      window.HakkaAudio.playJump();
-      // Check playground treasure jump step!
-      if (state.activeTreasureQuest) {
-        const step = state.activeTreasureQuest.steps[state.activeTreasureQuest.stepIdx];
-        if (step && step.action === 'jump') {
-          window.HakkaAudio.playSuccess();
-          showToast('🦘 太棒了！完成了海陸腔「跳（tiau55）」動作！');
-          advanceTreasureStep();
-        }
-      }
-    }
-  }
-
-  function triggerNearestInteraction() {
-    if (!state.started || state.modalOpen) return;
-    if (!nearestTarget) {
-      showToast('靠近發光物品、師長或寶箱再按互動，也可以直接點擊畫面上的物品喔！');
-      return;
-    }
-    if (nearestTarget.userData.isNPC) interactWithNPC(nearestTarget);
-    else if (nearestTarget.userData.isSoundObject) interactWithSoundObject(nearestTarget);
-    else if (nearestTarget.userData.isTreasureChest) interactWithTreasureChest(nearestTarget);
-  }
-
-  function collides(x, z) {
-    if (x < -76 || x > 76 || z < -48 || z > 58) return true;
-    for (const c of world.colliders) {
-      if (x > c.minX && x < c.maxX && z > c.minZ && z < c.maxZ) return true;
-    }
-    return false;
-  }
-
-  function updateCurrentZone() {
-    const px = world.player.position.x;
-    const pz = world.player.position.z;
-    let best = QUEST_DATA.zones[0];
-    let bestDist = Infinity;
-    for (const z of QUEST_DATA.zones) {
-      const d = Math.hypot(px - z.pos.x, pz - z.pos.z);
-      if (d < bestDist) {
-        bestDist = d;
-        best = z;
-      }
-    }
-    if (best && state.currentZoneId !== best.id) {
-      state.currentZoneId = best.id;
-    }
-    $('zone-icon').textContent = best.icon;
-    $('zone-name').textContent = best.name;
-    $('zone-sub').textContent = best.hakkaTag;
-  }
-
-  function drawMinimap() {
-    const canvas = $('minimap-canvas');
-    if (!canvas || !world) return;
-    const ctx = canvas.getContext('2d');
-    const w = canvas.width;
-    const h = canvas.height;
-    ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = '#dcfce7';
-    ctx.fillRect(0, 0, w, h);
-
-    const mapX = x => ((x + 80) / 160) * w;
-    const mapZ = z => ((z + 52) / 112) * h;
-
-    // Main building & playground footprints
-    ctx.fillStyle = '#fde68a';
-    ctx.fillRect(mapX(-48), mapZ(2), mapX(48) - mapX(-48), mapZ(22) - mapZ(2));
-    ctx.fillStyle = '#4ade80';
-    ctx.fillRect(mapX(-33), mapZ(-22), mapX(33) - mapX(-33), mapZ(-4) - mapZ(-22));
-
-    // Zone NPCs (red/green dots) & Everyday Dialogue NPCs (sky-blue dots)
-    QUEST_DATA.zones.forEach(z => {
-      ctx.fillStyle = state.completedZones.includes(z.id) ? '#16a34a' : '#e11d48';
-      ctx.beginPath();
-      ctx.arc(mapX(z.npc.pos.x), mapZ(z.npc.pos.z), 4.0, 0, Math.PI * 2);
-      ctx.fill();
-    });
-    (QUEST_DATA.dialogueNpcs || []).forEach(d => {
-      ctx.fillStyle = state.completedDialogues.includes(d.id) ? '#16a34a' : '#0284c7';
-      ctx.beginPath();
-      ctx.arc(mapX(d.pos.x), mapZ(d.pos.z), 3.0, 0, Math.PI * 2);
-      ctx.fill();
-    });
-
-    // Beacon target (yellow ring)
-    if (world.beaconGroup.visible) {
-      ctx.strokeStyle = '#d97706';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.arc(mapX(world.beaconGroup.position.x), mapZ(world.beaconGroup.position.z), 6.5, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-
-    // Player (blue dot)
-    ctx.fillStyle = '#1d4ed8';
-    ctx.beginPath();
-    ctx.arc(mapX(world.player.position.x), mapZ(world.player.position.z), 5, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  function animate() {
-    requestAnimationFrame(animate);
-    const dt = Math.min(clock.getDelta(), 0.05);
-    const t = clock.elapsedTime;
-
-    if (world) {
-      // Animate butterflies, clouds, sound objects
-      world.butterflies.forEach(b => {
-        const flap = Math.sin(t * 14 + b.mesh.userData.phase) * 0.55;
-        b.mesh.userData.leftWing.rotation.y = flap;
-        b.mesh.userData.rightWing.rotation.y = -flap;
-        if (!b.giant) {
-          const ang = t * b.speed + b.mesh.userData.phase;
-          b.mesh.position.x = b.basePos.x + Math.cos(ang) * b.radius;
-          b.mesh.position.z = b.basePos.z + Math.sin(ang) * b.radius;
-          b.mesh.position.y = b.basePos.y + Math.sin(t * 3 + b.mesh.userData.phase) * 0.35;
-          b.mesh.rotation.y = -ang;
-        }
-      });
-      world.clouds.forEach(c => {
-        c.position.x += dt * 0.7;
-        if (c.position.x > 95) c.position.x = -95;
-      });
-      world.soundObjects.forEach(obj => {
-        obj.position.y = obj.userData.baseY + Math.sin(t * 2.6 + obj.userData.phase) * 0.14;
-        obj.rotation.y += dt * 0.9;
-      });
-      if (world.beaconGroup.visible) {
-        world.beaconGroup.rotation.y += dt * 1.1;
-      }
-
-      // Player movement
-      if (state.started && !state.modalOpen) {
-        let inX = touchMove.x;
-        let inZ = touchMove.z;
-        if (keys['KeyW'] || keys['ArrowUp']) inZ -= 1;
-        if (keys['KeyS'] || keys['ArrowDown']) inZ += 1;
-        if (keys['KeyA'] || keys['ArrowLeft']) inX -= 1;
-        if (keys['KeyD'] || keys['ArrowRight']) inX += 1;
-
-        const mag = Math.hypot(inX, inZ);
-        const isRunning = runActive || keys['ShiftLeft'] || keys['ShiftRight'];
-        const speed = isRunning ? 14.5 : 9.2;
-
-        if (mag > 0.08) {
-          const nx = inX / Math.max(1, mag);
-          const nz = inZ / Math.max(1, mag);
-          const sinY = Math.sin(cameraYaw);
-          const cosY = Math.cos(cameraYaw);
-          const moveX = (nx * cosY + nz * sinY) * speed * dt;
-          const moveZ = (-nx * sinY + nz * cosY) * speed * dt;
-
-          const cur = world.player.position;
-          if (!collides(cur.x + moveX, cur.z)) cur.x += moveX;
-          if (!collides(cur.x, cur.z + moveZ)) cur.z += moveZ;
-
-          const targetAngle = Math.atan2(moveX, moveZ);
-          world.player.rotation.y = targetAngle;
-
-          walkCycle += dt * (isRunning ? 13 : 9);
-          const swing = Math.sin(walkCycle) * 0.55;
-          const p = world.player.userData.parts;
-          p.leftLeg.rotation.x = swing;
-          p.rightLeg.rotation.x = -swing;
-          p.leftArm.rotation.x = -swing * 0.8;
-          p.rightArm.rotation.x = swing * 0.8;
-
-          stepCooldown -= dt;
-          if (stepCooldown <= 0 && isGrounded) {
-            window.HakkaAudio.playStep();
-            stepCooldown = isRunning ? 0.28 : 0.42;
-          }
-        } else {
-          const p = world.player.userData.parts;
-          p.leftLeg.rotation.x *= 0.82;
-          p.rightLeg.rotation.x *= 0.82;
-          p.leftArm.rotation.x *= 0.82;
-          p.rightArm.rotation.x *= 0.82;
-        }
-
-        // Gravity & Jump
-        if (!isGrounded) {
-          playerVelY -= 24 * dt;
-          world.player.position.y += playerVelY * dt;
-          if (world.player.position.y <= 0) {
-            world.player.position.y = 0;
-            playerVelY = 0;
-            isGrounded = true;
-          }
-        }
-
-        // Nearest interactable detection
-        const pPos = world.player.position;
-        let best = null;
-        let bestD = 4.6;
-        [...world.npcs, ...world.soundObjects, ...world.treasureChests].forEach(item => {
-          const d = Math.hypot(pPos.x - item.position.x, pPos.z - item.position.z);
-          if (d < bestD) {
-            bestD = d;
-            best = item;
-          }
-        });
-        nearestTarget = best;
-        const prompt = $('interaction-prompt');
-        if (best) {
-          prompt.classList.remove('hidden');
-          if (best.userData.isNPC) {
-            $('interaction-text').textContent = `與「${best.userData.title}」交談`;
-          } else if (best.userData.isTreasureChest) {
-            $('interaction-text').textContent = '打開聲音寶箱';
-          } else {
-            const v = vocabMap.get(best.userData.vocabId);
-            $('interaction-text').textContent = `聽客語：${v ? v.icon + ' ' + (state.showHakka ? v.hakka : '聲音碎片') : '物品'}`;
-          }
-        } else {
-          prompt.classList.add('hidden');
-        }
-
-        updateCurrentZone();
-        drawMinimap();
-      }
-
-      // Smooth third-person camera
-      const target = world.player.position;
-      const camX = target.x + Math.sin(cameraYaw) * Math.cos(cameraPitch) * cameraDist;
-      const camY = target.y + 2.4 + Math.sin(cameraPitch) * cameraDist;
-      const camZ = target.z + Math.cos(cameraYaw) * Math.cos(cameraPitch) * cameraDist;
-      camera.position.lerp(new THREE.Vector3(camX, camY, camZ), 0.16);
-      camera.lookAt(target.x, target.y + 1.8, target.z);
-    }
-
-    renderer.render(scene, camera);
-  }
-
-  // ---------- UI Wiring ----------
-  function bindUI() {
-    // Title screen mode cards
-    document.querySelectorAll('.mode-card').forEach(card => {
-      card.onclick = () => {
-        document.querySelectorAll('.mode-card').forEach(c => c.classList.remove('active'));
-        card.classList.add('active');
-        applyModePreset(card.dataset.mode);
-      };
-    });
-
-    $('btn-start-game').onclick = () => startGame(false);
-    $('btn-continue-game').onclick = () => startGame(true);
-
-    // Quick display toggles
-    $('tog-hakka').onclick = () => { state.showHakka = !state.showHakka; syncDisplayToggleUI(); saveProgress(); };
-    $('tog-pinyin').onclick = () => { state.showPinyin = !state.showPinyin; syncDisplayToggleUI(); saveProgress(); };
-    $('tog-zh').onclick = () => { state.showZh = !state.showZh; syncDisplayToggleUI(); saveProgress(); };
-
-    // Sound card
-    $('btn-sc-replay').onclick = () => {
-      if (state.soundCardVocabId) playVocabWithNotice(vocabMap.get(state.soundCardVocabId));
-    };
-    $('btn-sc-close').onclick = () => $('sound-card').classList.add('hidden');
-
-    // HUD toolbar
-    $('btn-open-codex').onclick = openCodexModal;
-    $('btn-random-mission').onclick = startRandomMission;
-    $('btn-open-map').onclick = openMapModal;
-    $('btn-toggle-sound').onclick = () => {
-      const next = !window.HakkaAudio.isEnabled();
-      window.HakkaAudio.setEnabled(next);
-      $('btn-toggle-sound').textContent = next ? '🔊' : '🔇';
-    };
-    $('btn-open-settings').onclick = () => {
-      syncDisplayToggleUI();
-      openModal('settings-modal');
-    };
-
-    // Action buttons
-    $('btn-action-jump').onclick = triggerJump;
-    $('btn-action-interact').onclick = triggerNearestInteraction;
-    $('btn-action-run').onclick = () => {
-      runActive = !runActive;
-      $('btn-action-run').classList.toggle('active-run', runActive);
-    };
-
-    // Modal close buttons
-    $('btn-dlg-close').onclick = () => closeModal('dialogue-modal');
-    document.querySelectorAll('[data-close]').forEach(btn => {
-      btn.onclick = () => closeModal(btn.dataset.close);
-    });
-
-    // Codex tabs
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-      btn.onclick = () => {
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        const target = btn.dataset.tab;
-        ['all', 'pending', 'license'].forEach(t => {
-          $('codex-tab-' + t).classList.toggle('hidden', t !== target);
-        });
-      };
-    });
-
-    // Map QR copy
-    $('btn-copy-qr-url').onclick = () => {
-      const input = $('qr-url-input');
-      input.select();
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(input.value).then(() => {
-          $('qr-copy-status').textContent = '✅ 已複製！可貼到 QR Code 產生器製作成校園海報。';
-        }).catch(() => {
-          $('qr-copy-status').textContent = '請手動複製上方網址。';
-        });
-      } else {
-        document.execCommand('copy');
-        $('qr-copy-status').textContent = '✅ 已複製！';
-      }
-    };
-
-    // Settings
-    document.querySelectorAll('[data-set-mode]').forEach(btn => {
-      btn.onclick = () => { applyModePreset(btn.dataset.setMode); saveProgress(); showToast(`已切換為：${QUEST_DATA.modes[state.mode].label}`); };
-    });
-    document.querySelectorAll('[data-set-dialect]').forEach(btn => {
-      btn.onclick = () => {
-        state.dialect = btn.dataset.setDialect;
-        window.HakkaAudio.setDialect(state.dialect);
-        syncDisplayToggleUI();
-        saveProgress();
-        showToast(state.dialect === 'sixian' ? '已切換為四縣腔（未匯入音檔的詞條將自動以海陸腔原音播放）' : '已切換為海陸腔（南和國小主推腔調）');
-      };
-    });
-    document.querySelectorAll('[data-set-rate]').forEach(btn => {
-      btn.onclick = () => {
-        state.speechRate = Number(btn.dataset.setRate);
-        window.HakkaAudio.setPlaybackRate(state.speechRate);
-        syncDisplayToggleUI();
-      };
-    });
-    $('btn-toggle-joystick').onclick = () => {
-      document.documentElement.classList.toggle('force-joystick');
-    };
-    $('btn-reset-save').onclick = () => {
-      if (confirm('確定要清除本機儲存的好客聲音圖鑑與任務進度嗎？')) {
-        clearProgress();
-        window.location.reload();
-      }
-    };
-
-    // Keyboard controls
-    window.addEventListener('keydown', e => {
-      keys[e.code] = true;
-      if (!state.started) return;
-      if (e.code === 'Space' && !state.modalOpen) {
-        e.preventDefault();
-        triggerJump();
-      } else if (e.code === 'KeyE' && !state.modalOpen) {
-        triggerNearestInteraction();
-      } else if (e.code === 'KeyC' && !state.modalOpen) {
-        openCodexModal();
-      } else if (e.code === 'KeyM' && !state.modalOpen) {
-        openMapModal();
-      } else if (e.code === 'Escape' && state.modalOpen) {
-        ['dialogue-modal', 'codex-modal', 'map-modal', 'settings-modal'].forEach(closeModal);
-      }
-    });
-    window.addEventListener('keyup', e => { keys[e.code] = false; });
-  }
-
-  function startGame(isContinue) {
-    const avatarInput = document.querySelector('input[name="avatar-style"]:checked');
-    const dialectInput = document.querySelector('input[name="dialect-style"]:checked');
-
-    if (isContinue) {
-      const saved = loadProgress();
-      if (saved) {
-        state.avatarStyle = saved.avatarStyle || 'boy';
-        state.dialect = saved.dialect || 'hailu';
-        state.unlockedIds = Array.isArray(saved.unlockedIds) ? saved.unlockedIds : [];
-        state.completedZones = Array.isArray(saved.completedZones) ? saved.completedZones : [];
-        state.completedDialogues = Array.isArray(saved.completedDialogues) ? saved.completedDialogues : [];
-        applyModePreset(saved.mode || 'beginner');
-        if (typeof saved.showHakka === 'boolean') state.showHakka = saved.showHakka;
-        if (typeof saved.showPinyin === 'boolean') state.showPinyin = saved.showPinyin;
-        if (typeof saved.showZh === 'boolean') state.showZh = saved.showZh;
-      }
-    } else {
-      state.avatarStyle = avatarInput ? avatarInput.value : 'boy';
-      state.dialect = dialectInput ? dialectInput.value : 'hailu';
-    }
-
-    window.HakkaAudio.setDialect(state.dialect);
-    world.player = window.HakkaWorld.setPlayerAvatar(scene, world.player, state.avatarStyle);
-
-    // Apply URL deep-link (?scene=farm&mode=listening&dialect=hailu)
-    const params = new URLSearchParams(window.location.search);
-    const urlMode = params.get('mode');
-    if (urlMode && QUEST_DATA.modes[urlMode]) applyModePreset(urlMode);
-    const urlDialect = params.get('dialect');
-    if (urlDialect === 'hailu' || urlDialect === 'sixian') {
-      state.dialect = urlDialect;
-      window.HakkaAudio.setDialect(urlDialect);
-    }
-    const urlScene = params.get('scene');
-    if (urlScene && zoneMap.has(urlScene)) {
-      teleportToZone(urlScene);
-    }
-
-    state.started = true;
-    $('title-screen').classList.add('hidden');
-    $('hud').classList.remove('hidden');
-    syncDisplayToggleUI();
-    updateHUDProgress();
-    saveProgress();
-
-    // Play welcoming "來尞" (loi55 liau33) Hailu Hakka greeting!
-    const welcomeV = vocabMap.get('loi_liau');
-    if (welcomeV) {
-      setTimeout(() => {
-        playVocabWithNotice(welcomeV);
-        showSoundCard(welcomeV);
-      }, 350);
-    }
-  }
-
-  // ---------- Bootstrap ----------
-  async function boot() {
-    await loadGameData();
-    initThree();
-    setupTouchJoystick();
-    bindUI();
-
-    const saved = loadProgress();
-    if (saved && ((saved.unlockedIds && saved.unlockedIds.length) || (saved.completedZones && saved.completedZones.length))) {
-      $('btn-continue-game').classList.remove('hidden');
-    }
-
-    // If URL explicitly requests a scene (QR code scan), pre-highlight it on the start button
-    const params = new URLSearchParams(window.location.search);
-    const urlScene = params.get('scene');
-    if (urlScene && zoneMap.has(urlScene)) {
-      const z = zoneMap.get(urlScene);
-      $('btn-start-game').textContent = `🎵 直接進入「${z.name}」找回客家聲音`;
-    }
-
-    animate();
-  }
-
-  boot().catch(err => {
-    alert('遊戲初始化失敗：' + err.message);
-  });
+  case 'begin':begin(game.things.find(t=>t.id===s));break;
+  case 'play':case 'slow':play(s,k==='slow'?.8:panel==='detail'?1:speed);break;
+  case 'compare':sequence([task.mistake,task.items[task.step].id]);break;
+  case 'hint':reveal(task.type==='final'?task.ids[min(2,task.step)]:task.items[task.step].heard);break;
+  case 'pick':pick(s);break;
+  case 'next':next();break;
+  case 'final':finale();break;
+  case 'sequence':sequence(task.ids);break;
+  case 'one':play(task.ids[task.step]);break;
+  case 'order':order(s,b);break;
+  case 'review':random([...progress.review]);break;
+  case 'book':bookTab='all';filter='all';search='';book();break;
+  case 'tab':bookTab=s;filter='all';search='';book();break;
+  case 'back':book();break;
+  case 'card':detail(s);break;
+  case 'star':if(progress.review.has(s))progress.review.delete(s);else progress.review.add(s);save();b.textContent=progress.review.has(s)?'移出複習':'加入複習';break;
+  case 'settings':settings();break;
+  case 'rate':speed=i;save();settings();break;
+  case 'fx':audio.fx=!audio.fx;settings();audio.cue('good');break;
+  case 'joy':$('#joy').hidden=!$('#joy').hidden;settings();break;
+  case 'subtitle':visible[i]=!visible[i];save();settings();break;
+  case 'eco':game.quality(!game.eco);settings();break;
+  case 'home':save();dismiss();title();break;
+  case 'confirm':confirmNew();break
+ }
+}
+function init(){
+ try{
+ game=buildWalk($('#world'),data,{message:msg,zone:i=>{idx=i},frame,use:interact,jump:()=>{audio.cue('jump');if(task?.collect==='tiau'){const q=task;setTimeout(()=>{if(task===q&&task?.collect==='tiau'&&!panel)finishPickup()},780)}},step:()=>audio.cue('step'),blur:()=>{releaseJoy();audio.stop()}});
+ }catch(e){$('#load').textContent='無法開啟 3D 校園，請使用支援 WebGL 的瀏覽器。';throw e}
+ $('#load').hidden=true;title();
+ const stick=$('#joy');stick.hidden=!matchMedia('(pointer:coarse)').matches;
+ stick.onpointerdown=e=>{if(joy!==null)return;joy=e.pointerId;stick.setPointerCapture(joy);stick.onpointermove(e)};
+ stick.onpointermove=e=>{if(e.pointerId!==joy)return;
+   const r=stick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,v=max(1,hypot(x,y)/(r.width*.34));
+   $('#joy div').style.transform=`translate(${x/v}px,${y/v}px)`;game.stick(x/v/(r.width*.34),y/v/(r.width*.34))
+ };
+ stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=e=>{if(e.pointerId===joy)releaseJoy()};
+ document.addEventListener('click',e=>{const b=e.target.closest('button[data-act]');if(b&&!b.disabled)click(b.dataset.act,b)});
+ addEventListener('keydown',e=>{
+   if(e.key==='Escape'){if(panel)dismiss();else if(active)settings();return}
+   if(panel){
+     if(e.key==='Tab'){const list=$$('#panel button:not(:disabled),#panel input,#panel select');if(!list.length)return;
+       if(e.shiftKey&&(document.activeElement===list[0]||document.activeElement===$('#panel'))){e.preventDefault();list.at(-1).focus()}
+       else if(!e.shiftKey&&document.activeElement===list.at(-1)){e.preventDefault();list[0].focus()}}
+     return
+   }
+   if(!active)return;
+   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
+   if(e.repeat)return;game.keys.add(e.code);
+   const op={KeyE:'use',KeyF:'route',KeyM:'map',KeyC:'book',Space:'jump'}[e.code];if(op)click(op)
+ });
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){audio.stop();game.reset();releaseJoy()}});
+ setInterval(()=>{if(active&&!panel&&!document.hidden)audio.chime()},15500)
+}
+init()
 })();

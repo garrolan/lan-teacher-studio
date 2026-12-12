@@ -49,7 +49,7 @@ window.STUDIO_ITEMS = [
   },
   {
     title: "南和好客庄——消失的聲音",
-    description: "探索 3D 南和校園，聽海陸腔客語真人發音，透過對話和聽力任務找回聲音碎片。可選初學、自由探索或聽力挑戰。",
+    description: "走訪 3D 南和校園十個地點，聽 117 段海陸腔客語原音，找文具、採蔬菜、開寶箱。可慢聽、比較發音和複習。",
     category: "game",
     href: "games/nanhe-hakka-missing-sounds/",
     tag: "海陸腔客語",

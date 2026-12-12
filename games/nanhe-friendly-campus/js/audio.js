@@ -126,17 +126,22 @@
     }
 
     /** Optional gentle zh-TW voice narration */
-    speak(text) {
-      if (!this.enabled || !window.speechSynthesis || !text) return;
+    speak(text,lang="zh-TW",onFailure) {
+      if (!this.enabled||!window.speechSynthesis||!text) return false;
       try {
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = "zh-TW";
-        utter.rate = 1.02;
-        utter.pitch = 1.06;
-        utter.volume = 0.85;
-        window.speechSynthesis.speak(utter);
-      } catch (_) {}
+        const synth=window.speechSynthesis;
+        synth.cancel();
+        const utter=new SpeechSynthesisUtterance(text);
+        utter.lang=lang;
+        const voices=synth.getVoices().filter(v=>v.localService);
+        const voice=voices.find(v=>v.lang.replace('_','-')===lang)||
+          voices.find(v=>v.lang.startsWith(lang.slice(0,2)));
+        if(voice)utter.voice=voice;
+        utter.rate=lang==='en-US'?.86:.94;
+        utter.onerror=e=>{if(!['interrupted','canceled'].includes(e.error))onFailure?.()};
+        synth.speak(utter);
+        return true;
+      }catch(_){return false}
     }
   }
 

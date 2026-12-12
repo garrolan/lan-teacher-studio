@@ -30,7 +30,7 @@
   // =========================================================================
   function defaultProgress() {
     return {
-      playerName: "南和友善小尖兵",
+
       badges: {},
       selPoints: {
         self_awareness: 0,
@@ -50,6 +50,7 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return defaultProgress();
       const parsed = JSON.parse(raw);
+      delete parsed.playerName;
       return Object.assign(defaultProgress(), parsed, {
         selPoints: Object.assign(defaultProgress().selPoints, parsed.selPoints || {})
       });
@@ -69,7 +70,7 @@
   // =========================================================================
   const state = {
     mode: "title", // title | playing | modal
-    playMode: "random", // random | custom
+
     filterGrade: "all",
     filterQuestType: "all",
 
@@ -102,29 +103,17 @@
   // =========================================================================
   const container = document.getElementById("game-container");
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xbce7ff);
-  scene.fog = new THREE.Fog(0xdaf2ff, 65, 160);
+  scene.background = new THREE.Color(0x66cbff);
+  scene.fog = new THREE.Fog(0xbbeaff, 32, 104);
 
   const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 240);
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isTouchFirst() ? 1.5 : 2));
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isTouchFirst() ? 1.25 : 1.5));
   container.appendChild(renderer.domElement);
-
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xb8e4a8, 0.92));
-  const sunLight = new THREE.DirectionalLight(0xfff9ec, 0.85);
-  sunLight.position.set(35, 62, 32);
-  sunLight.castShadow = true;
-  sunLight.shadow.mapSize.width = 2048;
-  sunLight.shadow.mapSize.height = 2048;
-  sunLight.shadow.camera.near = 5;
-  sunLight.shadow.camera.far = 165;
-  sunLight.shadow.camera.left = -55;
-  sunLight.shadow.camera.right = 55;
-  sunLight.shadow.camera.top = 55;
-  sunLight.shadow.camera.bottom = -55;
+  scene.add(new THREE.HemisphereLight(0xfffcf5, 0xf1d6dc, .68));
+  const sunLight = new THREE.DirectionalLight(0xfff7dc,.55);
+  sunLight.position.set(32,56,38);
   scene.add(sunLight);
 
   const campus = window.HeroCampus.buildFriendlyCampus(scene);
@@ -212,8 +201,6 @@
   const elDeckModal = document.getElementById("deck-modal");
   const elQrModal = document.getElementById("qr-modal");
 
-  const elPlayerNameInput = document.getElementById("player-name-input");
-  const elFilterMode = document.getElementById("filter-mode");
   const elFilterGrade = document.getElementById("filter-grade");
   const elFilterQuestType = document.getElementById("filter-quest-type");
 
@@ -245,6 +232,11 @@
   // =========================================================================
   // MULTI-STRUCTURE QUEST ENGINE (4 TYPES + RANDOMIZATION)
   // =========================================================================
+  function readFilters(){
+    state.filterGrade=elFilterGrade.value;
+    state.filterQuestType=elFilterQuestType.value;
+    document.getElementById("deck-grade-select").value=state.filterGrade;
+  }
   function getEligibleQuests() {
     let list = FW.RPG_QUESTS.filter((q) => {
       if (state.filterGrade !== "all" && !q.grades.includes(state.filterGrade)) return false;
@@ -273,6 +265,7 @@
     } else if (q.questType === "direct_encounter") {
       return campus.npcMap[q.npcId]?.char.root.position.clone() || null;
     } else if (q.questType === "clue_search") {
+      if (q.practice && state.collectedClues.size === q.clues.length) return campus.npcMap[q.targetNpcId].char.root.position.clone();
       const nextOrb = campus.getClueOrbs().find((o) => !o.collected);
       return nextOrb ? nextOrb.group.position.clone() : null;
     } else if (q.questType === "choose_helper") {
@@ -317,6 +310,9 @@
       const got = state.collectedClues.size;
       elHudProgressChips.innerHTML = `<span class="abc-dot active">🔍 線索 ${got} / ${total}</span>`;
       elHudQuestStep.textContent = q.clue;
+      if(got===total){
+        elHudQuestStep.textContent=q.practice?'線索找齊了，到'+campus.npcMap[q.targetNpcId].cfg.location+'找'+campus.npcMap[q.targetNpcId].cfg.title+'回報。':'線索找齊了！按「互動」進入挑戰。';
+      }
       campus.setClueOrbs(q.clues);
       campus.getClueOrbs().forEach((o) => {
         if (state.collectedClues.has(o.idx)) {
@@ -334,6 +330,8 @@
   }
 
   function startQuest(questObj, announce) {
+    resetControls();hideTools();elToast.classList.add('hidden');
+    state.nearbyTarget=null;elInteractPrompt.classList.add('hidden');
     state.activeQuest = questObj;
     state.questStage = questObj.questType === "abc_chain" ? "A" : "active";
     state.collectedClues = new Set();
@@ -345,16 +343,27 @@
     }
   }
 
+  function guidePoint(){
+    const p=state.playerPos,target=getHintTargetWorldPos();
+    if(!target)return null;
+    if(target.z< -18&&p.z> -15&&Math.abs(p.x)>2)return new THREE.Vector3(0,0,-14);
+    if(p.z< -18&&target.z> -15&&Math.abs(p.x)>2)return new THREE.Vector3(0,2.4,-19);
+    if((p.z<10&&target.z>18.9)||(target.z<10&&p.z>18.9)){
+      if(Math.abs(p.x)>2.3&&Math.abs(p.x)<29.5)return new THREE.Vector3(0,0,p.z<10?8.5:20);
+    }
+    return target;
+  }
   function activateBriefHint() {
     if (!canControl()) return;
-    const t = getHintTargetWorldPos();
+    const t = guidePoint();
     if (!t) return;
     state.hintTimer = 5.0; // 5-second temporary direction hint only!
     const dx = state.playerPos.x - t.x;
     const dz = state.playerPos.z - t.z;
     state.camYaw = Math.atan2(dx, dz);
     window.HeroAudio.playTap();
-    showToast("💡 已開啟 5 秒方向指引！看清楚方向後就自己出發探索吧！", "", "💡");
+    route.length=0;
+    showToast("沿星光前進，或用地圖選地點。", "", "💡");
   }
 
   // =========================================================================
@@ -362,6 +371,7 @@
   // =========================================================================
   function isAnyModalOpen() {
     return (
+      !mapModal.classList.contains("hidden") ||
       !elScenarioModal.classList.contains("hidden") ||
       !elInfoModal.classList.contains("hidden") ||
       !elQuestModal.classList.contains("hidden") ||
@@ -371,7 +381,14 @@
     );
   }
 
+  let scenarioVersion=0;
   function closeAllModals() {
+    confettiPieces.length=0;
+    confettiCtx.clearRect(0,0,confettiCanvas.width,confettiCanvas.height);
+    scenarioVersion++;
+    stopPhrase();
+    mapModal.classList.add('hidden');
+    hideTools();
     elScenarioModal.classList.add("hidden");
     elInfoModal.classList.add("hidden");
     elQuestModal.classList.add("hidden");
@@ -399,7 +416,9 @@
       });
       actBox.appendChild(btn);
     });
+    elBigBanner.classList.add('hidden');
     elInfoModal.classList.remove("hidden");
+    elInfoModal.firstElementChild.scrollTop=0;
   }
 
   // =========================================================================
@@ -407,6 +426,10 @@
   // =========================================================================
   function triggerInteract() {
     if (state.mode !== "playing" || isAnyModalOpen()) return;
+    const mission=state.activeQuest;
+    if(mission.questType==='clue_search'&&!mission.practice&&state.collectedClues.size===mission.clues.length){
+      openScenario(EV.getById(mission.eventId),mission);return;
+    }
     const t = state.nearbyTarget;
     if (!t) {
       showToast("附近沒有可以對話的師長或道具喔！仔細讀左上角線索到處逛逛吧！", "", "👀");
@@ -424,6 +447,9 @@
     // 2. NPC Interaction
     if (t.type === "npc") {
       const npcCfg = t.ref.cfg;
+      if(q.practice&&npcCfg.id===q.targetNpcId&&state.collectedClues.size===q.clues.length){
+        openScenario(EV.getById(q.eventId),q);return;
+      }
 
       // Case A: abc_chain
       if (q.questType === "abc_chain") {
@@ -483,9 +509,9 @@
           window.HeroAudio.playSuccess();
           campus.spawnBurst(npcCfg, 0x10b981);
           showInfoModal({
-            badge: `🧠 推理成功！找對協助者`,
+            badge: `🧠 找到能協助的師長`,
             title: `${npcCfg.label}（${npcCfg.location}）`,
-            bodyHtml: `<p>${q.rightText}</p>`,
+            bodyHtml: `<p>${q.rightText}</p><p>這次任務練習認識師長的專長。真的遇到困難，可以先找身邊信任的大人。</p>`,
             actions: [
               {
                 label: "✨ 開始進行安全挑戰！",
@@ -533,25 +559,28 @@
     syncQuestUI();
 
     showBigBanner(item ? item.icon : "🎁", "找到寶物道具！", item ? item.name : "任務道具", 1900);
-    setTimeout(() => {
+    {
       showInfoModal({
         badge: `🎁 步驟 B 尋寶成功｜${q.stepB.locName}`,
         title: `取得【${item ? item.icon + " " + item.name : "任務道具"}】！`,
         bodyHtml: `<p>${q.stepB.pickupText}</p>`,
         actions: [{ label: "✨ 帶著道具出發去完成任務！", cls: "btn-primary", onClick: closeAllModals }]
       });
-    }, 600);
+    }
   }
 
   // =========================================================================
   // SCENARIO ENGINE (ONE CLEAR STEP AT A TIME)
   // =========================================================================
   function awardCompletion(ev, questObj, outcomeText) {
+    const extra={ev_06:"item_scroll",ev_16:"item_sprout",ev_18:"item_vest",ev_26:"item_recipe",ev_01:"item_stage_kit"}[ev.id];
+    if(extra&&!progress.items.includes(extra))progress.items.push(extra);
     progress.badges[ev.badgeId] = (progress.badges[ev.badgeId] || 0) + 1;
     (ev.selSkills || []).forEach((sId) => {
       progress.selPoints[sId] = (progress.selPoints[sId] || 0) + 1;
     });
-    if (questObj && !progress.completedQuests.includes(questObj.id)) {
+    if (FW.getItem(ev.rewardItemId) && !progress.items.includes(ev.rewardItemId)) progress.items.push(ev.rewardItemId);
+    if (questObj && !questObj.practice && !progress.completedQuests.includes(questObj.id)) {
       progress.completedQuests.push(questObj.id);
     }
     progress.completedEvents[ev.id] = {
@@ -566,18 +595,33 @@
   }
 
   function openScenario(ev, questObj) {
+    const version=++scenarioVersion;
+    let completed=false;
+    const firstLine=phrases[ev.id]?ev.id:ev.topicId;
+    const other=document.getElementById('say-next');
+    other.hidden=!['ev_10','ev_15','ev_28'].includes(ev.id);
+    other.onclick=()=>{
+      stopPhrase();
+      displayLine(phraseKey===firstLine?ev.topicId:firstLine);
+      other.textContent=phraseKey===firstLine?'換一句':'前一句';
+      if(ev.id==='ev_10'&&phraseKey===ev.topicId)voiceNote.textContent='覺得安全時才開口，也可以直接去找大人。';
+    };
+    other.textContent='換一句';
+    displayLine(firstLine);
+    voiceNote.textContent='';
+    elBigBanner.classList.add('hidden');
     resetControls();
     state.mode = "modal";
     window.HeroAudio.playPortalEnter();
 
     const topic = FW.getTopic(ev.topicId);
     const badge = FW.getBadge(ev.badgeId);
-    const selNames = (ev.selSkills || []).map((id) => FW.getSel(id).name).join("・");
+
 
     document.getElementById("sc-modal-tags").innerHTML = `
       <span class="sc-tag">${topic.icon} ${topic.name}</span>
       <span class="sc-tag">${MECHANIC_LABELS[ev.interactiveType] || "✨ 互動任務"}</span>
-      <span class="sc-tag">💛 SEL：${selNames}</span>
+      <span class="sc-tag">虛構故事 · ${ev.realm.replace(/（.*?）/g,"")}</span>
     `;
     document.getElementById("sc-modal-title").textContent = ev.title;
     document.getElementById("sc-modal-summary").textContent = ev.summary;
@@ -586,14 +630,16 @@
     stage.innerHTML = "";
 
     const finishScenarioUI = (outcomeText) => {
-      awardCompletion(ev, questObj, outcomeText);
+      if(completed||version!==scenarioVersion)return;
+      completed=true;
+      awardCompletion(ev,questObj,outcomeText);
       stage.innerHTML = "";
       const box = document.createElement("div");
       box.className = "wisdom-box";
       const tipText = ev.data.wisdomSummary || ev.data.successFeedback || "";
       const showTip = tipText && tipText !== outcomeText;
       box.innerHTML = `
-        <h3>🎉 太厲害了！任務圓滿完成！</h3>
+        <h3>🎉 ${FW.BADGES.every(b=>progress.badges[b.id])?"集滿 7 枚友善徽章！":"完成挑戰！"}</h3>
         <p>${outcomeText}</p>
         ${showTip ? `<p style="font-weight:900;color:#1e40af;">💡 友善小錦囊：${tipText}</p>` : ""}
         <div class="reward-pills">
@@ -607,7 +653,7 @@
 
       const btnNext = document.createElement("button");
       btnNext.className = "btn-primary btn-lg";
-      btnNext.textContent = "🎲 領取徽章！隨機開啟下一個新任務";
+      btnNext.textContent = "下一個隨機任務";
       btnNext.addEventListener("click", () => {
         closeAllModals();
         const nextQ = pickRandomQuest(questObj ? questObj.id : state.activeQuest.id);
@@ -617,17 +663,21 @@
 
       const btnPick = document.createElement("button");
       btnPick.className = "btn-secondary btn-lg";
-      btnPick.textContent = "🧭 自選下一個任務";
+      btnPick.textContent = "自選任務";
       btnPick.addEventListener("click", () => {
         closeAllModals();
         state.mode = "modal";
         renderQuestListModal();
-        elQuestModal.classList.remove("hidden");
+        elQuestModal.firstElementChild.scrollTop=0;elQuestModal.classList.remove("hidden");
       });
 
       actWrap.append(btnNext, btnPick);
       box.appendChild(actWrap);
-      stage.appendChild(box);
+      if(!questObj||questObj.practice){
+        const deck=document.createElement('button');deck.className='btn-ghost';deck.textContent='回情境卡';
+        deck.onclick=()=>{closeAllModals();openDeck()};actWrap.append(deck);
+      }
+      stage.appendChild(box);stage.scrollIntoView({block:'nearest'});
     };
 
     if (ev.interactiveType === "branching_story") renderBranchingStory(stage, ev, finishScenarioUI);
@@ -636,22 +686,110 @@
     else if (ev.interactiveType === "hazard_spotter") renderHazardSpotter(stage, ev, finishScenarioUI);
     else if (ev.interactiveType === "sequence_order") renderSequenceOrder(stage, ev, finishScenarioUI);
     else if (ev.interactiveType === "emotion_workshop") renderEmotionWorkshop(stage, ev, finishScenarioUI);
-    else renderSimpleQuickStory(stage, ev, finishScenarioUI);
-
+    else if(ev.interactiveType==='campus_clue_hunt')cluePractice(stage,ev,questObj,finishScenarioUI);
     elScenarioModal.classList.remove("hidden");
+    elScenarioModal.firstElementChild.scrollTop=0;
   }
 
-  function renderSimpleQuickStory(stage, ev, onComplete) {
-    const box = document.createElement("div");
-    box.className = "story-dialogue-box";
-    box.innerHTML = `<div class="story-speaker">🏫 校園友善任務</div><div class="story-text">${ev.data.brief || ev.summary}</div>`;
-    stage.appendChild(box);
-    const btn = document.createElement("button");
-    btn.className = "btn-primary";
-    btn.textContent = "✅ 我知道了！記住向信任的師長求助";
-    btn.addEventListener("click", () => onComplete(ev.data.completeText || "遇到需要協助的狀況，隨時都能向師長與家人求助！"));
-    stage.appendChild(btn);
+  const phrases={
+    gender_equality:['你想試試哪個工作？','Which job would you like to try?'],
+    human_rights:['你希望我怎麼幫忙？','How can I help?'],
+    crc_rights:['我也想說說我的想法。','I’d like to share my idea, too.'],
+    anti_bullying:['這樣不好笑。請停下來。','That’s not funny. Please stop.'],
+    anti_drug_safety:['不用了，謝謝。我要走了。','No, thanks. I’m leaving.'],
+    life_education:['我在這裡陪你。','I’m here for you.'],
+    traffic_safety:['我們停下來看看。','Let’s stop and look.'],
+    sel_core:['我需要一點時間。','I need a moment.'],
+    body_autonomy:['請停下來，我不喜歡這樣。','Please stop. I don’t like that.'],
+    diversity_inclusion:['可以跟我說說嗎？','Can you tell me about it?'],
+    interpersonal_conflict:['我們輪流，好嗎？','Can we take turns?'],
+    help_seeking:['我需要幫忙。','I need help.'],
+    ev_07:['我可以分享這張照片嗎？','May I share this photo?'],
+    ev_09:['有人一直嘲笑我。請幫幫我。','They keep making fun of me. Can you help?'],
+    ev_10:['要一起吃午餐嗎？','Would you like to have lunch with me?'],
+    ev_11:['我陪你去找老師。','I’ll go with you to talk to a teacher.'],
+    ev_15:['你想要我陪你嗎？','Would you like some company?'],
+    ev_16:['我們在這裡靜靜看吧。','Let’s watch quietly from here.'],
+    ev_17:['沒關係，我可以再試一次。','It’s okay. I can try again.'],
+    ev_19:['我要先戴上安全帽。','I’ll put my helmet on first.'],
+    ev_22:['有點緊張也沒關係。','It’s okay to feel nervous.'],
+    ev_24:['我要去找我信任的大人。','I’ll talk to an adult I trust.'],
+    ev_28:['我想聽聽你的點子。','I’d like to hear your idea.'],
+    ev_29:['對不起，我能怎麼補救？','I’m sorry. How can I make it right?']
+  };
+  const voiceNote=document.getElementById('voice-note');
+  // A single audio channel avoids overlap on rapid taps. Only the requested line loads.
+  const playerVoice=document.getElementById('phrase-player');
+  let phraseKey='',speechRequest=0;
+  function displayLine(key){
+    phraseKey=key;
+    document.getElementById('say-zh').textContent=phrases[key][0];
+    document.getElementById('say-en').textContent=phrases[key][1];
+    voiceNote.textContent='';
   }
+  function clearPlaying(){
+    document.querySelectorAll('#say-it button').forEach(b=>b.classList.remove('speaking'));
+  }
+  function stopPhrase(){
+    ++speechRequest;
+    playerVoice.pause();
+    clearPlaying();
+    window.speechSynthesis?.cancel();
+  }
+  playerVoice.onended=clearPlaying;
+  function listen(id,lang,button) {
+    stopPhrase();
+    const ticket=speechRequest;
+    voiceNote.textContent='';
+    if(!window.HeroAudio.enabled){voiceNote.textContent='目前靜音，請從選單打開聲音。';return}
+    playerVoice.src='voices/'+phraseKey+'-'+lang.slice(0,2)+'.mp3';
+    button.classList.add('speaking');
+    playerVoice.play().catch(()=>{
+      if(ticket!==speechRequest)return;
+      clearPlaying();
+      const unavailable=()=>{
+        if(ticket===speechRequest)voiceNote.textContent='這台裝置暫時無法播放語音，請跟著文字練習。';
+      };
+      if(!window.HeroAudio.speak(document.getElementById(id).textContent,lang,unavailable))unavailable();
+    });
+  }
+  document.getElementById('say-cn').onclick=e=>listen('say-zh','zh-TW',e.currentTarget);
+  document.getElementById('say-us').onclick=e=>listen('say-en','en-US',e.currentTarget);
+  function reflect(list,message){
+    window.HeroAudio.playGentleTip();
+    let note=list.parentElement.querySelector('.retry');
+    if(!note){
+      note=document.createElement('div');note.className='retry';note.setAttribute('role','status');list.before(note);
+    }
+    note.textContent=message+'　再選一次，試試另一種做法。';
+    note.scrollIntoView({block:'nearest'});
+  }
+  const searchHints={
+    ev_08:'中廊穿堂和花園',ev_11:'下操場東側和中央',
+    ev_20:'校門圓環和西前庭',ev_25:'下操場西側和花園'
+  };
+  function cluePractice(stage,ev,quest,onComplete) {
+    const d=ev.data, target=campus.npcMap[d.targetNpcId].cfg;
+    const recap=document.createElement('div'); recap.className='story-dialogue-box';
+    const btn=document.createElement('button');btn.className='btn-primary';
+    stage.append(recap,btn);
+    if(quest?.practice){
+      recap.textContent=d.completeText;
+      btn.textContent='已回報，收下徽章';
+      btn.onclick=()=>onComplete(d.completeText);
+      return;
+    }
+    recap.textContent='到'+searchHints[ev.id]+'收集兩顆線索球，再找'+target.title+'回報。';
+    btn.textContent='出發搜查';
+    btn.onclick=()=>{
+      const mission={
+        id:ev.id+'_hunt',practice:true,eventId:ev.id,questType:'clue_search',title:ev.title,
+        clues:d.clueLocations,clue:recap.textContent,targetNpcId:d.targetNpcId
+      };
+      closeAllModals();startQuest(mission,true);
+    };
+  }
+
 
   function renderBranchingStory(stage, ev, onComplete) {
     let stepIdx = 0;
@@ -682,12 +820,12 @@
         btn.className = "choice-btn";
         btn.textContent = ch.label;
         btn.addEventListener("click", () => {
-          if (ch.quality === "reflect") window.HeroAudio.playGentleTip();
+          if (ch.quality === "reflect") return reflect(list,ch.reply||ch.ending);
           else window.HeroAudio.playTap();
           if (ch.ending) onComplete(ch.ending);
           else if (typeof ch.nextStep === "number" && ev.data.steps[ch.nextStep]) {
             stepIdx = ch.nextStep;
-            drawStep(ch.reply);
+            drawStep(ch.reply);stage.scrollIntoView({block:"start"});
           } else onComplete(ch.reply || ev.data.wisdomSummary);
         });
         list.appendChild(btn);
@@ -757,6 +895,7 @@
 
   function renderTrafficCross(stage, ev, onComplete) {
     let idx = 0;
+    const version=scenarioVersion;
     const steps = ev.data.steps;
     function drawStep() {
       stage.innerHTML = "";
@@ -789,6 +928,7 @@
             msg.textContent = "✅ " + opt.feedback;
             list.querySelectorAll("button").forEach((b) => (b.disabled = true));
             setTimeout(() => {
+              if(version!==scenarioVersion)return;
               idx += 1;
               if (idx < steps.length) drawStep();
               else onComplete(ev.data.successFeedback);
@@ -905,7 +1045,7 @@
         onComplete(d.successFeedback);
       } else {
         window.HeroAudio.playGentleTip();
-        msg.textContent = "💡 很接近囉！先穩住自己保護安全（第一步），最後找信任的大人一起收尾，再試一次看看！";
+        msg.textContent = "💡 換個順序試試，這次從「" + d.steps[0].text + "」開始。";
         selectedIds = [];
         redraw();
       }
@@ -944,6 +1084,7 @@
       readout.textContent = `目前情緒溫度：${v}% — ${d.emotionLabels[idx]}`;
     });
 
+    slider.setAttribute("aria-label","心情溫度");slider.dispatchEvent(new Event("input"));
     const breatheBtn = document.createElement("button");
     breatheBtn.className = "breathe-btn";
     breatheBtn.textContent = "🌬️ " + d.breatheText;
@@ -954,7 +1095,7 @@
     respTitle.textContent = `第三步：你想對 ${d.character} 說什麼？（多種溫暖回應都可以喔！）`;
     const respList = document.createElement("div");
     respList.className = "choice-list";
-    respList.style.opacity = "0.5";
+    respList.hidden=true;respList.classList.add("hidden");
 
     breatheBtn.addEventListener("click", () => {
       if (breathed) return;
@@ -968,10 +1109,10 @@
         else {
           clearInterval(iv);
           breathed = true;
-          breatheBtn.textContent = "✅ 心情平靜了！現在選擇溫暖的回應吧";
-          respList.style.opacity = "1";
+          breatheBtn.textContent = "慢慢來，還沒平靜也沒關係。試著選一句話。";
+          respList.hidden=false;respList.classList.remove("hidden");respTitle.scrollIntoView({block:"nearest"});
         }
-      }, 600);
+      }, 1000);
     });
 
     d.responses.forEach((resp) => {
@@ -981,9 +1122,10 @@
       btn.addEventListener("click", () => {
         if (!breathed) {
           window.HeroAudio.playGentleTip();
-          showToast("先按一下上面的深呼吸按鈕再回應喔！", "", "🌬️");
+          breatheBtn.scrollIntoView({block:"center"});
           return;
         }
+        if(resp.quality==="reflect")return reflect(respList,resp.outcome);
         onComplete(resp.outcome);
       });
       respList.appendChild(btn);
@@ -998,7 +1140,8 @@
   function renderQuestListModal() {
     const grid = document.getElementById("quest-list-grid");
     grid.innerHTML = "";
-    FW.RPG_QUESTS.forEach((q) => {
+    readFilters();
+    getEligibleQuests().forEach((q) => {
       const topic = FW.getTopic(q.topicId);
       const done = progress.completedQuests.includes(q.id);
       const isCurrent = state.mode !== "title" && state.activeQuest && q.id === state.activeQuest.id;
@@ -1036,6 +1179,10 @@
     if (state.codexTab === "badges") {
       const grid = document.createElement("div");
       grid.className = "codex-grid";
+      const lifeTip=document.createElement("p");
+      lifeTip.className="life-tip";
+      lifeTip.textContent=FW.BADGES.every(b=>progress.badges[b.id])?"集滿所有徽章了！試著和夥伴分享一句你練過的話。":"校園任務和情境卡都能拿徽章。想找生命徽章？到情境卡選「生命教育」，試試蝴蝶羽化或比賽失誤的故事。";
+      box.append(lifeTip);
       FW.BADGES.forEach((b) => {
         const cnt = progress.badges[b.id] || 0;
         const el = document.createElement("div");
@@ -1106,28 +1253,22 @@
       btn.addEventListener("click", () => { closeAllModals(); openScenario(ev, null); });
       grid.appendChild(btn);
     });
+    if(!list.length)grid.textContent='這個年級沒有符合的情境卡，請更換主題或年級。';
   }
 
   function updateQrDisplay(urlText) {
+    document.getElementById("btn-copy-url").textContent="複製連結";
     document.getElementById("qr-url-input").value = urlText;
     const canvas = document.getElementById("qr-canvas");
     const ctx = canvas.getContext("2d");
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => ctx.drawImage(img, 5, 5, canvas.width - 10, canvas.height - 10);
-    img.onerror = () => {
-      ctx.fillStyle = "#f1f5f9";
-      ctx.fillRect(10, 10, 190, 190);
-      ctx.fillStyle = "#1a2b42";
-      ctx.font = "bold 15px 'Microsoft JhengHei', sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText("部署至網址後自動顯示", 105, 95);
-      ctx.fillText("可直接複製連結分享", 105, 122);
-    };
-    img.src = "https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=" + encodeURIComponent(urlText);
+    const qr=qrcode(0,'M');qr.addData(urlText);qr.make();
+    const size=qr.getModuleCount(), px=Math.floor(canvas.width/(size+8)), margin=Math.floor((canvas.width-size*px)/2);
+    ctx.fillStyle='#143b46';
+    for(let r=0;r<size;r++)for(let c=0;c<size;c++)if(qr.isDark(r,c))ctx.fillRect(margin+c*px,margin+r*px,px,px);
   }
+  const shareURL='https://garrolan.github.io/lan-teacher-studio/games/nanhe-friendly-campus/';
 
   // =========================================================================
   // 3D MOVEMENT, JUMP, CLUE COLLECTION & CLEAN MINIMAP (NO SPOILER GPS!)
@@ -1138,24 +1279,146 @@
     window.HeroAudio.playTap();
   }
 
-  function updatePlayerElevation() {
-    const x = state.playerPos.x;
-    const z = state.playerPos.z;
-    if (x >= -3.6 && x <= 3.6 && z >= -18.6 && z <= -15.2) {
-      const t = THREE.MathUtils.clamp((-15.4 - z) / 3.0, 0, 1);
-      state.playerPos.y = t * 2.4;
-      return;
+  const mapModal=document.getElementById('map-modal');
+  const largeMap=document.getElementById('big-map');
+  const toolsPanel=document.getElementById('tools');
+  const route=[];
+  const places=[
+    ['上操場',0,-24.5],['水生池',35,-15],['行政樓',-21.43,-2],['下操場西側',-12,-6],
+    ['下操場中央',-6,-2],['下操場東側',13.25,-6],['遊戲器材區',24.35,-6],['午餐廚房',36.5,-8],
+    ['花園',-13.5,3.79],['友善小舞台',0,5.36],['中廊旁',5.5,7.05],['和童農場',35.5,4.5],
+    ['健康中心',-24,21.17],['西前庭',-16,20.7],['中廊穿堂',0,14.5],['蝴蝶館',35.5,14.5],
+    ['蝴蝶生態園',-38,23],['校門圓環',1.81,25.81],['大榕樹',33.2,25.9]
+  ];
+  function plotCourse(x,z) {
+    const p=state.playerPos;
+    route.length=0;elHud.dataset.walking='true';
+    function waypoint(x,z){ route.push({x,z}); }
+    // Enter the upper court through the central steps, even after a partial climb.
+    if(p.z < -15.2){
+      if(p.x<-27)waypoint(-32,-13.7);
+      else {
+        if(p.z<-18.3)waypoint(0,-20);
+        waypoint(0,-13.7);
+      }
     }
-    if (z < -18.4 && state.playerPos.y >= 1.4) {
-      state.playerPos.y = 2.4;
-      state.playerPos.x = THREE.MathUtils.clamp(x, -26, 26);
-      state.playerPos.z = THREE.MathUtils.clamp(z, -31.5, -18.5);
-      return;
+    let current=route.at(-1)||p;
+    const lane=v=>v>29.86?33.4:v<-30.24?-32.35:0;
+    if(current.z>9.35&&current.z<19.18) {
+      waypoint(lane(current.x),z>18.9?20.3:7.72);
+      current=route.at(-1);
     }
-    state.playerPos.y = 0;
-    state.playerPos.x = THREE.MathUtils.clamp(x, -36, 46);
-    state.playerPos.z = THREE.MathUtils.clamp(z, -15.5, 32.0);
+    if(current.x<-24.15&&current.z<=9.35) {
+      waypoint(-32.5,8.97);waypoint(-22,8.97);
+      current=route.at(-1);
+    }
+    if(current.z>18.95&&z<=18.95) {
+      const exit=lane(x);
+      waypoint(exit,20.5);waypoint(exit,7.7);
+    }else if(current.z<=18.95&&z>18.95){
+      const exit=lane(x);
+      waypoint(exit,7.7);waypoint(exit,20.5);
+    }
+    if(z<-15.2){waypoint(0,-13.8);waypoint(0,-20)}
+    else if(z>9.35&&z<18.95)waypoint(lane(x),7.7);
+    else if(x<-30.24&&z>18.95)waypoint(-32.5,20.4);
+    waypoint(x,z);
   }
+  function mapView(canvas,big) {
+    const ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
+    const X=x=>(x+43)/91*w,Y=z=>(z+34)/69*h;
+    function rect(color,x,z,w,d) {
+      ctx.fillStyle=color;ctx.fillRect(X(x),Y(z),X(x+w)-X(x),Y(z+d)-Y(z));
+    }
+    function disc(x,z,r,fill) {
+      ctx.beginPath();ctx.arc(X(x),Y(z),r,0,Math.PI*2);
+      ctx.fillStyle=fill;ctx.fill();ctx.lineWidth=big?3:1.35;ctx.strokeStyle='white';ctx.stroke();
+    }
+    rect('#f6eccb',-43,-34,91,69);
+    rect('#81cb86',-43,-34,91,18);
+    rect('#8bd079',-41,19,85,14);
+    rect('#57c9de',29,-21,15,6);
+    rect('#f39883',-26,-32,52,14);
+    rect('#91d169',-22,-30,44,10);
+    rect('#f8fffe',-4,-18,8,4);
+    rect('#54bb9c',-23,-14,46,16);
+    rect('#fffdf8',-.19,-14,.38,16);
+    rect('#edb36e',-30,-13,6,23);
+    rect('#eaa78a',-30,10,27,9);
+    rect('#efbd79',3,10,26.5,9);
+    rect('#6abdd5',25,-13,10,14);
+    rect('#f1b268',37,-13,8,12);
+    rect('#91c750',37,0,8,9);
+    rect('#ec95af',37,10,8,9);
+    rect('#74bd52',-23,2,12,5);
+    rect('#ffbf6e',-4,1.4,8,2);
+    rect('#fff4d9',-3,18,6,15);
+    disc(0,25.1,big?28:7,'#609e53');
+    if(big){
+      ctx.font='bold 23px "Microsoft JhengHei",sans-serif';ctx.fillStyle='#143844';ctx.textAlign='center';ctx.textBaseline='middle';
+      for(const [text,x,y] of [['上操場',0,-25],['水生池',36,-18],['樓梯',0,-16],['下操場',0,-8],['器材區',30,-10],['廚房',41,-7],['行政樓',-31,-9],['和童農場',40,5],['花園',-17,5.7],['小舞台',0,5.8],['蝴蝶館',41,14],['健康中心',-25,15],['中廊',0,12],['活動中心',16,14],['校門口',0,31],['前庭',-16,26],['大榕樹',36,26],['生態園',-37,26]])ctx.fillText(text,X(x),Y(y));
+    }
+    for(const {cfg} of campus.npcList)disc(cfg.x,cfg.z,big?7:3.4,'#e46530');
+    if(state.hintTimer>0){
+      const t=getHintTargetWorldPos();if(t)disc(t.x,t.z,big?14:6,'#ffb316');
+    }
+    const p=state.playerPos;disc(p.x,p.z,big?11:5.2,'#1353dd');
+    ctx.save();ctx.translate(X(p.x),Y(p.z));ctx.rotate(-state.camYaw);ctx.scale(big?2:1,big?2:1);
+    ctx.fillStyle='#103e9b';ctx.beginPath();ctx.moveTo(-4,-6);ctx.lineTo(0,-12);ctx.lineTo(4,-6);ctx.fill();ctx.restore();
+  }
+  function openMap(){
+    if(!canControl())return;
+    resetControls();hideTools();state.mode='modal';
+    document.getElementById('map-clue').textContent=elHudQuestStep.textContent;
+    mapView(largeMap,true);mapModal.classList.remove('hidden');
+    mapModal.firstElementChild.scrollTop=0;
+  }
+  for(const [title,x,z] of places){
+    const btn=document.createElement('button');btn.textContent=title;
+    btn.addEventListener('click',()=>{
+      closeAllModals();state.hintTimer=0;plotCourse(x,z);
+      showToast('前往'+title+'，移動可取消。','','👣');
+    });
+    document.getElementById('map-places').append(btn);
+  }
+  function hideTools(){
+    toolsPanel.classList.remove('expanded');
+    document.getElementById('tools-open').setAttribute('aria-expanded','false');
+  }
+  document.getElementById('tools-open').onclick=e=>{
+    e.currentTarget.setAttribute('aria-expanded',String(toolsPanel.classList.toggle('expanded')));
+  };
+  toolsPanel.onclick=hideTools;
+  document.getElementById('map-open').onclick=openMap;
+  document.getElementById('minimap-wrapper').onclick=openMap;
+  document.getElementById('minimap-wrapper').onkeydown=e=>{if(e.key==='Enter')openMap()};
+  document.getElementById('map-close').onclick=closeAllModals;
+  mapModal.onclick=e=>{if(e.target===mapModal)closeAllModals()};
+  elInteractPrompt.onclick=triggerInteract;
+  function updatePlayerElevation(previousX,previousZ) {
+    const p=state.playerPos, clamp=THREE.MathUtils.clamp;
+    p.x=clamp(p.x,-40,36.8);p.z=clamp(p.z,-31.5,31.4);
+    // Allow sliding along school walls and walking through the open middle corridor.
+    for(const [l,r,n,s] of [[-30.45,-2.42,9.77,18.87],[2.42,29.58,9.77,18.87],[-31.7,-24.16,-12.46,8.41],[-36.46,-30.08,21.86,29.18]]){
+      if(p.x<=l||p.x>=r||p.z<=n||p.z>=s)continue;
+      if(previousX<=l||previousX>=r)p.x=previousX;
+      else p.z=previousZ;
+    }
+    if(p.z>=-15.16){p.y=0;return}
+    if(p.x<-27.4&&p.y<2.4){
+      p.x=clamp(p.x,-34.8,-29.2);
+      p.y=clamp((-14-p.z)*.153,0,2.4);
+      if(p.z<-29){p.y=2.4;p.x=-27.3}
+      return;
+    }
+    if(Math.abs(p.x)<=3.47){
+      p.y=clamp((-15.16-p.z)/3.15,0,1)*2.4;return;
+    }
+    if(p.y>=2.39) {
+      p.x=clamp(p.x,-27.3,27.3);p.z=Math.min(-18.37,p.z);p.y=2.4;
+    }else{p.y=0;p.z=-15.15}
+  }
+
 
   function updateMovement(dt) {
     let moveX = joystick.x;
@@ -1165,6 +1428,24 @@
     if (keys["KeyA"] || keys["ArrowLeft"]) moveX -= 1;
     if (keys["KeyD"] || keys["ArrowRight"]) moveX += 1;
 
+    if(Math.hypot(moveX,moveZ)>.05)route.length=0;
+    if(route.length){
+      const next=route[0], dx=next.x-state.playerPos.x,dz=next.z-state.playerPos.z;
+      if(Math.hypot(dx,dz)<.52){
+        route.shift();
+        if(!route.length){
+          elToast.classList.add('hidden');
+          const npc=campus.npcList.find(n=>n.char.root.position.distanceTo(state.playerPos)<4.2);
+          if(npc){
+            const dirX=state.playerPos.x-npc.cfg.x,dirZ=state.playerPos.z-npc.cfg.z;
+            state.camYaw=Math.atan2(dirX,dirZ)+.38;
+            state.playerYaw=Math.atan2(-dirX,-dirZ);
+          }
+        }
+      } else {
+        state.camYaw=Math.atan2(-dx,-dz);moveZ=-1;
+      }
+    }
     const len = Math.hypot(moveX, moveZ);
     if (len > 0.05) {
       const nx = moveX / Math.max(1, len);
@@ -1175,9 +1456,10 @@
       const worldDX = (nx * cosY + nz * sinY) * speed * dt;
       const worldDZ = (-nx * sinY + nz * cosY) * speed * dt;
 
+      const previousX=state.playerPos.x,previousZ=state.playerPos.z;
       state.playerPos.x += worldDX;
       state.playerPos.z += worldDZ;
-      updatePlayerElevation();
+      updatePlayerElevation(previousX,previousZ);
 
       state.playerYaw = Math.atan2(worldDX, worldDZ);
       state.walkCycle += dt * 11;
@@ -1193,6 +1475,7 @@
       playerChar.rightArmPivot.rotation.x *= 0.8;
     }
 
+    if(!route.length&&elHud.dataset.walking)delete elHud.dataset.walking;
     if (state.jumpOffset > 0 || state.velY !== 0) {
       state.jumpOffset += state.velY * dt;
       state.velY -= 24 * dt;
@@ -1226,7 +1509,9 @@
           if (state.collectedClues.size >= total) {
             const ev = EV.getById(q.eventId);
             showBigBanner("🔍", "集齊全部線索！", "立刻解鎖最終安全挑戰！", 1800);
-            setTimeout(() => { if (ev) openScenario(ev, q); }, 750);
+            route.length=0;
+            if (ev&&!q.practice) openScenario(ev,q);
+            else showBigBanner("🔍","線索找齊了！","找"+campus.npcMap[q.targetNpcId].cfg.title+"回報",1500);
           } else {
             showBigBanner("🔍", `找到線索 (${state.collectedClues.size}/${total})`, orbObj.loc.label, 1800);
           }
@@ -1253,6 +1538,7 @@
       }
     });
 
+    if(q.questType==="clue_search"&&!q.practice&&state.collectedClues.size===q.clues.length)best={type:"challenge",label:"繼續挑戰"};
     state.nearbyTarget = best;
     if (best) {
       elInteractText.textContent = best.label;
@@ -1262,77 +1548,35 @@
     }
   }
 
-  function drawMinimap() {
-    const w = minimapCanvas.width;
-    const h = minimapCanvas.height;
-    const ctx = minimapCtx;
-    ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = "#eaf7ee";
-    ctx.fillRect(0, 0, w, h);
-
-    const toX = (wx) => ((wx + 38) / 86) * (w - 20) + 10;
-    const toY = (wz) => ((wz + 32) / 68) * (h - 20) + 10;
-
-    ctx.fillStyle = "#e89882";
-    ctx.fillRect(toX(-24), toY(-30), toX(24) - toX(-24), toY(-20) - toY(-30));
-    ctx.fillStyle = "#48b88a";
-    ctx.fillRect(toX(-23), toY(-13.5), toX(23) - toX(-23), toY(1.5) - toY(-13.5));
-    ctx.fillStyle = "#fce7bc";
-    ctx.fillRect(toX(-25), toY(10), toX(26) - toX(-25), toY(18.5) - toY(10));
-    ctx.fillRect(toX(-33.5), toY(-12), toX(-26.5) - toX(-33.5), toY(10) - toY(-12));
-
-    // All campus NPCs shown neutrally (player reads clues to decide where to go!)
-    campus.npcList.forEach((n) => {
-      ctx.fillStyle = "#ea580c";
-      ctx.beginPath();
-      ctx.arc(toX(n.cfg.x), toY(n.cfg.z), 3.3, 0, Math.PI * 2);
-      ctx.fill();
-    });
-
-    // ONLY show golden hint dot on minimap during the 5-second optional hint!
-    if (state.hintTimer > 0) {
-      const target = getHintTargetWorldPos();
-      if (target) {
-        ctx.fillStyle = "#f59e0b";
-        ctx.strokeStyle = "#ffffff";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(toX(target.x), toY(target.z), 6.2, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      }
-    }
-
-    // Player
-    ctx.fillStyle = "#2563eb";
-    ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(toX(state.playerPos.x), toY(state.playerPos.z), 5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-  }
-
   // =========================================================================
   // MAIN ANIMATION LOOP
   // =========================================================================
   const clock = new THREE.Clock();
+  let previousFrame=0,wasTitle=false,lastMap=0;
 
   function animate() {
     requestAnimationFrame(animate);
-    const dt = Math.min(clock.getDelta(), 0.05);
-    const elapsed = clock.getElapsedTime();
+    if(document.hidden)return;
+    const now=performance.now();
+    updateConfetti();
+    const title=state.mode==='title';
+    if(isAnyModalOpen()&&previousFrame&&title===wasTitle)return;
+    if(now-previousFrame<(title?41:1000/60-1))return;
+    previousFrame=now;
+    const realtime=clock.getDelta();
+    const dt = Math.min(realtime, 0.085);
+    const elapsed = clock.elapsedTime;
 
     if (state.mode === "playing" && !isAnyModalOpen()) {
       updateMovement(dt);
       if (state.hintTimer > 0) {
-        state.hintTimer = Math.max(0, state.hintTimer - dt);
+        state.hintTimer = Math.max(0, state.hintTimer - realtime);
       }
     }
 
     // Optional 5-second hint beacon & star trail (OFF by default!)
     const showHint = state.mode === "playing" && state.hintTimer > 0;
-    const hintTarget = showHint ? getHintTargetWorldPos() : null;
+    const hintTarget = showHint ? guidePoint() : null;
     if (hintTarget) {
       campus.beaconGroup.position.set(hintTarget.x, hintTarget.y, hintTarget.z);
       campus.beaconGroup.visible = true;
@@ -1356,15 +1600,17 @@
       }
     });
     campus.updateParticles(dt);
-    campus.trees.forEach((tr, i) => { tr.rotation.z = Math.sin(elapsed * 1.3 + i) * 0.012; });
-    updateConfetti();
-
-    // Unobstructed Camera
-    if (state.mode === "title") {
-      const ang = elapsed * 0.12;
-      camera.position.set(Math.sin(ang) * 34, 24, Math.cos(ang) * 34);
-      camera.lookAt(0, 1.5, 2);
+    const w=innerWidth,h=innerHeight;
+    if (title) {
+      const portrait=w<=880&&h>=w;
+      camera.position.set(0,2.17,portrait?16.12:12.7);
+      camera.lookAt(0,1.33,7.5);
+      camera.setViewOffset(w,h,portrait?0:-.206*w,portrait?.283*h:0,w,h);
+      playerChar.root.position.set(0,0,7.5);playerChar.root.rotation.y=-.21;
+      playerChar.pose(elapsed,true);
     } else {
+      if(wasTitle)camera.clearViewOffset();
+      playerChar.pose(elapsed,false,playerChar.leftLeg.rotation.x,state.jumpOffset);
       const tx = state.playerPos.x;
       const ty = state.playerPos.y + 1.4;
       const tz = state.playerPos.z;
@@ -1373,10 +1619,13 @@
       const cz = tz + Math.cos(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
       camera.position.set(cx, Math.max(4.5, cy), cz);
       camera.lookAt(tx, ty, tz);
-      drawMinimap();
+      if(now-lastMap>90){mapView(minimapCanvas,false);lastMap=now}
     }
 
-    renderer.render(scene, camera);
+    wasTitle=title;
+    camera.updateMatrixWorld();
+    campus.animateLife(camera,playerChar.root.position,elapsed,title);
+    renderer.render(scene,camera);
   }
 
   // =========================================================================
@@ -1400,6 +1649,7 @@
     if (id !== null && viewPad.hasPointerCapture(id)) viewPad.releasePointerCapture(id);
   }
   function resetControls() {
+    route.length=0;delete elHud.dataset.walking;
     releaseMove(joystick.id);
     releaseOrbit(orbit.id);
     Object.keys(keys).forEach((k) => (keys[k] = false));
@@ -1440,6 +1690,7 @@
     const dy = e.clientY - orbit.y;
     orbit.x = e.clientX;
     orbit.y = e.clientY;
+    if(Math.abs(dx)+Math.abs(dy)>2)route.length=0;
     state.camYaw -= dx * 0.006;
     state.camPitch = THREE.MathUtils.clamp(state.camPitch + dy * 0.004, 0.32, 1.08);
   });
@@ -1471,7 +1722,7 @@
   // UI BUTTONS & INIT
   // =========================================================================
   function initSelectors() {
-    elPlayerNameInput.value = progress.playerName || "南和友善小尖兵";
+
     const deckTopicSel = document.getElementById("deck-topic-select");
     FW.TOPICS.forEach((t) => {
       const opt = document.createElement("option");
@@ -1489,15 +1740,17 @@
   }
 
   function enterCampusWithQuest(questObj) {
-    progress.playerName = (elPlayerNameInput.value || "").trim() || "南和友善小尖兵";
+
     saveProgress();
-    state.playMode = elFilterMode.value;
+
     state.filterGrade = elFilterGrade.value;
     state.filterQuestType = elFilterQuestType.value;
 
     state.mode = "playing";
     state.playerPos.set(0, 0, 7.5);
     state.playerYaw = Math.PI;
+    state.camDist=13.5;state.camPitch=.56;state.velY=state.jumpOffset=0;
+    playerChar.root.position.copy(state.playerPos);playerChar.root.rotation.y=Math.PI;
     state.camYaw = 0;
 
     closeAllModals();
@@ -1507,9 +1760,7 @@
   }
 
   function startRandomAdventure() {
-    state.playMode = elFilterMode.value;
-    state.filterGrade = elFilterGrade.value;
-    state.filterQuestType = elFilterQuestType.value;
+    readFilters();
     const chosen = pickRandomQuest(null);
     enterCampusWithQuest(chosen);
   }
@@ -1524,11 +1775,11 @@
   document.getElementById("btn-start-game").addEventListener("click", startRandomAdventure);
   document.getElementById("btn-pick-quest-title").addEventListener("click", () => {
     renderQuestListModal();
-    elQuestModal.classList.remove("hidden");
+    elQuestModal.firstElementChild.scrollTop=0;elQuestModal.classList.remove("hidden");
   });
   document.getElementById("btn-open-codex-title").addEventListener("click", openCodexModal);
   document.getElementById("btn-open-qr-title").addEventListener("click", () => {
-    updateQrDisplay(window.location.href.split("?")[0]);
+    updateQrDisplay(shareURL);
     elQrModal.classList.remove("hidden");
   });
 
@@ -1545,22 +1796,29 @@
     resetControls();
     state.mode = "modal";
     renderQuestListModal();
-    elQuestModal.classList.remove("hidden");
+    elQuestModal.firstElementChild.scrollTop=0;elQuestModal.classList.remove("hidden");
   });
   document.getElementById("btn-hud-codex").addEventListener("click", openCodexModal);
-  document.getElementById("btn-hud-deck").addEventListener("click", () => {
+  function openDeck(){
+    if(state.mode==="title")enterCampusWithQuest(getEligibleQuests()[0]);
     resetControls();
     state.mode = "modal";
     renderDeckBrowser();
     elDeckModal.classList.remove("hidden");
-  });
+    elDeckModal.firstElementChild.scrollTop=0;
+  }
+  document.getElementById("btn-hud-deck").onclick=openDeck;
+  document.getElementById("btn-deck-title").onclick=()=>{readFilters();openDeck()};
   document.getElementById("btn-hud-sound").addEventListener("click", (e) => {
     const on = window.HeroAudio.toggle();
+    if(!on)stopPhrase();
     e.currentTarget.textContent = on ? "🔊" : "🔇";
   });
   document.getElementById("btn-hud-menu").addEventListener("click", () => {
     resetControls();
     closeAllModals();
+    elBigBanner.classList.add("hidden");
+    campus.setPickupVisual(false);campus.setClueOrbs([]);
     state.mode = "title";
     elHud.classList.add("hidden");
     elTitle.classList.remove("hidden");
@@ -1585,6 +1843,10 @@
       saveProgress();
       syncQuestUI();
       renderCodex(state.codexTab);
+      resetControls();
+      state.playerPos.set(0,0,7.5);
+      state.camYaw=0;state.camDist=13.5;state.camPitch=.56;state.velY=state.jumpOffset=0;
+      startQuest(getEligibleQuests()[0],false);
     }
   });
 
@@ -1603,12 +1865,14 @@
   });
 
   document.querySelectorAll(".qr-preset-btns button").forEach((b) => {
-    b.addEventListener("click", () => updateQrDisplay(window.location.href.split("?")[0] + b.dataset.qs));
+    b.addEventListener("click", () => updateQrDisplay(shareURL + b.dataset.qs));
   });
-  document.getElementById("qr-url-input").addEventListener("change", (e) => updateQrDisplay(e.target.value.trim()));
+
   document.getElementById("btn-copy-url").addEventListener("click", () => {
     const val = document.getElementById("qr-url-input").value;
-    if (navigator.clipboard) navigator.clipboard.writeText(val).then(() => showToast("已複製連結！", "good", "📋"));
+    const btn=document.getElementById("btn-copy-url");
+    const select=()=>{document.getElementById("qr-url-input").select();btn.textContent="已選取，請複製"};
+    if(navigator.clipboard)navigator.clipboard.writeText(val).then(()=>btn.textContent="已複製連結",select);else select();
   });
 
   window.addEventListener("resize", () => {
@@ -1618,7 +1882,11 @@
     resizeConfetti();
   });
 
-  initSelectors();
-  syncQuestUI();
+  initSelectors();readFilters();syncQuestUI();
+  const topicParam=new URLSearchParams(location.search).get("topic");
+  if(FW.TOPICS.some(t=>t.id===topicParam)){
+    document.getElementById("deck-topic-select").value=topicParam;openDeck();
+  }
+  document.querySelectorAll('.btn-icon-close').forEach(b=>b.setAttribute('aria-label','關閉'));
   animate();
 })();

@@ -184,6 +184,12 @@ window.STUDIO_ITEMS = [
     featured: true
   },
   {
+    title: "南和國小115學年度第57屆校慶：南和傳說，蝴蝶花園的彩虹饗宴，校慶預告片",
+    category: "video",
+    href: "https://youtu.be/gjno1i3FlFY",
+    thumbnail: "https://i.ytimg.com/vi/gjno1i3FlFY/mqdefault.jpg"
+  },
+  {
     title: "116年度教學卓越獎 蝶舞南和五力共學 三分鐘教學實況 FLYER學習旅程 20261130 v05",
     category: "video",
     href: "https://youtu.be/j0mayn8EMj0",

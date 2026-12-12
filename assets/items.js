@@ -73,7 +73,7 @@ window.STUDIO_ITEMS = [
   },
   {
     title: "南和國小蝴蝶密室逃脫｜3D 校園冒險",
-    description: "選一隻蝴蝶，在 3D 校園裡飛行，解開謎題、收集鑰匙。可用隨機路線或自訂起點、中間關卡與終點。",
+    description: "化身五種蝴蝶之一，飛越南和國小 12 個地標，採蜜找線索、答題集鑰匙，解開羽化之鎖。可自訂路線，支援鍵盤與觸控。",
     category: "game",
     href: "games/nanhe-butterfly-escape-3d.html",
     tag: "校園探索",

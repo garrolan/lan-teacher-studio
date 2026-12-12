@@ -8,6 +8,14 @@ window.STUDIO_ITEMS = [
     icon: "clapperboard"
   },
   {
+    title: "南和探險趣：校園大富翁",
+    description: "沿著南和國小真實校舍平面圖展開 1–4 人校園探險！體驗 14 個真實場地與 93 項活動及機會卡，收集五力徽章解鎖 17 種專屬結局，並留存成果記憶簿。",
+    category: "game",
+    href: "games/nanhe-campus-monopoly/",
+    tag: "校園桌遊",
+    icon: "dices"
+  },
+  {
     title: "南和下了一場雨：校園生態經營",
     description: "在 Q 版南和校園微縮盤展開三回合季節事件卡牌對決，避開風險牌與地形相剋，並將累積雨水與熟成堆肥分配給和童農場，收成六色彩虹餐桌。",
     category: "game",

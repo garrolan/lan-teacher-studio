@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>南和探險趣：校園大富翁</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- ==================== 可略過蝴蝶開場短片畫面 ==================== -->
+  <div id="intro-screen" class="intro-screen" role="region" aria-label="南和探險趣開場動畫">
+    <video id="intro-video" class="intro-video" src="assets/intro/butterfly-campus-intro.mp4" autoplay muted playsinline preload="auto"></video>
+    <div class="intro-scrim-top">
+      <div class="intro-title-pill">🦋 新竹縣南和國小・真實校園桌遊</div>
+      <h1 class="intro-main-title">《南和探險趣：校園大富翁》</h1>
+    </div>
+
+    <div id="intro-fallback-box" class="intro-fallback-box hidden">
+      <p id="intro-fallback-msg">準備好跟著蝴蝶一起探索南和校園了嗎？</p>
+      <div class="intro-fallback-actions">
+        <button type="button" id="btn-intro-manual-play" class="btn btn-secondary">▶ 播放開場短片</button>
+        <button type="button" id="btn-intro-enter" class="btn btn-primary btn-lg">🦋 進入遊戲</button>
+      </div>
+    </div>
+
+    <div class="intro-controls">
+      <button type="button" id="btn-intro-sound" class="intro-ctrl-btn" aria-label="切換開場聲音">🔇 開啟聲音</button>
+      <button type="button" id="btn-intro-skip" class="intro-ctrl-btn intro-skip-btn">⏭️ 略過開場・進入選角</button>
+    </div>
+  </div>
+
+  <!-- ==================== 開局設定畫面 ==================== -->
+  <div id="setup-screen" class="setup-screen hidden">
+    <div class="setup-backdrop">
+      <img src="assets/board/nanhe-campus-plan.png" alt="南和國小校舍平面圖背景" class="setup-bg-img" />
+      <div class="setup-bg-scrim"></div>
+    </div>
+
+    <div class="setup-card">
+      <div class="setup-header">
+        <div class="setup-badge">🏫 新竹縣南和國小・真實校園桌遊</div>
+        <h1>南和探險趣：校園大富翁</h1>
+        <p class="setup-subtitle">沿著南和真實校舍平面圖擲骰探險，體驗四季特色活動，收集「思考・健康・品德・合作・美感」五力徽章！</p>
+      </div>
+
+      <div class="setup-section">
+        <div class="setup-row-split">
+          <div class="setup-group">
+            <label class="setup-label">👥 探險人數（支援單人或 2–4 人同機輪流）</label>
+            <div class="pill-selector" id="player-count-selector" role="group" aria-label="選擇玩家人數">
+              <button type="button" class="pill-btn" data-count="1">1 人單人</button>
+              <button type="button" class="pill-btn active" data-count="2">2 人對戰</button>
+              <button type="button" class="pill-btn" data-count="3">3 人同樂</button>
+              <button type="button" class="pill-btn" data-count="4">4 人派對</button>
+            </div>
+          </div>
+
+          <div class="setup-group">
+            <label class="setup-label">🏁 探險目標圈數</label>
+            <div class="pill-selector" id="lap-count-selector" role="group" aria-label="選擇目標圈數">
+              <button type="button" class="pill-btn active" data-laps="1">1 圈（快速 5–8 分鐘）</button>
+              <button type="button" class="pill-btn" data-laps="2">2 圈（完整 10–15 分鐘）</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="setup-section">
+        <label class="setup-label">🎭 選擇 Q 版立體公仔棋子（6 名角色任選、同局不重複）與隊名</label>
+        <div id="player-config-list" class="player-config-grid"></div>
+      </div>
+
+      <div class="setup-actions">
+        <button type="button" id="btn-show-rules-setup" class="btn btn-secondary">📖 玩法說明</button>
+        <button type="button" id="btn-start-game" class="btn btn-primary btn-lg">🎲 開始南和校園探險！</button>
+      </div>
+
+      <div class="setup-footer-note">
+        <span>🗺️ 棋盤採南和國小真實校舍平面圖並標示「遊戲探索路線」</span>
+        <span>•</span>
+        <span>📸 內含 69 張本機真實校園與活動照片，離線即開即玩</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 主遊戲畫面 ==================== -->
+  <div id="game-screen" class="game-screen hidden">
+    <!-- 頂部工具列 -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="brand-icon">🏫</span>
+        <div class="brand-text">
+          <strong class="brand-title">南和探險趣：校園大富翁</strong>
+          <span class="round-pill" id="round-indicator">第 1 回合・目標 1 圈</span>
+        </div>
+      </div>
+
+      <div id="final-round-banner" class="final-round-banner hidden" role="status">
+        🏁 <span id="final-round-text">有人抵達終點！本回合剩餘玩家完成後公平結算</span>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" id="btn-sound-toggle" class="icon-btn" title="切換音效" aria-label="切換音效">🔊</button>
+        <button type="button" id="btn-mobile-log" class="icon-btn mobile-only" title="查看紀錄與玩家" aria-label="查看紀錄與玩家">📜</button>
+        <button type="button" id="btn-help" class="icon-btn" title="玩法說明" aria-label="玩法說明">❓</button>
+        <button type="button" id="btn-restart" class="icon-btn" title="重新開始" aria-label="重新開始">🔄</button>
+      </div>
+    </header>
+
+    <!-- 主內容區：左大棋盤 ＋ 右控制面板 -->
+    <main class="game-layout">
+      <!-- 大棋盤視窗（可平移縮放） -->
+      <section class="board-viewport" id="board-viewport" aria-label="南和國小校園探險大棋盤">
+        <div class="board-route-badge">🗺️ 遊戲探索路線・依南和國小真實校舍平面圖配置</div>
+
+        <div class="board-canvas-wrapper" id="board-canvas-wrapper">
+          <div class="board-stage" id="board-stage">
+            <img src="assets/board/nanhe-campus-plan.png" alt="南和國小校舍平面圖" class="board-map-img" draggable="false" />
+            <svg class="board-route-svg" id="board-route-svg" viewBox="0 0 1000 750" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <div class="board-spaces-layer" id="board-spaces-layer"></div>
+            <div class="board-pawns-layer" id="board-pawns-layer"></div>
+          </div>
+        </div>
+
+        <!-- 棋盤平移縮放控制列 -->
+        <div class="map-controls" role="group" aria-label="棋盤縮放與視角控制">
+          <button type="button" id="btn-zoom-in" class="map-ctrl-btn" title="放大棋盤">＋</button>
+          <button type="button" id="btn-zoom-out" class="map-ctrl-btn" title="縮小棋盤">－</button>
+          <button type="button" id="btn-focus-pawn" class="map-ctrl-btn" title="聚焦目前棋子">⌖ 棋子</button>
+          <button type="button" id="btn-reset-view" class="map-ctrl-btn" title="回到全覽視角">🗺️ 全覽</button>
+        </div>
+
+        <!-- 場地快覽氣泡 -->
+        <div id="space-tooltip" class="space-tooltip hidden">
+          <button type="button" id="btn-close-tooltip" class="tooltip-close" aria-label="關閉">✕</button>
+          <img id="tooltip-img" src="" alt="" class="tooltip-img" />
+          <div class="tooltip-body">
+            <div class="tooltip-tag" id="tooltip-tag"></div>
+            <h4 id="tooltip-title"></h4>
+            <p id="tooltip-desc"></p>
+            <div class="tooltip-events-count" id="tooltip-events-count"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 右側（或直向下方）控制面板 -->
+      <aside class="control-dock" id="control-dock">
+        <!-- 目前回合 ＋ 骰子區 -->
+        <div class="turn-card" id="turn-card">
+          <div class="turn-player-row">
+            <div class="turn-avatar-wrap" id="turn-avatar-wrap">
+              <img id="turn-avatar" src="" alt="" />
+            </div>
+            <div class="turn-info">
+              <div class="turn-label">目前輪到</div>
+              <div class="turn-name" id="turn-player-name">—</div>
+              <div class="turn-location" id="turn-location">位於：校門口・圓環</div>
+            </div>
+            <div class="dice-box" id="dice-box" aria-live="polite">
+              <div class="dice-face" id="dice-face">
+                <img id="dice-img" src="assets/dot-generated/dice-6.png" alt="骰子" class="dice-img" />
+              </div>
+              <div class="dice-result-label" id="dice-result-label">準備擲骰</div>
+            </div>
+          </div>
+
+          <button type="button" id="btn-roll-dice" class="btn btn-roll">
+            擲骰子前進！
+          </button>
+        </div>
+
+        <!-- 玩家計分與五力徽章 -->
+        <div class="dock-section players-section" id="players-section">
+          <div class="dock-section-header">
+            <h3>🏆 探險隊五力儀表板</h3>
+            <span class="power-legend" title="思考力・健康力・品德力・合作力・美感力">💡🏃🌱🤝🎨</span>
+          </div>
+          <div id="players-scoreboard" class="players-scoreboard"></div>
+        </div>
+
+        <!-- 活動紀錄 -->
+        <div class="dock-section log-section" id="log-section">
+          <div class="dock-section-header">
+            <h3>📜 校園活動紀錄</h3>
+            <span class="log-count" id="log-count">0 筆</span>
+          </div>
+          <ul id="activity-log" class="activity-log"></ul>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- ==================== 場地活動事件彈窗 ==================== -->
+  <div id="event-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="event-title">
+    <div class="modal-card event-card">
+      <div class="event-photo-wrap">
+        <img id="event-photo" src="" alt="" class="event-photo" />
+        <div class="event-photo-badges">
+          <span class="event-venue-badge" id="event-venue-badge">🏫 場地</span>
+        </div>
+        <button type="button" id="btn-enlarge-photo" class="enlarge-photo-btn" title="放大查看完整原圖">🔍 放大看原圖</button>
+        <div class="event-photo-caption" id="event-photo-caption"></div>
+      </div>
+
+      <div class="event-body">
+        <div class="event-kind-tag" id="event-kind-tag">情境選擇</div>
+        <h2 id="event-title" class="event-title">活動標題</h2>
+        <p id="event-story" class="event-story"></p>
+
+        <!-- 互動操作區（依事件類型動態渲染） -->
+        <div id="event-interactive" class="event-interactive"></div>
+
+        <!-- 回饋與獎勵區 -->
+        <div id="event-feedback" class="event-feedback hidden">
+          <div class="feedback-rewards" id="feedback-rewards"></div>
+          <p class="feedback-text" id="feedback-text"></p>
+          <button type="button" id="btn-event-continue" class="btn btn-primary btn-full">完成並繼續 ➡️</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 原圖放大檢視 Lightbox ==================== -->
+  <div id="lightbox-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="完整照片預覽">
+    <div class="lightbox-inner">
+      <button type="button" id="btn-close-lightbox" class="lightbox-close" aria-label="關閉照片">✕ 關閉</button>
+      <img id="lightbox-img" src="" alt="" class="lightbox-img" />
+      <p id="lightbox-caption" class="lightbox-caption"></p>
+    </div>
+  </div>
+
+  <!-- ==================== 公平結算頒獎彈窗（大畫面兩頁：成績結局＋成果記憶簿） ==================== -->
+  <div id="settlement-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settlement-title">
+    <div class="modal-card settlement-card">
+      <div class="settlement-top-bar">
+        <div class="settlement-header">
+          <div class="settlement-confetti">🎉 🦋 🌟 🏆 🎨</div>
+          <h2 id="settlement-title">南和校園探險圓滿結算！</h2>
+          <p id="settlement-subtitle">全體探險隊已完成同回合公平結算，依每位角色收集的五力數值解鎖專屬結局！</p>
+        </div>
+
+        <div class="settlement-tabs" role="tablist" aria-label="結算頁面切換">
+          <button type="button" id="tab-btn-results" class="settlement-tab-btn active" role="tab" aria-selected="true" data-tab="results">
+            🏆 第一頁：成績與五力專屬結局
+          </button>
+          <button type="button" id="tab-btn-memory" class="settlement-tab-btn" role="tab" aria-selected="false" data-tab="memory">
+            📸 第二頁：成果記憶簿（<span id="settlement-memory-count">0</span> 項回憶）
+          </button>
+        </div>
+      </div>
+
+      <div class="settlement-body">
+        <!-- 第一頁：各角色大字成績與五力專屬結局 -->
+        <div id="settlement-panel-results" class="settlement-panel" role="tabpanel">
+          <div id="settlement-leaderboard" class="settlement-leaderboard"></div>
+        </div>
+
+        <!-- 第二頁：校園成果記憶簿（活動照片回顧＋玩家篩選） -->
+        <div id="settlement-panel-memory" class="settlement-panel hidden" role="tabpanel">
+          <div class="memory-toolbar">
+            <div class="memory-filter-pills" id="memory-filter-pills" role="group" aria-label="依角色篩選記憶"></div>
+            <span class="memory-hint">點擊任意活動照片可放大查看原圖</span>
+          </div>
+          <div id="settlement-memory-grid" class="memory-grid"></div>
+        </div>
+      </div>
+
+      <div class="settlement-actions">
+        <button type="button" id="btn-settlement-switch" class="btn btn-secondary">📸 前往查看成果記憶簿 →</button>
+        <button type="button" id="btn-play-again" class="btn btn-primary btn-lg">🔄 原班人馬再玩一局</button>
+        <button type="button" id="btn-back-setup" class="btn btn-secondary">⚙️ 重新選擇人數與角色</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 玩法說明彈窗 ==================== -->
+  <div id="rules-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+    <div class="modal-card rules-card">
+      <div class="rules-header">
+        <h2 id="rules-title">📖 《南和探險趣》玩法說明</h2>
+        <button type="button" id="btn-close-rules" class="tooltip-close" aria-label="關閉">✕</button>
+      </div>
+      <div class="rules-content">
+        <div class="rule-item">
+          <span class="rule-icon">🗺️</span>
+          <div>
+            <strong>真實校園大棋盤</strong>
+            <p>棋盤使用南和國小真實校舍平面圖，沿著 14 個校園場地設計「遊戲探索路線」。可自由拖曳平移、雙指／滾輪縮放，點擊任意場地還可先預覽介紹。</p>
+          </div>
+        </div>
+        <div class="rule-item">
+          <span class="rule-icon">🎲</span>
+          <div>
+            <strong>輪流擲骰・多元任務不買地</strong>
+            <p>支援 1 人單人探索或 2–4 人同機輪流。不做買地收租，也不全是問答！每個場地皆有 3–4 種真實校園活動（情境選擇、時機互動小任務、好習慣挑選、機會卡），重複抵達會優先出現未玩過的新事件！</p>
+          </div>
+        </div>
+        <div class="rule-item">
+          <span class="rule-icon">🌟</span>
+          <div>
+            <strong>收集南和「五力徽章」</strong>
+            <p>每次完成活動都能獲得分數與對應的南和五力徽章：💡思考力、🏃健康力、🌱品德力、🤝合作力、🎨美感力。</p>
+          </div>
+        </div>
+        <div class="rule-item">
+          <span class="rule-icon">🏁</span>
+          <div>
+            <strong>抵達終點・同回合公平結算</strong>
+            <p>當第一位玩家跑完目標圈數回到「校門口・圓環」時，會獲得「率先抵達加分 +30 分」，並讓同一回合尚未擲骰的玩家完成最後一次行動，確保每人回合數完全公平後再進行總結算！</p>
+          </div>
+        </div>
+      </div>
+      <button type="button" id="btn-rules-ok" class="btn btn-primary btn-full">我知道了，出發探險！</button>
+    </div>
+  </div>
+
+  <!-- ==================== 手機／直向紀錄抽屜 ==================== -->
+  <div id="mobile-drawer" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-label="玩家資訊與活動紀錄">
+    <div class="modal-card drawer-card">
+      <div class="rules-header">
+        <h2>🏆 隊伍五力與活動紀錄</h2>
+        <button type="button" id="btn-close-drawer" class="tooltip-close" aria-label="關閉">✕</button>
+      </div>
+      <div id="drawer-scoreboard" class="players-scoreboard"></div>
+      <h4 class="drawer-subhead">📜 活動紀錄</h4>
+      <ul id="drawer-log" class="activity-log drawer-log"></ul>
+    </div>
+  </div>
+
+  <script src="data/board-data.js"></script>
+  <script src="data/events-data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

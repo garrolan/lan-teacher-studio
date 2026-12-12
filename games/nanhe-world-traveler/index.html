@@ -6,6 +6,8 @@
   <title>從南和出發——世界旅行家</title>
   <link rel="stylesheet" href="css/style.css" />
   <script src="vendor/three.min.js"></script>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/journey.css">
 </head>
 <body>
   <!-- 3D WebGL World Container -->
@@ -31,53 +33,25 @@
        TITLE SCREEN
   ========================================================== -->
   <div id="title-screen" class="overlay-screen">
-    <div class="title-card">
-      <div class="title-header">
-        <div class="title-badge">國際教育 3D 探索遊戲</div>
-        <h1>🌍 從南和出發——世界旅行家</h1>
-        <p class="subtitle">From Nanhe to the World — 旋轉 3D 地球・探索世界文化・收藏護照印章</p>
+    <main class="departure">
+      <div class="airport"><b>✈</b> NANHE &nbsp; / &nbsp; WORLD TRAVELER</div>
+      <h1><small>從南和出發</small>世界旅行家</h1>
+      <p>跟著小蝶，從新竹關西的下操場出發。<br>選一座城市，和當地朋友聊聊，帶回六枚印章！</p>
+      <div class="modes">
+        <button id="mode-quest-btn" type="button">任務旅行<small>解謎・集章</small></button>
+        <button id="mode-free-btn" type="button">自由旅行<small>逛景點・聽問候</small></button>
       </div>
-
-      <p class="story-intro">
-        在南和國小下操場中央，出現了一顆發亮的<strong>神祕 3D 地球儀</strong>！<br />
-        從家鄉<strong>臺灣新竹關西</strong>出發，自由旋轉地球、飛往世界各地認識建築、交通、飲食、語言與現代科技，<br />
-        收集各國<strong>護照印章</strong>與<strong>文化紀念品</strong>，帶回<strong>南和世界旅行展示館</strong>陳列吧！
-      </p>
-
-      <div class="mode-selector">
-        <button id="mode-free-btn" class="mode-card" type="button">
-          <div class="mode-icon">🧭</div>
-          <div class="mode-name">自由旅行模式</div>
-          <div class="mode-desc">無壓力自由旋轉地球、逛遍各國 3D 景點與聆聽各國問候語</div>
-        </button>
-        <button id="mode-quest-btn" class="mode-card active" type="button">
-          <div class="mode-icon">🎯</div>
-          <div class="mode-name">任務旅行模式</div>
-          <div class="mode-desc">挑戰隨機文化任務與跨國比較，收集全部護照印章與紀念品</div>
-        </button>
+      <button id="btn-start-game" class="board">從南和國小出發 <span>➜</span></button>
+      <div class="ticket-foot">
+        <button id="btn-open-atlas-title">旅行護照 <b id="ticket-count"></b></button>
+        <button id="btn-open-qr-title">班級 QR</button>
       </div>
-
-      <div class="filter-panel">
-        <div class="filter-group">
-          <label for="player-name-input">🎒 小旅行家暱稱（僅存本機，不註冊、不蒐集個資）</label>
-          <input id="player-name-input" type="text" maxlength="14" value="南和世界旅行家" placeholder="輸入你的暱稱" />
-        </div>
-      </div>
-
-      <div class="title-actions">
-        <button id="btn-start-game" class="btn-primary btn-xl">🚀 從南和國小出發</button>
-        <button id="btn-open-atlas-title" class="btn-secondary btn-lg">📘 旅行圖鑑</button>
-        <button id="btn-open-qr-title" class="btn-ghost btn-lg">📱 QR 入口</button>
-      </div>
-
-      <div class="controls-hint-bar">
-        <span>🕹️ 搖桿 / WASD 移動</span>
-        <span>👆 拖曳旋轉視角與地球</span>
-        <span>✨ 點擊或按 E 互動</span>
-        <span>🌍 隨時按 M 開啟 3D 地球</span>
-      </div>
-    </div>
+      <div class="help-line">拖曳轉向　搖桿或 WASD 移動　E 互動　M 地球</div>
+    </main>
+    <aside id="home-label">●　臺灣・新竹關西 <small>NANHE 　24.81°N　121.12°E</small></aside>
   </div>
+  <div id="voice-note" role="status" hidden></div>
+  <div id="map-pins"></div>
 
   <!-- =========================================================
        IN-GAME HUD
@@ -98,11 +72,11 @@
     <!-- Top Right: Toolbar & Minimap -->
     <div id="hud-top-right">
       <div class="hud-toolbar">
-        <button id="btn-hud-globe" class="hud-btn hud-btn-accent" title="開啟 3D 互動地球 (M)">🌍 3D地球</button>
-        <button id="btn-hud-home" class="hud-btn" title="回到南和國小旅行基地">🏫 回南和</button>
-        <button id="btn-hud-atlas" class="hud-btn" title="世界旅行圖鑑與護照">🛂 護照 <strong id="hud-stamp-count">0/6</strong></button>
+        <button id="btn-hud-globe" class="hud-btn hud-btn-accent" title="開啟 3D 互動地球 (M)">地球</button>
+        <button id="btn-hud-home" class="hud-btn" title="回到南和國小旅行基地">回南和</button>
+        <button id="btn-hud-atlas" class="hud-btn" title="世界旅行圖鑑與護照">護照 <strong id="hud-stamp-count">0/6</strong></button>
         <button id="btn-hud-sound" class="hud-btn" title="音效與語音開關">🔊</button>
-        <button id="btn-hud-menu" class="hud-btn" title="回首頁">🏠</button>
+        <button id="btn-hud-menu" class="hud-btn" title="回首頁">首頁</button>
       </div>
 
       <div id="minimap-wrapper">
@@ -115,6 +89,13 @@
       </div>
     </div>
 
+    <div id="trail">
+      <button class="hud-btn" id="orient" title="鏡頭回正">◎ 回正</button>
+      <button class="hud-btn" id="places" aria-expanded="false">地圖 ▴</button>
+      <button class="hud-btn" id="guide">帶路</button>
+    </div>
+    <div id="place-list" hidden></div>
+    <button id="waypoint" hidden></button>
     <!-- Top Center Toast -->
     <div id="hud-top-center">
       <div id="feedback-toast" class="feedback-toast hidden">
@@ -125,13 +106,16 @@
 
     <!-- Layer 2: 3D Globe Quick Controls Overlay -->
     <div id="globe-hud" class="globe-hud hidden">
-      <div class="globe-tip-bar">
-        🌍 拖曳自由旋轉 3D 地球・點擊地球上的國家標記或下方快捷鍵探索文化！
+      <div class="ticket">
+        <small id="route-title"></small>
+        <strong id="route-info"></strong>
+        <button class="board" id="open-route">探索這一站 ➜</button>
       </div>
+      <div class="globe-tip-bar">拖曳旋轉地球　·　選一站看航線　·　再點一次看文化</div>
       <div class="globe-zoom-controls">
-        <button id="btn-globe-zoom-in" class="globe-ctrl-btn" title="放大地球">➕</button>
-        <button id="btn-globe-zoom-out" class="globe-ctrl-btn" title="縮小地球">➖</button>
-        <button id="btn-globe-reset" class="globe-ctrl-btn" title="重設視角回到臺灣">🇹🇼</button>
+        <button id="btn-globe-zoom-in" class="globe-ctrl-btn" title="放大地球">＋</button>
+        <button id="btn-globe-zoom-out" class="globe-ctrl-btn" title="縮小地球">−</button>
+        <button id="btn-globe-reset" class="globe-ctrl-btn" title="重設視角回到臺灣">南和</button>
       </div>
       <div id="globe-country-bar" class="globe-country-bar"></div>
     </div>
@@ -182,9 +166,9 @@
 
       <!-- Focused View Switcher (No Cramming!) -->
       <div class="cm-view-tabs">
-        <button class="cm-view-tab active" data-view="overview" type="button">🗺️ 國家速覽</button>
-        <button class="cm-view-tab" data-view="greetings" type="button">🗣️ 問候語發音</button>
-        <button class="cm-view-tab" data-view="culture" type="button">📚 文化小卡 (10主題)</button>
+        <button class="cm-view-tab active" data-view="overview" type="button">速覽</button>
+        <button class="cm-view-tab" data-view="greetings" type="button">問候語</button>
+        <button class="cm-view-tab" data-view="culture" type="button">文化小卡</button>
       </div>
 
       <!-- View 1: Overview -->
@@ -195,7 +179,7 @@
 
       <!-- View 2: Greetings -->
       <div id="cm-view-greetings" class="cm-view-panel hidden">
-        <div class="cm-section-title">🗣️ 點擊卡片，聆聽當地親切問候語</div>
+        <div class="cm-section-title">點選句子可重播。裝置缺少對應的本機聲音時，請跟著文字練習。</div>
         <div id="cm-greetings" class="cm-greetings"></div>
       </div>
 
@@ -239,7 +223,7 @@
         <button id="btn-close-atlas" class="btn-icon-close" title="關閉">✕</button>
       </div>
       <div class="atlas-tabs">
-        <button class="atlas-tab active" data-tab="passport">🛂 護照印章</button>
+        <button class="atlas-tab active" data-tab="passport">護照印章</button>
         <button class="atlas-tab" data-tab="souvenirs">🎁 展示館紀念品</button>
         <button class="atlas-tab" data-tab="compare">🌐 跨國比較任務</button>
         <button class="atlas-tab" data-tab="future">🗺️ 未來擴充藍圖</button>
@@ -262,11 +246,11 @@
         <button id="btn-close-qr" class="btn-icon-close" title="關閉">✕</button>
       </div>
       <p class="qr-desc">
-        部署至 HTTPS 網站（如 GitHub Pages、學校主機）後，學生掃描 QR Code 即可直接遊玩，不需註冊帳號或提供個資！
+        掃描即可開啟藍老師工作室的公開版。免登入，進度只留在目前的瀏覽器。
       </p>
       <div class="qr-box">
         <img id="qr-img" alt="遊戲網址 QR Code" width="210" height="210" />
-        <div id="qr-fallback-note" class="qr-fallback-note hidden">目前為離線本機開啟，部署至 HTTPS 網址後即自動顯示掃碼 QR Code。</div>
+        <div id="qr-fallback-note" class="qr-fallback-note hidden">請使用下方的公開網址。</div>
       </div>
       <div class="qr-url-row">
         <input id="qr-url-input" type="text" readonly />
@@ -279,6 +263,8 @@
   <script src="data/countries.js"></script>
   <script src="data/quests.js"></script>
   <script src="js/audio.js"></script>
+  <script src="data/land.js"></script>
+  <script src="data/journeys.js"></script>
   <script src="js/scene_campus.js"></script>
   <script src="js/scene_globe.js"></script>
   <script src="js/scene_countries.js"></script>

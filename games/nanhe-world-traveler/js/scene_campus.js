@@ -49,10 +49,11 @@
 
     const tex = new THREE.CanvasTexture(canvas);
     tex.needsUpdate = true;
-    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: true, depthWrite:false });
     const sprite = new THREE.Sprite(mat);
     sprite.scale.set(scaleX || 6.4, scaleY || 1.28, 1);
     sprite.renderOrder = 10;
+    sprite.userData.sign = text;
     return sprite;
   }
 
@@ -164,13 +165,40 @@
     hair.position.y = 1.73;
     bodyGroup.add(hair);
 
-    const eyeGeo = new THREE.SphereGeometry(0.045, 6, 6);
+    const eyeGeo = new THREE.SphereGeometry(0.058, 9, 8);
     const eyeMat = new THREE.MeshBasicMaterial({ color: 0x1d2530 });
     const eyeL = new THREE.Mesh(eyeGeo, eyeMat);
     eyeL.position.set(-0.12, 1.7, 0.31);
     const eyeR = new THREE.Mesh(eyeGeo, eyeMat);
     eyeR.position.set(0.12, 1.7, 0.31);
     bodyGroup.add(eyeL, eyeR);
+    // Round cheeks, boots, catchlights, ears and a stitched travel pack
+    function pebble(base,x,y,z,w,h,d,color){
+      const m=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),new THREE.MeshLambertMaterial({color}));
+      m.position.set(x,y,z);m.scale.set(w,h,d);base.add(m);return m;
+    }
+    head.scale.setScalar(1.19);
+    hair.scale.set(1.18,1.15,1.18);
+    hair.position.y=1.81;
+    for(let k of [-1,1]){
+      pebble(bodyGroup,k*.39,1.65,0,.077,.09,.08,skinColor);
+      pebble(bodyGroup,k*.21,1.60,.34,.068,.036,.024,0xf28472);
+      pebble(bodyGroup,k*.135-.015,1.711,.435,.017,.017,.016,0xffffff);
+      pebble(k===-1?leftLeg:rightLeg,0,-.23,.05,.178,.12,.235,0x263d5b);
+      pebble(k===-1?leftLeg:rightLeg,0,-.288,.07,.18,.061,.23,0xfff4d2);
+    }
+    eyeL.position.set(-.135,1.69,.385);eyeR.position.set(.135,1.69,.385);
+    const smile=new THREE.Mesh(new THREE.TorusGeometry(.066,.014,5,14,Math.PI),eyeMat);
+    smile.rotation.z=Math.PI;smile.position.set(0,1.61,.411);bodyGroup.add(smile);
+    if(options.isPlayer){
+      pebble(bodyGroup,0,2.01,0,.46,.235,.45,0x0e8296);
+      pebble(bodyGroup,0,1.972,0,.56,.06,.56,0xffb827);
+      pebble(bodyGroup,0,1.07,-.4,.355,.36,.19,0xff8639);
+      pebble(bodyGroup,0,1.05,-.576,.135,.135,.023,0xfffae5);
+      pebble(bodyGroup,0,1.05,-.601,.085,.085,.015,0x159eae);
+      pebble(bodyGroup,0,2.24,0,.078,.061,.078,0xffce36);
+      bodyGroup.scale.setScalar(1.17);
+    }
 
     const armGeo = new THREE.CylinderGeometry(0.095, 0.085, 0.58, 8);
     const armMat = new THREE.MeshLambertMaterial({ color: shirtColor });
@@ -188,6 +216,7 @@
     rightArmPivot.add(rightArm);
     bodyGroup.add(leftArmPivot, rightArmPivot);
 
+    for(const arm of [leftArmPivot,rightArmPivot])pebble(arm,0,-.53,0,.108,.13,.105,skinColor);
     if (options.label) {
       const tag = makeSignSprite(
         options.label,
@@ -236,8 +265,8 @@
     }
 
     const plaza = new THREE.Mesh(
-      new THREE.PlaneGeometry(114, 58),
-      new THREE.MeshLambertMaterial({ color: 0xf1ece1 })
+      new THREE.PlaneGeometry(70, 38),
+      new THREE.MeshLambertMaterial({ color: 0xdac49c })
     );
     plaza.rotation.x = -Math.PI / 2;
     plaza.position.set(4, 0.03, 6);
@@ -247,7 +276,7 @@
     // 2. 下操場（旅行基地核心）
     const lowerCourt = new THREE.Mesh(
       new THREE.BoxGeometry(46, 0.08, 15.5),
-      new THREE.MeshLambertMaterial({ color: 0x43b588 })
+      new THREE.MeshLambertMaterial({ color: 0x4cb69e })
     );
     lowerCourt.position.set(0, 0.04, -6);
     lowerCourt.receiveShadow = true;
@@ -291,21 +320,7 @@
       new THREE.MeshLambertMaterial({ color: 0x2563eb, emissive: 0x1d4ed8, emissiveIntensity: 0.22 })
     );
     miniGlobeGroup.add(miniOcean);
-    // 簡易綠洲大陸裝飾球塊
-    [
-      [0.65, 0.4, 0.85, 0.48],
-      [-0.7, 0.35, 0.72, 0.42],
-      [0.2, -0.55, 0.92, 0.35],
-      [-0.35, 0.65, -0.78, 0.46]
-    ].forEach(([lx, ly, lz, r]) => {
-      const land = new THREE.Mesh(
-        new THREE.SphereGeometry(r, 8, 6),
-        new THREE.MeshLambertMaterial({ color: 0x4ade80 })
-      );
-      land.position.set(lx, ly, lz);
-      miniGlobeGroup.add(land);
-    });
-
+    miniOcean.material = new THREE.MeshPhongMaterial({...TravelGlobe.globeMaps(),bumpScale:.025});
     const orbitRing = new THREE.Mesh(
       new THREE.TorusGeometry(1.58, 0.06, 8, 32),
       new THREE.MeshBasicMaterial({ color: 0xfde047 })
@@ -313,7 +328,7 @@
     orbitRing.rotation.x = Math.PI / 3;
     miniGlobeGroup.add(orbitRing);
 
-    const globeSign = makeSignSprite("🌍 神祕 3D 地球儀（點此環遊世界！）", "#fffbeb", "#92400e", 7.4, 1.35);
+    const globeSign = makeSignSprite("🌍 南和國小・下操場", "#fffbeb", "#92400e", 7.6, 1.45);
     globeSign.position.set(0, 4.75, 0);
 
     pedestalGroup.add(pBase, pGlowRing, pStand, miniGlobeGroup, globeSign);
@@ -544,6 +559,13 @@
       parentGroup.add(createTree(tx, tz, sc));
     });
 
+    // Hills and a ring of orchard trees beyond the upper field
+    for(let i=-5;i<=5;i++){
+      const hill=new THREE.Mesh(new THREE.IcosahedronGeometry(1,1),new THREE.MeshLambertMaterial({color:i%2?0x65ab98:0x609d91}));
+      hill.scale.set(12,7+4*Math.cos(i*2),8);hill.position.set(i*10,1,-45+Math.sin(i)*4);parentGroup.add(hill);
+      parentGroup.add(createTree(i*5,-32,1+Math.cos(i)*.23));
+    }
+    for(let k of [-1,1])for(let i=0;i<4;i++)parentGroup.add(createTree(k*(15+i*2),-14,1.25));
     // 8. 校園 NPC（嚴格使用通用稱謂）
     const npcChars = [];
     window.QUEST_DATA.CAMPUS_NPCS.forEach((npc) => {
@@ -555,6 +577,7 @@
       });
       char.root.position.set(npc.x, npc.y, npc.z);
       parentGroup.add(char.root);
+      char.root.rotation.y=-npc.x*.045;
       npcChars.push({ cfg: npc, char });
 
       interactiveList.push({

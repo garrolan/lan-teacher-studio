@@ -86,7 +86,7 @@
       prompt: "準備從東京車站搭車出發！下列哪一項最符合日本現代鐵道交通的日常特色？",
       options: [
         { text: "列車非常準時，乘客常使用 Suica 或 ICOCA 等感應卡快速進站，並在月台排隊候車。", correct: true, feedback: "答對了！準時、排隊禮儀與便利的交通感應卡是日本鐵道日常的重要特色。" },
-        { text: "日本沒有火車，出門全部都要騎馬。", correct: false, feedback: "哈哈，日本的鐵道與新幹線網絡可是世界最發達之一喔！" },
+        { text: "所有新幹線都能直接刷一般儲值卡，不用確認票種。", correct: false, feedback: "新幹線與一般電車的票種不同，先看購票說明或請教站務員。" },
         { text: "搭電車時可以在車廂裡大聲講電話吵鬧。", correct: false, feedback: "在日本搭乘電車時，大家通常會把手機調成靜音、輕聲細語，保持安靜的乘車禮儀。" }
       ]
     },
@@ -112,7 +112,7 @@
       prompt: "參加日本夏季祭典時，人們會穿著輕便涼爽的傳統服飾，並在七夕時把願望寫在哪裡？",
       options: [
         { text: "穿著浴衣（Yukata），把願望寫在彩色紙條（短冊）上掛在竹枝上。", correct: true, feedback: "答對了！夏祭穿浴衣、七夕掛許願短冊，是充滿生活美感的節慶傳統！" },
-        { text: "穿著厚重冬大衣在冰天雪地裡點燈。", correct: false, feedback: "夏祭是在炎熱的夏天舉辦的，大家會穿透氣涼爽的浴衣喔！" },
+        { text: "穿著厚重冬大衣在冰天雪地裡點燈。", correct: false, feedback: "夏祭是在炎熱的夏天舉辦的，有些人會穿透氣涼爽的浴衣喔！" },
         { text: "把願望刻在金字塔的石塊上。", correct: false, feedback: "金字塔在埃及喔！日本的七夕是用彩色短冊掛在竹枝上祈福。" }
       ]
     },
@@ -124,9 +124,9 @@
       title: "日語禮貌問候與日圓小挑戰",
       prompt: "白天在日本街頭遇到新朋友，想有禮貌地說『你好』，並且知道當地使用什麼貨幣，下列哪一組正確？",
       options: [
-        { text: "問候語是『こんにちは（Konnichiwa）』，使用貨幣是『日圓（JPY / ¥）』。", correct: true, feedback: "太厲害了！按一下語音按鈕再聽一次親切的 Konnichiwa 吧！" },
+        { text: "問候語是『こんにちは（Konnichiwa）』，使用貨幣是『日圓（JPY / ¥）』。", correct: true, feedback: "太厲害了！跟著文字練習 Konnichiwa，再想想看日圓的符號。" },
         { text: "問候語是『Marhaba』，使用貨幣是『英鎊』。", correct: false, feedback: "Marhaba 是阿拉伯語的你好，英鎊是英國的貨幣喔！" },
-        { text: "問候語是『Kamusta』，使用貨幣是『澳幣』。", correct: false, feedback: "Kamusta 是菲律賓語，澳幣是澳洲貨幣喔！再試一次！" }
+        { text: "問候語是『Kumusta』，使用貨幣是『澳幣』。", correct: false, feedback: "Kumusta 是菲律賓語，澳幣是澳洲貨幣喔！再試一次！" }
       ]
     },
 
@@ -217,7 +217,7 @@
       type: "飲食辨識任務",
       icon: "🍲",
       title: "認識埃及國民美食：庫沙里",
-      prompt: "在開羅熱鬧的街頭，哪一道由米飯、扁豆、通心粉與微酸番茄醬拌在一起的料理，是埃及人日常最喜愛的國民美食？",
+      prompt: "在開羅熱鬧的街頭，哪一道由米飯、扁豆、通心粉與微酸番茄醬拌在一起的料理，是開羅街頭常見的小吃？",
       options: [
         { text: "庫沙里（Koshari），既營養又充滿香料風味，還常搭配大餅與椰棗！", correct: true, feedback: "答對了！認識 Koshari 讓你更貼近現代埃及人的真實餐桌生活！" },
         { text: "關西仙草冰。", correct: false, feedback: "關西仙草是我們新竹關西家鄉的名產喔！" },
@@ -233,8 +233,8 @@
       prompt: "除了古代金字塔，今日的現代埃及也善用自身地理條件發展科技。下列哪一項是現代埃及的真實建設？",
       options: [
         { text: "擁有非洲歷史最悠久的開羅地鐵系統，並利用沙漠充沛日照興建大型太陽能發電廠。", correct: true, feedback: "太棒了！每個國家都有傳統歷史，也都有持續前進的現代科技與生活！" },
-        { text: "現代埃及沒有城市、沒有電，大家全住在金字塔裡面。", correct: false, feedback: "這是常見的刻板印象喔！開羅是超過千萬人口的現代大都市，有地鐵、大學與太陽能園區。" },
-        { text: "埃及因為都在下雪，所以發展冰雪滑梯通勤。", correct: false, feedback: "埃及陽光非常充足，幾乎終年少雨，正適合發展太陽能綠能！" }
+        { text: "開羅以跨海渡輪為主要市內交通，沒有地鐵。", correct: false, feedback: "開羅位在尼羅河畔，除了河上的船，也有城市地鐵。" },
+        { text: "埃及的大型太陽能電廠靠尼羅河的水流發電。", correct: false, feedback: "水力發電利用水流，太陽能板利用日照。" }
       ]
     },
 
@@ -287,8 +287,8 @@
       prompt: "澳洲不只是袋鼠與無尾熊的故鄉，在現代生活與科技上也有亮眼成就。下列哪一項是真實的澳洲創新？",
       options: [
         { text: "全球最早全面採用塑膠聚合物防偽鈔票（澳幣 AUD），並在屋頂太陽能與 Wi-Fi 技術發展有重要貢獻！", correct: true, feedback: "答對了！我們用更全面、現代的眼光認識澳洲囉！" },
-        { text: "澳洲不使用鈔票，全部用貝殼交易。", correct: false, feedback: "澳洲使用澳幣（AUD / A$），而且塑膠防偽鈔技術領先世界喔！" },
-        { text: "澳洲沒有網路也沒有電。", correct: false, feedback: "現代澳洲城市與研究機構在無線網路（Wi-Fi）與綠能科技都有重要貢獻呢！" }
+        { text: "澳洲的流通鈔票都是棉紙製的。", correct: false, feedback: "澳洲使用澳幣（AUD / A$），而且塑膠防偽鈔技術領先世界喔！" },
+        { text: "屋頂的太陽能板靠無線網路發電。", correct: false, feedback: "現代澳洲城市與研究機構在無線網路（Wi-Fi）與綠能科技都有重要貢獻呢！" }
       ]
     },
 
@@ -314,8 +314,8 @@
       title: "星形竹燈與零時差的千島鄰居",
       prompt: "關於臺灣南方親近的鄰居菲律賓，下列哪一個描述是正確的？",
       options: [
-        { text: "由超過 7,600 座島嶼組成、與臺灣完全沒有時差，節慶時會掛起星形竹燈（Parol）展現團結互助精神！", correct: true, feedback: "太棒了！認識鄰國菲律賓，讓我們和東南亞朋友更親近！" },
-        { text: "菲律賓與臺灣相差 12 小時時差，且全境都是沙漠。", correct: false, feedback: "菲律賓就在臺灣南方，與臺灣同樣是 UTC+8 零時差，而且是熱帶海洋群島喔！" },
+        { text: "由超過 7,600 座島嶼組成、與臺灣完全沒有時差，聖誕節前後常看到星形燈籠（Parol）！", correct: true, feedback: "太棒了！認識鄰國菲律賓，讓我們和東南亞朋友更親近！" },
+        { text: "馬尼拉比臺灣早 1 小時，和東京同一時區。", correct: false, feedback: "菲律賓就在臺灣南方，與臺灣同樣是 UTC+8 零時差，而且是熱帶海洋群島喔！" },
         { text: "菲律賓只有一座島嶼。", correct: false, feedback: "菲律賓擁有超過 7,600 座大大小小的美麗島嶼喔！" }
       ]
     },
@@ -368,7 +368,7 @@
       badge: "多語問候大使",
       prompt: "當你用當地語言向世界各地的新朋友說『你好』，哪一組配對全部正確？",
       options: [
-        { text: "日本：Konnichiwa｜英國：Hello｜埃及：Marhaba｜菲律賓：Kamusta", correct: true, feedback: "太棒了！學會用對方的語言打招呼，是國際友誼最溫暖的第一步！" },
+        { text: "日本：Konnichiwa｜英國：Hello｜埃及：Marhaba｜菲律賓：Kumusta", correct: true, feedback: "太棒了！學會用對方的語言打招呼，是國際友誼最溫暖的第一步！" },
         { text: "日本：Marhaba｜埃及：Konnichiwa｜澳洲：Salamat", correct: false, feedback: "語言配對跑錯國家囉！Konnichiwa 是日語、Marhaba 是阿拉伯語。" },
         { text: "全世界只有一種語言，不需要學習不同問候語", correct: false, feedback: "世界上有數千種語言，尊重並傾聽不同語言能讓彼此更靠近喔！" }
       ]
@@ -382,7 +382,7 @@
       options: [
         { text: "臺灣玉山與關西東安橋｜日本富士山與抗震建築｜英國泰晤士河伊莉莎白塔｜澳洲雪梨歌劇院與大堡礁", correct: true, feedback: "滿分過關！你已經能把自然環境、歷史遺產與當代生活連結在一起思考了！" },
         { text: "日本吉薩金字塔｜埃及大堡礁｜英國富士山", correct: false, feedback: "地標搬家啦！富士山在日本、金字塔在埃及、大堡礁在澳洲喔！" },
-        { text: "澳洲台北101｜臺灣大笨鐘", correct: false, feedback: "台北 101 在臺灣，大笨鐘（伊莉莎白塔）在英國倫敦喔！" }
+        { text: "澳洲台北101｜臺灣大笨鐘", correct: false, feedback: "台北 101 在臺灣，大笨鐘所在的伊莉莎白塔在英國倫敦喔！" }
       ]
     },
     {

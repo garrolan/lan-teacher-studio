@@ -26,8 +26,8 @@
       flag: "🇹🇼",
       continent: "亞洲（東亞）",
       capital: "臺北市",
-      lat: 24.78,
-      lon: 121.18,
+      lat: 24.80889,
+      lon: 121.12061,
       pinColor: 0x16a34a,
       sceneStatus: "home", // 南和國小起點 + 臺灣文化探索站
       statusLabel: "🏠 旅行起點・南和基地",
@@ -37,9 +37,9 @@
       currency: { code: "TWD", symbol: "NT$", name: "新臺幣" },
       summary: "我們的家鄉！從新竹關西南和國小出發，臺灣是一座兼具高山、海洋、多元族群與高科技產業的寶島。",
       greetings: [
-        { native: "你好！歡迎來到南和！", phonetic: "Nǐ hǎo! (華語)", meaning: "你好！", speech: "你好，歡迎來到南和國小" },
-        { native: "恁早！(海陸客語)", phonetic: "An-zó / Ngìn-zó", meaning: "早安！", speech: "早安" },
-        { native: "謝謝！", phonetic: "Xièxie", meaning: "謝謝你", speech: "謝謝你" }
+        { native: "你好！歡迎來到南和！", phonetic: "Nǐ hǎo! (華語)", meaning: "你好！", speech: "你好，歡迎來到南和" },
+        { native: "恁早！(海陸客語)", phonetic: "海陸腔・請跟老師練習", meaning: "早安！", speech: null },
+        { native: "謝謝！", phonetic: "Xièxie", meaning: "謝謝你", speech: "謝謝" }
       ],
       souvenir: {
         id: "suv_taiwan",
@@ -56,8 +56,8 @@
       },
       theme: { sky: 0xbfe7ff, ground: 0x99d98c, accent: "#16a34a" },
       facts: {
-        geography: "臺灣四面環海，中央山脈貫穿南北，玉山海拔 3,952 公尺是東北亞最高峰；關西鎮則位於新竹縣丘陵地帶。",
-        architecture: "從傳統客家三合院、關西東安古橋，到現代綠建築與台北 101，展現歷史與工程智慧。",
+        geography: "臺灣四面環海，中央山脈貫穿南北，玉山海拔 3,952 公尺是臺灣最高峰；關西鎮則位於新竹縣丘陵地帶。",
+        architecture: "從傳統客家三合院、關西東安古橋，到現代綠建築與臺北 101，展現歷史與工程智慧。",
         food: "稻米、地瓜、關西仙草、客家粄食與豐富熱帶水果都是特色，夜市與校園營養午餐都反映多元飲食。",
         transport: "臺灣高鐵串聯西部走廊，都會區有捷運與公共自行車（YouBike），鄉鎮則有客運與台鐵支線。",
         festival: "農曆春節、元宵燈會、端午龍舟、中秋團圓，以及客家義民祭與原住民族歲時祭儀。",
@@ -85,7 +85,7 @@
       language: "日語（日本語）",
       speechLang: "ja-JP",
       currency: { code: "JPY", symbol: "¥", name: "日圓" },
-      summary: "由北海道、本州、四國、九州等島嶼組成。除了富士山與櫻花，日本更以準時的鐵道網、便利商店文化、職人精神與日常防災教育聞名。",
+      summary: "由北海道、本州、四國、九州等島嶼組成。除了富士山與櫻花，日本更以準時的鐵道網、便利商店文化、多元地方工藝與日常防災教育聞名。",
       greetings: [
         { native: "こんにちは", phonetic: "Konnichiwa", meaning: "你好（白天問候）", speech: "こんにちは" },
         { native: "ありがとうございます", phonetic: "Arigatō gozaimasu", meaning: "非常謝謝您", speech: "ありがとうございます" },
@@ -101,7 +101,7 @@
       stamp: {
         id: "stamp_japan",
         title: "JAPAN・櫻花鐵道章",
-        motto: "禮貌、準時與四季之美",
+        motto: "從鐵道到夏祭的風景",
         color: "#e11d48"
       },
       theme: { sky: 0xdbeafe, ground: 0xe2e8f0, accent: "#e11d48" },
@@ -109,9 +109,9 @@
         geography: "日本位於環太平洋火山帶，多山與溫泉，四季分明；最高峰富士山海拔 3,776 公尺。",
         architecture: "既有千年木造神社與鳥居、傳統町家，也有重視抗震結構的現代摩天大樓與車站共構建築。",
         food: "日常飲食包含米飯、味噌湯、便當、拉麵、飯糰與烏龍麵；講究當季食材與均衡營養。",
-        transport: "新幹線高速鐵路與都會電車極為發達，多數乘客使用 Suica 或 ICOCA 等交通感應卡。",
+        transport: "新幹線高速鐵路與都會電車極為發達，許多乘客使用 Suica 或 ICOCA 等交通感應卡。",
         festival: "春季賞櫻（花見）、夏季煙火與盆舞祭典、七夕許願竹枝，以及冬季雪祭。",
-        clothing: "平日以現代服裝為主，夏季祭典或重要典禮會穿著輕便浴衣（Yukata）或和服（Kimono）。",
+        clothing: "平日以現代服裝為主，夏季祭典或重要典禮有人會穿著輕便浴衣（Yukata）或和服（Kimono）。",
         language: "使用平假名、片假名與漢字三種文字系統，日常對話非常重視禮貌與敬語。",
         currency: "使用日圓（JPY / ¥），自動販賣機、便利商店與交通卡支付十分普及。",
         ecology: "擁有雪猴、丹頂鶴、櫻花與楓樹等自然景觀，同時重視垃圾分類與資源回收。",
@@ -127,7 +127,7 @@
           npcColor: 0x1d4ed8,
           domain: "transport",
           greetingIdx: 0,
-          intro: "歡迎來到日本鐵道車站！新幹線以安全與準時聞名，進站只要感應交通卡就可以快速搭乘喔。",
+          intro: "歡迎來到日本鐵道車站！新幹線以安全與準時聞名，一般電車常可刷交通卡。搭新幹線前，記得先確認車票和適用路線。",
           taskId: "jp_transport"
         },
         {
@@ -173,7 +173,7 @@
       name: "英國",
       enName: "United Kingdom",
       flag: "🇬🇧",
-      continent: "歐洲（西歐）",
+      continent: "歐洲（西北部）",
       capital: "倫敦（London）",
       lat: 51.51,
       lon: -0.13,
@@ -181,13 +181,13 @@
       sceneStatus: "playable",
       statusLabel: "✅ 可探索 3D 場景",
       timezone: "UTC+0 / 夏令 UTC+1（比臺灣慢 7～8 小時）",
-      language: "英語（英式英語）",
+      language: "英語、威爾斯語等",
       speechLang: "en-GB",
       currency: { code: "GBP", symbol: "£", name: "英鎊" },
       summary: "全稱大不列顛暨北愛爾蘭聯合王國，由英格蘭、蘇格蘭、威爾斯與北愛爾蘭組成。融合古老建築、世界最古老地鐵、免費公立博物館與多元國際文化。",
       greetings: [
         { native: "Hello! Lovely to meet you!", phonetic: "He-lo! Luv-lee tu meet yoo", meaning: "你好！很高興認識你！", speech: "Hello! Lovely to meet you!" },
-        { native: "Thank you very much! / Cheers!", phonetic: "Thank yoo / Cheerz", meaning: "非常感謝！", speech: "Thank you very much!" },
+        { native: "Thank you very much!", phonetic: "Thank yoo · Cheers 也能表示感謝", meaning: "非常感謝！", speech: "Thank you very much!" },
         { native: "Mind the gap!", phonetic: "Mind the gap", meaning: "請小心月台間隙！（倫敦地鐵名言）", speech: "Mind the gap!" }
       ],
       souvenir: {
@@ -210,7 +210,7 @@
         food: "除了炸魚薯條、司康與英式早餐，倫敦也是多元美食之都，咖哩與各國料理融入當地日常。",
         transport: "倫敦地鐵（The Underground / Tube）於 1863 年通車，是世界最古老的地鐵系統，並搭配紅色雙層巴士。",
         festival: "倫敦新年遊行、愛丁堡藝術節、諾丁丘嘉年華與聖誕點燈市集都展現豐富文化。",
-        clothing: "日常穿搭重視層次與防雨外套；蘇格蘭在傳統慶典中會穿著具家族紋樣的格紋裙（Kilt）。",
+        clothing: "雨天可以帶防雨外套；在一些蘇格蘭慶典中，可見不同紋樣的格紋裙（Kilt）。",
         language: "英語為主要語言，英式英語有獨特詞彙，例如地鐵稱 Underground、電梯稱 Lift、餅乾稱 Biscuit。",
         currency: "使用英鎊（GBP / £），並未加入歐元區；交通與商店普遍支援感應式卡片支付。",
         ecology: "英國重視城市公園綠地（如海德公園），常見知更鳥、紅松鼠與鄉間羊群。",
@@ -226,7 +226,7 @@
           npcColor: 0xdc2626,
           domain: "transport",
           greetingIdx: 2,
-          intro: "歡迎搭上倫敦雙層巴士！旁邊就是世界最古老的地鐵站入口，進出車廂時別忘了聽『Mind the gap』喔！",
+          intro: "歡迎搭上倫敦雙層巴士！旁邊就是倫敦地鐵站入口，進出車廂時別忘了聽『Mind the gap』喔！",
           taskId: "uk_transport"
         },
         {
@@ -279,13 +279,13 @@
       pinColor: 0xf59e0b,
       sceneStatus: "playable",
       statusLabel: "✅ 可探索 3D 場景",
-      timezone: "UTC+2（比臺灣慢 6 小時）",
+      timezone: "開羅 UTC+2，夏令 UTC+3（慢 5～6 小時）",
       language: "阿拉伯語（現代標準與埃及口語）",
       speechLang: "ar-EG",
       currency: { code: "EGP", symbol: "E£", name: "埃及鎊" },
       summary: "尼羅河孕育的古文明與現代北非大國！除了金字塔與紙莎草，今日的埃及也擁有開羅地鐵、大型太陽能發電廠與充滿活力的市集日常。",
       greetings: [
-        { native: "مرحبا (Marhaba)", phonetic: "Ma-ha-ba", meaning: "你好！", speech: "مرحبا" },
+        { native: "مرحبا (Marhaba)", phonetic: "Mar-ha-ba", meaning: "你好！", speech: "مرحبا" },
         { native: "شكرا (Shukran)", phonetic: "Shu-kran", meaning: "謝謝你！", speech: "شكرا" },
         { native: "أهلا وسهلا (Ahlan wa Sahlan)", phonetic: "Ah-lan wa Sah-lan", meaning: "熱烈歡迎！", speech: "أهلا وسهلا" }
       ],
@@ -349,7 +349,7 @@
           npcColor: 0xd97706,
           domain: "food",
           greetingIdx: 1,
-          intro: "聞到香味了嗎？這碗『庫沙里（Koshari）』是埃及學生和上班族最愛的平民美食，裡面有扁豆、米飯和番茄醬！",
+          intro: "聞到香味了嗎？這碗『庫沙里（Koshari）』是開羅常見的平民美食，裡面有扁豆、米飯和番茄醬！",
           taskId: "eg_food"
         },
         {
@@ -378,8 +378,8 @@
       pinColor: 0x0891b2,
       sceneStatus: "playable",
       statusLabel: "✅ 可探索 3D 場景",
-      timezone: "UTC+8 ～ UTC+10（雪梨比臺灣快 2～3 小時）",
-      language: "英語（澳式英語）",
+      timezone: "多個時區。雪梨 UTC+10，夏令 UTC+11（快 2～3 小時）",
+      language: "英語、原住民族語及多種社群語言",
       speechLang: "en-AU",
       currency: { code: "AUD", symbol: "A$", name: "澳幣" },
       summary: "位於南半球的獨占大陸國家！季節與臺灣相反，擁有大堡礁、獨特有袋類動物、雪梨歌劇院與屋頂太陽能創新科技。",
@@ -460,7 +460,7 @@
           npcColor: 0xd97706,
           domain: "modern",
           greetingIdx: 0,
-          intro: "澳洲不只生態豐富，也發明了全球最早的塑膠防偽鈔票，還在 Wi-Fi 技術與家家戶戶的屋頂太陽能上有重要突破！",
+          intro: "澳洲不只生態豐富，也率先全面使用塑膠鈔票，還在 Wi-Fi 技術與屋頂太陽能上有重要突破！",
           taskId: "au_modern"
         }
       ]
@@ -478,12 +478,12 @@
       sceneStatus: "playable",
       statusLabel: "✅ 可探索 3D 場景",
       timezone: "UTC+8（與臺灣零時差！）",
-      language: "菲律賓語（他加祿語）、英語",
+      language: "菲律賓語、英語，也有多種地方語言",
       speechLang: "fil-PH",
       currency: { code: "PHP", symbol: "₱", name: "菲律賓披索" },
-      summary: "臺灣南方的親近鄰居！由超過 7,600 座島嶼組成，以熱情互助的 Bayanihan 社區精神、多彩吉普尼文化與熱帶海洋生態聞名。",
+      summary: "臺灣南方的親近鄰居！由超過 7,600 座島嶼組成，以社區互助傳統 Bayanihan、多彩吉普尼文化與熱帶海洋生態聞名。",
       greetings: [
-        { native: "Kamusta!", phonetic: "Ka-mus-ta", meaning: "你好嗎？", speech: "Kamusta" },
+        { native: "Kumusta!", phonetic: "Ku-mus-ta", meaning: "你好嗎？", speech: "Kumusta" },
         { native: "Salamat po!", phonetic: "Sa-la-mat po", meaning: "謝謝您！（加 po 表示禮貌）", speech: "Salamat po" },
         { native: "Mabuhay!", phonetic: "Ma-bu-hay", meaning: "歡迎！祝你平安長壽！", speech: "Mabuhay" }
       ],
@@ -497,16 +497,16 @@
       stamp: {
         id: "stamp_philippines",
         title: "PHILIPPINES・千島微笑章",
-        motto: "熱情互助的海洋鄰居",
+        motto: "與南和同時區的群島",
         color: "#7e22ce"
       },
       theme: { sky: 0xe0f2fe, ground: 0xd9f99d, accent: "#7e22ce" },
       facts: {
         geography: "菲律賓由超過 7,600 座島嶼組成，位於臺灣南方巴士海峽對岸，與臺灣完全沒有時差！",
-        architecture: "巴拿威梯田被譽為世界級農業景觀，馬尼拉古城區則保存了西班牙時期石造建築與現代商辦。",
+        architecture: "呂宋島山區的伊富高社群世代照料梯田與灌溉水道，馬尼拉古城區則保存了西班牙時期石造建築與現代商辦。",
         food: "經典料理有燉肉 Adobo、酸湯 Sinigang，以及夏天消暑的彩色刨冰甜點 Halo-Halo（意為『混在一起』）。",
         transport: "彩繪吉普尼（Jeepney）是極具代表性的公車文化，近年也逐步推動電動現代化吉普尼與捷運系統。",
-        festival: "聖誕節慶祝期是世界最長之一，家家戶戶會掛上星形竹燈（Parol）；另有熱鬧的 Sinulog 慶典。",
+        festival: "聖誕節慶祝期是世界最長之一，許多家庭會掛上星形竹燈（Parol）；另有熱鬧的 Sinulog 慶典。",
         clothing: "傳統正式服裝為透氣的鳳梨纖維刺繡襯衫『巴隆他加祿（Barong Tagalog）』，平日穿著輕便夏裝。",
         language: "菲律賓語與英語皆為官方語言；對長輩說話加上『po』字代表敬意與禮貌。",
         currency: "使用菲律賓披索（PHP / ₱），紙鈔上印有菲律賓鷹、眼鏡猴與地下河等自然遺產。",
@@ -535,7 +535,7 @@
           npcColor: 0xec4899,
           domain: "festival",
           greetingIdx: 0,
-          intro: "Kamusta！我們和臺灣完全沒有時差呢！廣場上掛的是星形竹燈（Parol），代表大家團結互助的 Bayanihan 精神！",
+          intro: "Kumusta！我們和臺灣完全沒有時差呢！廣場上掛的是星形竹燈（Parol），是常見的聖誕裝飾。Bayanihan 則是社群互助的精神！",
           taskId: "ph_festival"
         },
         {
@@ -559,7 +559,7 @@
           npcColor: 0x16a34a,
           domain: "ecology",
           greetingIdx: 1,
-          intro: "噓～樹梢上有世界體型最小的靈長類之一『菲律賓眼鏡猴』！另外在菲律賓對長輩說話加上『po』就是最有禮貌的表現喔！",
+          intro: "噓～樹梢上有世界體型最小的靈長類之一『菲律賓眼鏡猴』！使用菲律賓語時，有人會加上『po』向長輩表示尊敬。你平常會怎麼表達呢！",
           taskId: "ph_ecology"
         }
       ]

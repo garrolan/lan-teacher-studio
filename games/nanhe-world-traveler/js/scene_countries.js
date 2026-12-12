@@ -1,6 +1,6 @@
 /**
  * js/scene_countries.js
- * 第三層：各國微型 3D 探索場景（日本、英國、埃及）
+ * 第三層：各國微型 3D 探索場景（日本、英國、埃及、澳洲、菲律賓）
  * - 每國採象徵性微縮設計、專屬色彩氛圍、代表地標與現代生活元素並重
  * - 不混搭不相干文化元素，角色設定不採刻板印象
  * - 每個場景皆含「回到 3D 地球 / 南和基地」傳送門
@@ -8,10 +8,35 @@
 (function () {
   const { makeSignSprite, createTree, createCharacter } = window.TravelCampus;
 
+  function box(group,x,y,z,w,h,d,color){
+    const obj=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color}));
+    obj.position.set(x,y,z);group.add(obj);return obj;
+  }
+  function starShape(){
+    const star=new THREE.Shape();
+    for(let i=0;i<10;i++){
+      const r=i%2?.30:.68,a=i*Math.PI/5;
+      star[i?"lineTo":"moveTo"](Math.sin(a)*r,Math.cos(a)*r);
+    }
+    star.closePath();
+    return new THREE.ExtrudeGeometry(star,{depth:.1,bevelThickness:.035,bevelSize:.025,bevelSegments:2});
+  }
+  function awning(group,h,color){
+    for(const side of [-1,1]){
+      box(group,side*2.94,h/2,1.86,.16,h,.16,0x734b3b);
+      box(group,side*2.94,h/2,-1.86,.16,h,.16,0x734b3b);
+    }
+    for(let i=-5;i<=5;i++){
+      const c=i%2?color:0xffecbb;
+      box(group,i*.62,h,0,.62,.14,5.64,c);
+      box(group,i*.62,h-.24,2.8,.62,.5,.12,c);
+    }
+    for(let i=-3;i<=3;i++)box(group,-3.42,h-.24,i*.8,.12,.5,.80,i%2?color:0xffecbb);
+  }
   /** 建立共用「返回 3D 地球／南和」發光傳送門 */
   function createReturnPortal(x, z, labelText) {
     const g = new THREE.Group();
-    g.position.set(x, 0, z);
+    g.position.set(x, 0, z);g.userData.portal=true;
 
     const base = new THREE.Mesh(
       new THREE.CylinderGeometry(2.2, 2.5, 0.35, 20),
@@ -47,7 +72,8 @@
         new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
       );
       ring.rotation.x = -Math.PI / 2;
-      ring.position.set(spot.x, 0.12, spot.z);
+      const level=spot.taskId==="jp_transport"?.6:0;
+      ring.position.set(spot.x, level+.12, spot.z);
       parentGroup.add(ring);
       animatedRings.push(ring);
 
@@ -57,7 +83,8 @@
         accentColor: 0xfde047,
         label: `${spot.icon} ${spot.npcTitle}`
       });
-      char.root.position.set(spot.x, 0, spot.z);
+      char.root.position.set(spot.x, level, spot.z);
+      char.root.rotation.y = -Math.atan2(spot.x,8-spot.z);
       parentGroup.add(char.root);
       npcChars.push(char);
 
@@ -92,7 +119,7 @@
 
     const townPlaza = new THREE.Mesh(
       new THREE.PlaneGeometry(46, 42),
-      new THREE.MeshLambertMaterial({ color: 0xf1f5f9 })
+      new THREE.MeshLambertMaterial({ color: 0xc4bba5 })
     );
     townPlaza.rotation.x = -Math.PI / 2;
     townPlaza.position.set(0, 0.03, -2);
@@ -175,6 +202,13 @@
     tNose.rotation.x = Math.PI / 2;
     tNose.position.set(0, 1.05, 7.2);
     trainMesh.add(tBody, tStripe, tNose);
+    for(let i=-4;i<=4;i++)box(trainMesh,0,1.62,i*1.22,2.28,.52,.84,0x1d4056);
+    box(trainMesh,0,1.6,5.99,1.65,.54,.31,0x245674);
+    box(torii,0,5.55,0,8,.22,.76,0x362f39);
+    for(let side of [-1,1]){
+      box(torii,side*2.6,.4,0,.75,.8,.75,0x313947);
+      for(let i=0;i<4;i++)parentGroup.add(createTree(side*(6+i*1.8),-18+.35*i,1.1+Math.sin(i)*.2,0xff90b5,0xffbfd4));
+    }
     trainMesh.position.set(-19.5, 0.3, -6);
     parentGroup.add(trainMesh);
 
@@ -215,12 +249,12 @@
       parentGroup.add(createTree(tx, tz, 1.05, 0xf9a8d4, 0xfbcfe8));
     });
 
-    const portal = createReturnPortal(0, 15, "🌍 返回 3D 地球 / 南和基地");
+    const portal = createReturnPortal(-6, 16, "🌍 返回 3D 地球 / 南和基地");
     parentGroup.add(portal.group);
     interactiveList.push({
       id: "return_portal",
       type: "return_globe",
-      x: 0, z: 15, radius: 3.8,
+      x: -6, z: 16, radius: 3.8,
       prompt: "搭乘傳送門返回 3D 地球或南和國小",
       label: "返回傳送門"
     });
@@ -230,7 +264,7 @@
     return {
       interactiveList,
       bounds: { minX: -22, maxX: 22, minZ: -20, maxZ: 18 },
-      getGroundY: () => 0,
+      getGroundY: (x,z)=>Math.abs(x+14.8)<2.2 && Math.abs(z+6)<8?.6:0,
       update(dt, elapsed) {
         if (trainMesh) {
           trainMesh.position.z = -6 + Math.sin(elapsed * 0.7) * 8.5;
@@ -256,7 +290,7 @@
 
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(120, 120),
-      new THREE.MeshLambertMaterial({ color: 0x6ee7b7 })
+      new THREE.MeshLambertMaterial({ color: 0x70c999 })
     );
     ground.rotation.x = -Math.PI / 2;
     parentGroup.add(ground);
@@ -300,6 +334,15 @@
     );
     bridgeWalk.position.set(0, 7.2, -28);
     parentGroup.add(bridgeWalk);
+    box(parentGroup,0,1.7,-28,48,.4,2,0x22738d);
+    for(let side of [-1,1]){
+      for(let i=0;i<=5;i++)box(parentGroup,side*9,2.2+i*1.26,-26.68,1.15,.64,.09,0x647c86);
+      for(let i=0;i<8;i++){
+        const h=.54+5.5*Math.pow(1-i/8,2);
+        box(parentGroup,side*(10.4+i*1.4),1.85+h*.5,-27.5,.10,h,.12,0x157a96);
+        box(parentGroup,side*(10.4+i*1.4),1.85+h,-27.5,1.84,.20,.22,0x0b6083).rotation.z=-side*(8-i)*.094;
+      }
+    }
 
     // 伊莉莎白塔（大笨鐘 Big Ben）
     const bigBen = new THREE.Group();
@@ -328,7 +371,16 @@
     const bSign = makeSignSprite("🕰️ 伊莉莎白塔（大笨鐘）", "#eff6ff", "#1e3a8a", 5.4, 1.05);
     bSign.position.set(0, 16.5, 0);
     bigBen.add(bTower, clockFace, clockRing, bSpire, bSign);
-    parentGroup.add(bigBen);
+    for(let i=0;i<12;i++){
+      const a=i*Math.PI/6;
+      box(bigBen,Math.sin(a)*.98,8.6+Math.cos(a)*.98,1.71,.075,.17,.05,0x233852).rotation.z=-a;
+    }
+    box(bigBen,.32,8.8,1.76,.85,.09,.05,0x19354e).rotation.z=.55;
+    box(bigBen,-.21,8.76,1.78,.60,.10,.05,0x19354e).rotation.z=-.64;
+    for(let y of [1,6.5,10.6,11.5])box(bigBen,0,y,0,3.63,.28,3.63,0xb07241);
+    for(let x of [-1.1,-.55,0,.55,1.1])box(bigBen,x,3.9,1.665,.26,4.2,.06,0x705445);
+
+    bigBen.scale.setScalar(.855);parentGroup.add(bigBen);
 
     // 左側：經典紅色雙層巴士 + 倫敦地鐵標誌
     const bus = new THREE.Group();
@@ -356,6 +408,10 @@
     const busSign = makeSignSprite("🚌 紅色雙層巴士 & 倫敦地鐵", "#fef2f2", "#991b1b", 5.6, 1.05);
     busSign.position.set(0, 4.7, 0);
     bus.add(busSign);
+    for(let y of [1.6,2.94])for(let i=-2;i<=2;i++)box(bus,0,y,i*1.2,2.87,.65,.93,0x243e56);
+    box(bus,0,1.4,3.43,2.48,.9,.12,0x234057);
+    box(bus,0,2.71,3.36,2.43,.8,.12,0x234057);
+    for(let x of [-1,1])box(bus,x,.69,3.45,.42,.26,.1,0xffdaa0);
     parentGroup.add(bus);
 
     // 右側：多元美食市集棚架
@@ -374,7 +430,7 @@
     const mSign = makeSignSprite("🫖 倫敦多元美食市集", "#fffbeb", "#92400e", 5.0, 1.0);
     mSign.position.set(0, 4.4, 0);
     market.add(mBase, mRoof, mSign);
-    parentGroup.add(market);
+    awning(market,3.23,0xdf4743);parentGroup.add(market);
 
     // 右前方：科學與英鎊博物館亭 + 紅色電話亭裝飾
     const sciPavilion = new THREE.Mesh(
@@ -392,12 +448,12 @@
       parentGroup.add(createTree(tx, tz, 1.05, 0x16a34a, 0x4ade80));
     });
 
-    const portal = createReturnPortal(0, 15, "🌍 返回 3D 地球 / 南和基地");
+    const portal = createReturnPortal(-6, 16, "🌍 返回 3D 地球 / 南和基地");
     parentGroup.add(portal.group);
     interactiveList.push({
       id: "return_portal",
       type: "return_globe",
-      x: 0, z: 15, radius: 3.8,
+      x: -6, z: 16, radius: 3.8,
       prompt: "搭乘傳送門返回 3D 地球或南和國小",
       label: "返回傳送門"
     });
@@ -432,7 +488,7 @@
     // 金色沙漠地面
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(130, 130),
-      new THREE.MeshLambertMaterial({ color: 0xfde68a })
+      new THREE.MeshLambertMaterial({ color: 0xeac284 })
     );
     ground.rotation.x = -Math.PI / 2;
     parentGroup.add(ground);
@@ -481,7 +537,7 @@
     parentGroup.add(nileSign);
 
     // 吉薩金字塔群（正後方壯觀微縮三座金字塔）
-    const pyrMat = new THREE.MeshLambertMaterial({ color: 0xd97706 });
+    const pyrMat = new THREE.MeshLambertMaterial({ color: 0xde9f57 });
     const pyr1 = new THREE.Mesh(new THREE.ConeGeometry(9.5, 9.8, 4), pyrMat);
     pyr1.rotation.y = Math.PI / 4;
     pyr1.position.set(0, 4.9, -28);
@@ -493,6 +549,20 @@
     pyr3.position.set(10, 2.7, -30);
     parentGroup.add(pyr1, pyr2, pyr3);
 
+    for(let [x,z,r,h] of [[0,-28,9.5,9.8],[-11,-32,6.8,7.2],[10,-30,5,5.4]]){
+      for(let j=1;j<=10;j++){
+        const side=Math.SQRT2*r*(1-j/11)+.22;
+        box(parentGroup,x,h*j/11,z,side,.105,side,0xc68a43);
+      }
+    }
+    for(let x of [-16,-12,-9]){
+      box(parentGroup,x,1.9,-16,.36,3.8,.36,0x915439);
+      for(let i=0;i<6;i++){
+        const a=i*Math.PI/3;
+        const leaf=box(parentGroup,x+Math.sin(a),3.8,-16+Math.cos(a),.56,.16,2.55,0x299460);
+        leaf.rotation.order="YXZ";leaf.rotation.set(.24,a,0);
+      }
+    }
     const pyrSign = makeSignSprite("🔺 吉薩金字塔與幾何廣場", "#fef3c7", "#92400e", 5.6, 1.05);
     pyrSign.position.set(0, 11.4, -26);
     parentGroup.add(pyrSign);
@@ -513,7 +583,7 @@
     const bzSign = makeSignSprite("🍲 開羅庫沙里與香料市集", "#fff7ed", "#9a3412", 5.4, 1.05);
     bzSign.position.set(0, 4.2, 0);
     bazaar.add(bzWall, bzCanopy, bzSign);
-    parentGroup.add(bazaar);
+    awning(bazaar,2.85,0x00838b);parentGroup.add(bazaar);
 
     // 右前方：現代埃及太陽能發電園區 & 開羅地鐵標牌（打破刻板印象！）
     const solarGroup = new THREE.Group();
@@ -542,12 +612,12 @@
       parentGroup.add(createTree(tx, tz, 1.1, 0x22c55e, 0x86efac));
     });
 
-    const portal = createReturnPortal(0, 15, "🌍 返回 3D 地球 / 南和基地");
+    const portal = createReturnPortal(-6, 16, "🌍 返回 3D 地球 / 南和基地");
     parentGroup.add(portal.group);
     interactiveList.push({
       id: "return_portal",
       type: "return_globe",
-      x: 0, z: 15, radius: 3.8,
+      x: -6, z: 16, radius: 3.8,
       prompt: "搭乘傳送門返回 3D 地球或南和國小",
       label: "返回傳送門"
     });
@@ -594,7 +664,7 @@
 
     const parkLawn = new THREE.Mesh(
       new THREE.PlaneGeometry(46, 38),
-      new THREE.MeshLambertMaterial({ color: 0x6ee7b7 })
+      new THREE.MeshLambertMaterial({ color: 0x70c999 })
     );
     parkLawn.rotation.x = -Math.PI / 2;
     parkLawn.position.set(2, 0.03, 0);
@@ -634,15 +704,27 @@
       [2.2, 3.4, 0.2, 2.3, 4.8, 0.18],
       [4.6, 2.6, 0.4, 1.7, 3.5, 0.28]
     ].forEach(([sx, sy, sz, rad, h, rotZ]) => {
-      const shell = new THREE.Mesh(new THREE.ConeGeometry(rad, h, 8), sailMat);
-      shell.position.set(sx, sy, sz);
-      shell.rotation.z = rotZ;
-      shell.scale.set(0.9, 1, 1.35);
-      operaGroup.add(shell);
+      // Curving shells with a fan of roof ribs
+      const sail=new THREE.Group();sail.position.set(sx,1.33,sz);operaGroup.add(sail);
+      const vertices=[],indices=[];
+      for(let j=0;j<=12;j++)for(let k=0;k<=12;k++){
+        const v=j/12,u=k/12*Math.PI,s=Math.cos(v*Math.PI/2);
+        vertices.push(rad*(Math.cos(u)*s+rotZ*v*2.4),h*v,rad*(Math.sin(u)*s*1.35-v*.65));
+        if(j&&k){let i=j*13+k;indices.push(i-14,i-13,i,i-14,i,i-1)}
+      }
+      const geo=new THREE.BufferGeometry();
+      geo.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));geo.setIndex(indices);geo.computeVertexNormals();
+      sailMat.side=THREE.DoubleSide;sail.add(new THREE.Mesh(geo,sailMat));
+      for(let i=0;i<=12;i+=3){
+        const pts=[];for(let j=0;j<=12;j++)pts.push(new THREE.Vector3().fromBufferAttribute(geo.attributes.position,j*13+i));
+        sail.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),12,.04,5),new THREE.MeshLambertMaterial({color:0xccdee6})));
+      }
+      box(sail,0,.67,-.25,rad*1.75,1.34,.18,0x284f67);
     });
     const operaSign = makeSignSprite("🎭 雪梨歌劇院白帆廣場", "#f0f9ff", "#0369a1", 5.6, 1.1);
     operaSign.position.set(0, 7.6, 0);
     operaGroup.add(operaSign);
+    for(let i=0;i<3;i++)box(operaGroup,0,.20+i*.31,3.85-i*.21,11,.31,.68,0xcaae93);
     parentGroup.add(operaGroup);
 
     // 港灣渡輪（會左右巡航）
@@ -734,15 +816,15 @@
 
     // 銀綠尤加利樹點綴
     [[11, -15], [21, 3], [19, -12], [-10, 13], [9, 14]].forEach(([tx, tz]) => {
-      parentGroup.add(createTree(tx, tz, 1.15, 0x34d399, 0x6ee7b7));
+      parentGroup.add(createTree(tx, tz, 1.15, 0x34d399, 0x70c999));
     });
 
-    const portal = createReturnPortal(0, 15, "🌍 返回 3D 地球 / 南和基地");
+    const portal = createReturnPortal(-6, 16, "🌍 返回 3D 地球 / 南和基地");
     parentGroup.add(portal.group);
     interactiveList.push({
       id: "return_portal",
       type: "return_globe",
-      x: 0, z: 15, radius: 3.8,
+      x: -6, z: 16, radius: 3.8,
       prompt: "搭乘傳送門返回 3D 地球或南和國小",
       label: "返回傳送門"
     });
@@ -796,14 +878,21 @@
     const terraceColors = [0x15803d, 0x16a34a, 0x22c55e, 0x4ade80];
     for (let i = 0; i < 4; i++) {
       const step = new THREE.Mesh(
-        new THREE.BoxGeometry(44 - i * 7, 1.8, 4.5),
+        new THREE.CylinderGeometry(21-i*2,22-i*2,1.82,28),
         new THREE.MeshLambertMaterial({ color: terraceColors[i] })
       );
-      step.position.set(0, 0.9 + i * 1.7, -28 - i * 2.8);
+      step.scale.z=.49;step.position.set(Math.sin(i)*1.8, 0.9 + i * 1.7, -35 - i * 1.5);
       parentGroup.add(step);
+      const pond=new THREE.Mesh(new THREE.CylinderGeometry(20.75-2*i,20.75-2*i,.09,28),new THREE.MeshPhongMaterial({color:0x67c7aa}));
+      pond.position.copy(step.position);pond.scale.z=.49;pond.position.y+=.931;parentGroup.add(pond);
+      for(let j=-3;j<=3;j++)box(parentGroup,j*1.5,1.94+i*1.7,-26-i*2.5,.08,.32,.35,0xb7d458);
     }
 
     // 中央後方：星形竹燈（Parol）與 Bayanihan 節慶廣場
+    for(let i=-4;i<=4;i++){
+      const hill=new THREE.Mesh(new THREE.IcosahedronGeometry(1,1),new THREE.MeshLambertMaterial({color:i%2?0x3d9b79:0x327f74}));
+      hill.position.set(i*10,0,-52);hill.scale.set(13,10+5*Math.abs(Math.sin(i*2)),10);parentGroup.add(hill);
+    }
     const parolGroup = new THREE.Group();
     parolGroup.position.set(0, 0, -18);
     const archMat = new THREE.MeshLambertMaterial({ color: 0xd97706 });
@@ -818,7 +907,7 @@
     const starCols = [0xfef08a, 0xf472b6, 0x38bdf8];
     [-2.0, 0, 2.0].forEach((sx, idx) => {
       const star = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.62, 0),
+        starShape(),
         new THREE.MeshLambertMaterial({ color: starCols[idx], emissive: starCols[idx], emissiveIntensity: 0.4 })
       );
       star.position.set(sx, 4.15, 0);
@@ -871,6 +960,11 @@
     const jSign = makeSignSprite("🚐 彩繪吉普尼與電動巴士站", "#faf5ff", "#6b21a8", 5.8, 1.05);
     jSign.position.set(0, 4.1, 0);
     jeepney.add(jSign);
+    for(let i=-2;i<=2;i++)box(jeepney,0,1.81,i*1.08,2.96,.72,.77,0x264555);
+    box(jeepney,0,2.54,0,3.14,.21,6.8,0xff6755);
+    box(jeepney,0,1.85,3,2.58,.76,.16,0x244457);
+    box(jeepney,0,.98,4.68,2.55,.48,.15,0x37506c);
+    for(let x of [-1,1])box(jeepney,x,1.05,4.8,.33,.29,.14,0xffdf7b);
     parentGroup.add(jeepney);
 
     // 右側：Halo-Halo 熱帶美食攤
@@ -898,7 +992,7 @@
     const sSign = makeSignSprite("🍧 Halo-Halo 熱帶美食攤", "#fffbeb", "#b45309", 5.4, 1.05);
     sSign.position.set(0, 4.4, 0);
     stall.add(sCounter, sAwning, sSign);
-    parentGroup.add(stall);
+    awning(stall,3.23,0xd34272);parentGroup.add(stall);
 
     // 右前方：眼鏡猴雨林與禮貌語言亭
     const ecoPav = new THREE.Mesh(
@@ -916,12 +1010,12 @@
       parentGroup.add(createTree(tx, tz, 1.15, 0x16a34a, 0x86efac));
     });
 
-    const portal = createReturnPortal(0, 15, "🌍 返回 3D 地球 / 南和基地");
+    const portal = createReturnPortal(-6, 16, "🌍 返回 3D 地球 / 南和基地");
     parentGroup.add(portal.group);
     interactiveList.push({
       id: "return_portal",
       type: "return_globe",
-      x: 0, z: 15, radius: 3.8,
+      x: -6, z: 16, radius: 3.8,
       prompt: "搭乘傳送門返回 3D 地球或南和國小",
       label: "返回傳送門"
     });
@@ -934,7 +1028,7 @@
       getGroundY: () => 0,
       update(dt, elapsed) {
         starLanterns.forEach((st, i) => {
-          st.rotation.y += dt * (1.2 + i * 0.25);
+          st.rotation.z = Math.sin(elapsed*1.35+i)*.18;
         });
         portal.vortex.rotation.z += dt * 1.4;
         animatedRings.forEach((r, i) => {

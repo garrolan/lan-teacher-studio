@@ -33,7 +33,7 @@ window.STUDIO_ITEMS = [
   },
   {
     title: "從南和出發——世界旅行家",
-    description: "從南和國小出發，旋轉 3D 地球探索六個旅行目的地，完成文化任務，收集護照印章與紀念品。",
+    description: "跟小蝶從新竹關西南和國小出發，旋轉 3D 地球規劃六站旅程，聽英語、探訪地標，集滿護照印章並挑戰跨國交流任務。",
     category: "game",
     href: "games/nanhe-world-traveler/",
     tag: "國際教育",

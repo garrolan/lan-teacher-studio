@@ -4,7 +4,7 @@
  * 三層世界主控引擎：
  * - Layer 1: 南和國小旅行基地（起點、任務中心、臺灣文化站、世界旅行展示館、3D 地球儀傳送台）
  * - Layer 2: 可自由旋轉與縮放的 3D 互動地球（6 國精準經緯度定位與 10 大知識入口）
- * - Layer 3: 各國微型 3D 探索場景（日本、英國、埃及可自由探索；澳洲、菲律賓明確標示建置中與知識預覽）
+ * - Layer 3: 五個海外微縮場景
  */
 (function () {
   const STORAGE_KEY = "nanhe_world_traveler_v1";
@@ -13,7 +13,7 @@
   // Persistent Progress State (LocalStorage only, zero PII / no login)
   // -------------------------------------------------------------------------
   const defaultState = () => ({
-    playerName: "南和世界旅行家",
+
     mode: "quest", // "free" | "quest"
     stamps: [], // country ids
     souvenirs: [], // souvenir ids
@@ -26,16 +26,27 @@
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return defaultState();
-      return Object.assign(defaultState(), JSON.parse(raw));
+      const saved=JSON.parse(raw),data=defaultState();
+      data.mode=saved.mode==="free"?"free":"quest";
+      const valid={
+        stamps:WORLD_DATA.COUNTRIES.map(c=>c.id),
+        souvenirs:WORLD_DATA.COUNTRIES.map(c=>c.souvenir.id),
+        completedTasks:Object.keys(QUEST_DATA.COUNTRY_TASKS),
+        completedCompares:QUEST_DATA.COMPARE_CHALLENGES.map(t=>t.id)
+      };
+      for(const key of Object.keys(valid))data[key]=valid[key].filter(x=>Array.isArray(saved[key])&&saved[key].includes(x));
+      data.activeMissionId=saved.activeMissionId;
+      return data;
     } catch (_) {
       return defaultState();
     }
   }
 
+  let storageFailed=false;
   function saveState() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch (_) {}
+    } catch (_) {if(!storageFailed)showToast("本機儲存已停用，進度只保留到關閉遊戲。");storageFailed=true;}
   }
 
   let state = loadState();
@@ -58,12 +69,10 @@
   let camDist = 14.5;
 
   // Globe Orbit & Zoom State (for Layer 2)
-  let globeZoom = 13.8;
+  let globeZoom = 1;
   let globeTargetRot = null;
   let globeDragging = false;
   let globePointerMoved = false;
-  let lastPointerX = 0;
-  let lastPointerY = 0;
   let camDragging = false;
   let pinchStartDist = 0;
 
@@ -80,11 +89,11 @@
   // -------------------------------------------------------------------------
   // Three.js Scene Setup
   // -------------------------------------------------------------------------
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const renderer = new THREE.WebGLRenderer({ alpha:true,antialias: true, powerPreference: "high-performance" });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5, Math.sqrt(2400000/(innerWidth*innerHeight))));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   container.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
@@ -93,11 +102,12 @@
   const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.2, 260);
 
   // Lighting
-  const hemiLight = new THREE.HemisphereLight(0xffffff, 0x94a3b8, 0.85);
+  const hemiLight = new THREE.HemisphereLight(0xffffff, 0xb4c5e1, 0.63);
   scene.add(hemiLight);
-  const sunLight = new THREE.DirectionalLight(0xfffbeb, 0.85);
-  sunLight.position.set(26, 44, 24);
+  const sunLight = new THREE.DirectionalLight(0xfff8e1, 0.57);
+  sunLight.position.set(-29, 46, 25);
   sunLight.castShadow = true;
+  sunLight.shadow.bias=-.0006;sunLight.shadow.normalBias=.045;
   sunLight.shadow.mapSize.width = 1024;
   sunLight.shadow.mapSize.height = 1024;
   sunLight.shadow.camera.near = 5;
@@ -130,10 +140,6 @@
 
   globeGroup.visible = false;
   countryGroup.visible = false;
-
-  // Raycaster for 3D Globe Pin Clicking
-  const raycaster = new THREE.Raycaster();
-  const pointerNDC = new THREE.Vector2();
 
   // -------------------------------------------------------------------------
   // Confetti & Banner Celebration FX
@@ -194,7 +200,7 @@
     $("feedback-text").textContent = text;
     $("feedback-toast").classList.remove("hidden");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => $("feedback-toast").classList.add("hidden"), 3400);
+    toastTimer = setTimeout(() => $("feedback-toast").classList.add("hidden"), 1750);
   }
 
   let bannerTimer = null;
@@ -205,17 +211,19 @@
     $("big-banner").classList.remove("hidden");
     launchConfetti();
     clearTimeout(bannerTimer);
-    bannerTimer = setTimeout(() => $("big-banner").classList.add("hidden"), 2500);
+    bannerTimer = setTimeout(() => $("big-banner").classList.add("hidden"), 1250);
   }
 
   function runTravelTransition(message, callback) {
+    if(switching)return;
+    switching=true;closeAllModals();clearInput();
     window.TravelAudio.playTravelPortal();
     $("travel-transition-text").textContent = message;
     $("travel-transition").classList.remove("hidden");
     setTimeout(() => {
       if (callback) callback();
-      setTimeout(() => $("travel-transition").classList.add("hidden"), 320);
-    }, 420);
+      setTimeout(() => { $("travel-transition").classList.add("hidden");switching=false; }, 165);
+    }, 260);
   }
 
   // -------------------------------------------------------------------------
@@ -223,6 +231,7 @@
   // -------------------------------------------------------------------------
   function enterCampus(skipTransition) {
     const apply = () => {
+      returnToGround();
       currentLayer = "campus";
       currentCountryId = "taiwan";
       campusGroup.visible = true;
@@ -235,20 +244,20 @@
       playerVelY = 0;
       playerYaw = Math.PI;
       camYaw = 0;
-      camPitch = 0.42;
+      camPitch = currentLayer==="campus"?.31:.258;
 
       $("globe-hud").classList.add("hidden");
       $("touch-move").classList.remove("hidden");
       $("hud-bottom-center").classList.remove("hidden");
       $("minimap-wrapper").classList.remove("hidden");
       updateHUD();
-      showToast("回到南和國小旅行基地！可至展示館欣賞收藏", "🏫");
+      if(!skipTransition)showToast("回到新竹關西・南和國小", "🏫");
     };
     if (skipTransition) apply();
     else runTravelTransition("🏫 正在返回南和國小旅行基地...", apply);
   }
 
-  function enterGlobe() {
+  function enterGlobe(prefer) {
     closeAllModals();
     runTravelTransition("🌍 正在啟動神祕 3D 地球儀...", () => {
       currentLayer = "globe";
@@ -256,9 +265,10 @@
       globeGroup.visible = true;
       countryGroup.visible = false;
       playerChar.root.visible = false;
-      scene.background = new THREE.Color(0x0b1630);
+      scene.background = null;scene.fog=null;
+      lights.forEach(m=>m.visible=false);butterfly.visible=false;
 
-      globeZoom = 13.8;
+      globeZoom = 1;
       $("globe-hud").classList.remove("hidden");
       $("touch-move").classList.add("hidden");
       $("hud-bottom-center").classList.add("hidden");
@@ -266,6 +276,7 @@
       $("interact-prompt").classList.add("hidden");
 
       renderGlobeCountryBar();
+      plan(prefer||currentCountryId,true);
       updateHUD();
     });
   }
@@ -284,12 +295,11 @@
     }
 
     closeAllModals();
-    runTravelTransition(`✈️ 正從南和飛往 ${country.flag} ${country.name}...`, () => {
-      // Clear previous country meshes
-      while (countryGroup.children.length > 0) {
-        countryGroup.remove(countryGroup.children[0]);
-      }
+    runTravelTransition(`✈️ 從 ${JOURNEYS[currentCountryId][0]} 飛往 ${JOURNEYS[country.id][0]}...`, () => {
+      returnToGround();
+      disposeWorld();
       activeCountryWorld = window.TravelCountries.buildCountryScene(countryId, countryGroup);
+      prepareWorld(countryGroup);
       currentLayer = "country";
       currentCountryId = countryId;
 
@@ -303,7 +313,7 @@
       playerVelY = 0;
       playerYaw = Math.PI;
       camYaw = 0;
-      camPitch = 0.42;
+      camPitch = currentLayer==="campus"?.31:.258;
 
       $("globe-hud").classList.add("hidden");
       $("touch-move").classList.remove("hidden");
@@ -321,7 +331,8 @@
   function pickNextRandomMission() {
     const pool = window.QUEST_DATA.RANDOM_MISSIONS;
     const unfinished = pool.filter((m) => !state.completedTasks.includes(m.taskId));
-    const list = unfinished.length ? unfinished : pool;
+    const fresh=unfinished.filter(m=>!state.stamps.includes(m.countryId));
+    const list = fresh.length ? fresh : unfinished.length ? unfinished : pool;
     const chosen = list[Math.floor(Math.random() * list.length)];
     state.activeMissionId = chosen.id;
     saveState();
@@ -334,65 +345,249 @@
     return pickNextRandomMission();
   }
 
-  function updateHUD() {
-    const totalCountries = window.WORLD_DATA.COUNTRIES.length;
-    $("hud-stamp-count").textContent = `${state.stamps.length}/${totalCountries}`;
-    $("btn-toggle-mode").textContent = state.mode === "quest" ? "🎯 任務旅行" : "🧭 自由旅行";
-
-    const badge = $("hud-layer-badge");
-    const mTitle = $("hud-mission-title");
-    const mDesc = $("hud-mission-desc");
-
-    if (currentLayer === "campus") {
-      badge.textContent = "🏫 南和國小旅行基地";
-    } else if (currentLayer === "globe") {
-      badge.textContent = "🌍 3D 互動地球";
-    } else {
-      const c = window.WORLD_DATA.getCountry(currentCountryId);
-      badge.textContent = `${c.flag} ${c.name}・微縮探索場景`;
-    }
-
-    if (state.mode === "free") {
-      mTitle.textContent = "自由旅行模式：隨心探索世界！";
-      mDesc.textContent =
-        currentLayer === "globe"
-          ? "拖曳旋轉地球、點擊各國閱讀 10 大文化知識與聆聽各國問候語。"
-          : "自在走訪景點與 NPC 聊天、聽外語問候，隨時按右上角切換 3D 地球或回南和！";
-    } else {
-      const mission = getActiveMission();
-      const targetC = window.WORLD_DATA.getCountry(mission.countryId);
-      mTitle.textContent = mission.title;
-      if (currentLayer === "country" && currentCountryId === mission.countryId) {
-        mDesc.textContent = `你已經在 ${targetC.flag} ${targetC.name}！走向發光探索點完成任務並收集護照印章吧！`;
-      } else {
-        mDesc.textContent = `點選「🌍 3D地球」飛往 ${targetC.flag} ${targetC.name}，或回南和找教導主任挑戰跨國比較！`;
-      }
+  const countries=WORLD_DATA.COUNTRIES, getCountry=id=>WORLD_DATA.getCountry(id);
+  const compares=QUEST_DATA.COMPARE_CHALLENGES;
+  const doneAll=()=>state.stamps.length===countries.length && state.completedCompares.length===compares.length;
+  const active=()=>currentLayer==="campus"?campusWorld:activeCountryWorld;
+  const list=()=>active().interactiveList;
+  let routeId="",target=null,journey=null,guideAction=()=>{},switching=false;
+  function clearInput(){
+    for(let key in keys)keys[key]=false;
+    pointers.clear();resetJoy();globeDragging=false;camDragging=false;
+    journey=null;$("place-list").hidden=true;$("places").setAttribute("aria-expanded","false");
+  }
+  const butterfly=new THREE.Group(),wings=[];
+  for(let d of [-1,1]){
+    const wing=new THREE.Group();butterfly.add(wing);wings.push(wing);
+    for(let [y,r,color] of [[.135,.24,0x154372],[-.115,.174,0x154372],[.135,.202,0x00c5d7],[-.115,.143,0xffbf27]]){
+      const patch=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),new THREE.MeshLambertMaterial({color}));
+      patch.scale.set(r,r*.84,.048);patch.rotation.z=d*.72;
+      patch.position.set(d*(y>0?.207:.15),y,color===0x154372?0:.023);
+      wing.add(patch);
     }
   }
+  const core=new THREE.Mesh(new THREE.SphereGeometry(.135,12,9),new THREE.MeshLambertMaterial({color:0xffb329}));core.position.z=.094;
+  butterfly.add(core);scene.add(butterfly);
+  for(let k of [-1,1]){
+    const eye=new THREE.Mesh(new THREE.SphereGeometry(.022,6,5),new THREE.MeshBasicMaterial({color:0x16253c}));
+    eye.position.set(k*.052,.015,.218);butterfly.add(eye);
+  }
 
-  function renderGlobeCountryBar() {
-    const bar = $("globe-country-bar");
-    bar.innerHTML = "";
-    window.WORLD_DATA.COUNTRIES.forEach((c) => {
-      const btn = document.createElement("button");
-      const stamped = state.stamps.includes(c.id);
-      btn.className = `globe-country-pill ${c.sceneStatus === "preview" ? "preview" : ""} ${stamped ? "stamped" : ""}`;
-      const mark = stamped ? "🏅" : (c.sceneStatus === "preview" ? "🚧" : (c.sceneStatus === "home" ? "🏠" : "✈️"));
-      btn.innerHTML = `<span>${c.flag} ${c.name}</span><span>${mark}</span>`;
-      btn.addEventListener("click", () => {
-        window.TravelAudio.playTap();
-        focusGlobeOnCountry(c.id, true);
-      });
-      bar.appendChild(btn);
+  // Reuse a single path of navigation lights for all destinations.
+  const lights=[];
+  for(let i=0;i<12;i++){
+    const dot=new THREE.Mesh(new THREE.CircleGeometry(.155,12),new THREE.MeshBasicMaterial({color:i%2?0xffca2d:0xffffff}));
+    dot.rotation.x=-Math.PI/2;scene.add(dot);lights.push(dot);
+  }
+  function resetView(){
+    camDist=innerWidth<620?12.8:15.5;camPitch=.275;camYaw=0;
+  }
+  function stepName(it){
+    return it.npc?({teacher:"老師・臺灣啟航章",academic_dir:"教導主任・跨國挑戰",general_dir:"總務主任・收藏",buddy:"小旅伴",principal:"校長"})[it.npc.id]:it.label;
+  }
+  function guideTo(it){
+    if(!it || modalOpen || switching)return;
+    clearInput();target=it;
+    const dx=it.x-playerPos.x,dz=it.z-playerPos.z,dist=Math.hypot(dx,dz);
+    const stop=Math.min(2.65,it.radius*.74);
+    journey={it,from:playerPos.clone(),end:new THREE.Vector3(it.x,0,it.z+stop),start:performance.now(),duration:Math.max(460,Math.min(1700,dist*66))};
+    if(it.type==="globe")journey.end.z=it.z+4.2;
+    if(it.type==="gallery")journey.end.z=it.z+4.6;
+    resetView();camDist=11.8;camPitch=.24;
+  }
+  function goNext(){
+    const c=countries.find(c=>!state.stamps.includes(c.id));
+    if(c?.id==="taiwan")enterCampus(false);
+    else if(c)enterGlobe(c.id);
+    else if(!doneAll())openCompareSelector();
+    else if(currentLayer==="campus")guideTo(list().find(it=>it.type==="gallery"));
+    else enterCampus(false);
+  }
+  function updateHUD(){
+    const count=state.stamps.length+"/"+countries.length;
+    $("hud-stamp-count").textContent=$("ticket-count").textContent=count;
+    const free=state.mode==="free",c=getCountry(currentCountryId);
+    $("btn-toggle-mode").textContent=free?"自由旅行":"任務旅行";
+    document.body.dataset.layer=currentLayer;
+    $("hud-layer-badge").textContent=currentLayer==="globe"?"世界航線":currentLayer==="campus"?"南和國小・關西":c.name+"・"+JOURNEYS[c.id][0];
+    $("hud-mission-desc").textContent="";
+    $("place-list").hidden=true;$("places").setAttribute("aria-expanded","false");$("waypoint").hidden=true;
+    const title=$("hud-mission-title"),hint=$("hud-mission-desc");
+    if(currentLayer==="globe"){
+      title.textContent="想去哪裡？";hint.textContent="選擇地圖標記或下方目的地。";return;
+    }
+    const sites=list(),first=id=>sites.find(it=>it.npc?.id===id),globe=sites.find(it=>it.type==="globe");
+    if(currentLayer==="campus"){
+      target=free?globe:!state.stamps.includes("taiwan")?first("teacher"):state.stamps.length<6?globe:!doneAll()?first("academic_dir"):sites.find(it=>it.type==="gallery");
+    }else{
+      const remaining=sites.filter(it=>it.spot&&!state.completedTasks.includes(it.spot.taskId));
+      const task=getActiveMission();
+      target=remaining.find(it=>it.spot.taskId===task.taskId)||remaining[0]||null;
+    }
+    title.textContent=free?"自由探索・點地圖選景點":target?stepName(target):"這一站的任務全完成了！";
+    hint.textContent=doneAll()?"全程通關！回南和展示館看收藏。":currentLayer==="campus"?"點「帶路」找小蝶幫忙，或用搖桿自由走。":"微縮景點示意・答對任一題就能蓋章。";
+    $("guide").textContent=target?"小蝶帶路":"下一站";
+    guideAction=target?()=>guideTo(target):goNext;
+    const panel=$("place-list");panel.replaceChildren();
+    const heading=document.createElement("strong");heading.textContent=currentLayer==="campus"?"南和校園地圖":"景點地圖・選一站出發";panel.append(heading);
+    sites.forEach((it,i)=>{
+      const b=document.createElement("button");b.dataset.site=it.npc?.id||it.spot?.taskId||it.type;
+      b.textContent=(i+1)+"　"+stepName(it)+(state.completedTasks.includes(it.spot?.taskId|| (it.npc?.id==="teacher"?"tw_home":""))?"　✓":"");
+      b.onclick=()=>guideTo(it);panel.append(b);
     });
   }
-
-  function focusGlobeOnCountry(countryId, openModalAfter) {
-    const c = window.WORLD_DATA.getCountry(countryId);
-    if (!c) return;
-    globeTargetRot = globeWorld.getTargetRotationFor(c.lat, c.lon);
-    if (openModalAfter) {
-      setTimeout(() => openCountryModal(c.id), 420);
+  function english(c){
+    const b=document.createElement("button"),[, ,phrase,zh]=JOURNEYS[c.id];
+    b.className="english";b.innerHTML=`<b lang="en">▷ ${phrase}</b>　${zh} <small>英語・重播</small>`;
+    b.onclick=()=>TravelAudio.speakGreeting(phrase,"en");return b;
+  }
+  function renderGlobeCountryBar(){
+    const bar=$("globe-country-bar");bar.replaceChildren();
+    for(const c of countries){
+      const b=document.createElement("button");
+      b.className="globe-country-pill"+(state.stamps.includes(c.id)?" stamped":"");
+      b.dataset.country=c.id;
+      b.innerHTML=`${state.stamps.includes(c.id)?"✓ ":""}${c.name}<small>${JOURNEYS[c.id][1]}</small>`;
+      b.onclick=()=>choose(c);bar.append(b);
+    }
+  }
+  function choose(c){
+    TravelAudio.playTap();
+    if(routeId===c.id)openCountryModal(c.id);else plan(c.id);
+  }
+  function plan(id,immediate=false){
+    routeId=id;
+    const c=getCountry(id),origin=getCountry(currentCountryId),[city,en]=JOURNEYS[id];
+    const km=globeWorld.route(origin,c);
+    $("route-title").textContent=km?JOURNEYS[origin.id][0]+" ✈ "+city+"　約 "+km.toLocaleString("en-US")+" 公里":"目前位置　·　"+city;
+    $("route-info").textContent=c.name+"　"+en;
+    $("open-route").textContent=km?"看文化・出發 ➜":"看文化・返回 ➜";
+    for(const b of document.querySelectorAll("[data-country]"))b.classList.toggle("selected",b.dataset.country===id);
+    globeTargetRot=globeWorld.getTargetRotationFor(c.lat,c.lon);
+    if(immediate){
+      globeWorld.globePivot.rotation.set(globeTargetRot.rotX,globeTargetRot.rotY,0);globeTargetRot=null;
+    }
+  }
+  function resetGlobe(){globeZoom=1;plan("taiwan")}
+  for(const pin of globeWorld.pins){
+    const b=document.createElement("button");pin.label=b;b.className="pin";
+    b.textContent=pin.c.id==="taiwan"?"南和":JOURNEYS[pin.c.id][0];b.dataset.country=pin.c.id;
+    b.onclick=e=>{if(!globePointerMoved||!e.detail)choose(pin.c)};$("map-pins").append(b);
+  }
+  const projected=new THREE.Vector3();
+  function positionPins(){
+    const used=[],small=innerWidth<=760,limit=small&&innerHeight>=510?146:50;
+    for(const p of [...globeWorld.pins].sort((a,b)=>Number(b.c.id===routeId)-Number(a.c.id===routeId))){
+      const v=p.dot.getWorldPosition(projected),front=v.z>25/camera.position.z;
+      v.project(camera);
+      let x=(v.x+1)*innerWidth/2,y=(1-v.y)*innerHeight/2;
+      const left=["taiwan","egypt","uk"].includes(p.c.id),sign=left?-1:1;
+      const size=p.c.id==="philippines"?39:31;
+      let cx=x+sign*(size+12);
+      if(cx<size+6||cx>innerWidth-size-6)cx=x-sign*(size+12);
+      let cy=y;
+      let conflict=()=>used.some(([a,b])=>Math.abs(cx-a)<76&&Math.abs(cy-b)<39);
+      if(conflict())cy+=40;
+      const hide=!front||conflict()||cx<size||cx>innerWidth-size||cy<limit||cy>innerHeight-(innerHeight<510?70:small?190:148);
+      p.label.hidden=hide;p.anchor.visible=front;
+      if(hide)continue;
+      used.push([cx,cy]);
+      p.label.style.transform=`translate(${Math.round(cx)}px,${Math.round(cy)}px) translate(-50%,-50%)`;
+      p.label.style.setProperty("--angle",Math.atan2(y-cy,x-cx)+"rad");
+      p.label.style.setProperty("--dist",Math.hypot(x-cx,y-cy)+"px");
+    }
+  }
+  function displayGlobe(dt,elapsed,cover){
+    const w=innerWidth,h=innerHeight,small=w<=760,short=h<510;
+    const rotation=globeWorld.globePivot.rotation;
+    if(cover){
+      rotation.x=.34;rotation.y=-3.6+Math.sin(elapsed*.23)*.27;
+    }else if(globeTargetRot){
+      const d=globeTargetRot.rotY-rotation.y,s=1-Math.exp(-dt*7);
+      rotation.x+=(globeTargetRot.rotX-rotation.x)*s;
+      rotation.y+=Math.atan2(Math.sin(d),Math.cos(d))*s;
+    }
+    const radius=cover?(small&&!short?Math.min(w*.34,h*.164):Math.min(w*.206,h*.354)):Math.min(w*(small?.416:.35),h*(short?.308:small?.274:.363))*globeZoom;
+    const cx=cover?(small&&!short?.5:.714):w>990?.56:.5;
+    const cy=cover?(small&&!short?.215:.50):short?.47:small?.456:.455;
+    camera.position.set(0,0,5*Math.sqrt(1+Math.pow(.5*h/(Math.tan(camera.fov*Math.PI/360)*radius),2)));
+    camera.lookAt(0,0,0);
+    camera.setViewOffset(w,h,(.5-cx)*w,(.5-cy)*h,w,h);
+    globeWorld.update(dt,elapsed,cover);
+    if(!cover){camera.updateMatrixWorld();positionPins()}
+    renderer.render(scene,camera);
+  }
+  // Subtle paving, grass and water detail, baked once per surface.
+  function surfaceMap(o){
+    const {width:w,height:h}=o.geometry.parameters;
+    const canvas=document.createElement("canvas");canvas.width=canvas.height=256;
+    const brush=canvas.getContext("2d"),c=o.material.color;
+    brush.fillStyle="white";brush.fillRect(0,0,256,256);
+    const field=c.g>c.r*1.05&&c.g>c.b,water=c.b>c.r*1.28&&!field;
+    if(field||water||(w>100&&h>100)){
+      for(let i=0;i<112;i++){
+        brush.fillStyle=i%2?"#396e7526":"#22677018";
+        brush.fillRect(i*73%256,i*i*119%256,water?20:3,water?1.8:4);
+      }
+    }else{
+      for(let i=0;i<4;i++)for(let j=-1;j<4;j++){
+        const x=j*64+(i%2)*32,y=i*64;
+        brush.fillStyle=["#fff","#fff9f1","#f6f8f7"][(5+i+j*2)%3];brush.fillRect(x,y,64,64);
+        brush.strokeStyle="#764b2926";brush.lineWidth=1.2;brush.strokeRect(x,y,64,64);
+      }
+    }
+    const map=new THREE.CanvasTexture(canvas);map.wrapS=map.wrapT=THREE.RepeatWrapping;
+    map.repeat.set(w/6,h/6);map.anisotropy=2;o.material.map=map;
+  }
+  function prepareWorld(group){
+    const signs=[];
+    group.traverse(o=>{
+      if(o.userData.sign||o.userData.portal)signs.push(o);
+      if(o.isMesh&&o.material.isMeshLambertMaterial){
+        o.receiveShadow=true;
+        if(o.geometry.type==="PlaneGeometry"&&o.geometry.parameters.width>9&&!o.material.map)surfaceMap(o);
+        if(!o.geometry.isBufferGeometry||o.geometry.type!=="PlaneGeometry")o.castShadow=true;
+      }
+    });
+    group.userData.signs=signs;
+  }
+  function disposeWorld(){
+    const disposed=new Set();
+    countryGroup.traverse(o=>{
+      if(o.isSprite||o.isMesh)o.material.map?.dispose();
+      if(o.geometry&&!o.isSprite&&!disposed.has(o.geometry)){o.geometry.dispose();disposed.add(o.geometry)}
+      if(o.material&&!disposed.has(o.material)){o.material.dispose();disposed.add(o.material)}
+    });
+    countryGroup.clear();activeCountryWorld=null;
+  }
+  function decorate(time){
+    const group=currentLayer==="campus"?campusGroup:countryGroup;
+    const forward=new THREE.Vector3(-Math.sin(camYaw),0,-Math.cos(camYaw));
+    for(const obj of group.userData.signs){
+      const v=obj.getWorldPosition(projected).sub(playerPos);
+      obj.visible=v.dot(forward)>(obj.userData.portal?-1:-2.4)&&v.length()<35;
+    }
+    butterfly.position.copy(playerPos);butterfly.position.x+=1.03*Math.cos(camYaw);butterfly.position.z-=1.03*Math.sin(camYaw);butterfly.position.y+=2.06+Math.sin(time*3)*.16;
+    butterfly.rotation.y=camYaw;wings.forEach((g,i)=>g.rotation.y=(i?1:-1)*(.25+.65*Math.sin(time*11)));
+    const dx=target?target.x-playerPos.x:0,dz=target?target.z-playerPos.z:0;
+    const dist=Math.hypot(dx,dz);
+    const show=target&&dist>target.radius&&state.mode==="quest"&&!journey;
+    lights.forEach((m,i)=>{
+      m.visible=!!show;
+      if(show){
+        const f=(i+time*1.5)%12/12;
+        const x=playerPos.x+dx*f,z=playerPos.z+dz*f;
+        m.position.set(x,.19+active().getGroundY(x,z),z);
+      }
+    });
+    const tag=$("waypoint");tag.hidden=!show;
+    if(show){
+      const angle=Math.atan2(dx*Math.cos(camYaw)-dz*Math.sin(camYaw),-dx*Math.sin(camYaw)-dz*Math.cos(camYaw));
+      if(tag.dataset.id!==target.id){
+        tag.dataset.id=target.id;
+        tag.innerHTML=`<b>↑</b> ${stepName(target)}`;
+      }
+      tag.firstElementChild.style.transform=`rotate(${angle.toFixed(2)}rad)`;
     }
   }
 
@@ -428,6 +623,9 @@
   // Modals: Country Info (10 Domains + Voice Greetings + Launch)
   // -------------------------------------------------------------------------
   function closeAllModals() {
+    TravelAudio.stop();
+    clearInput();
+    $("hud").inert=false;$("title-screen").inert=false;$("map-pins").inert=false;
     $("country-modal").classList.add("hidden");
     $("task-modal").classList.add("hidden");
     $("atlas-modal").classList.add("hidden");
@@ -442,6 +640,7 @@
     document.querySelectorAll(".cm-view-tab").forEach((t) => {
       t.classList.toggle("active", t.dataset.view === viewName);
     });
+    TravelAudio.stop();
     $("cm-view-overview").classList.toggle("hidden", viewName !== "overview");
     $("cm-view-greetings").classList.toggle("hidden", viewName !== "greetings");
     $("cm-view-culture").classList.toggle("hidden", viewName !== "culture");
@@ -451,7 +650,7 @@
     const domains = window.WORLD_DATA.CULTURE_DOMAINS;
     activeDomainIdx = (idx + domains.length) % domains.length;
     const dom = domains[activeDomainIdx];
-    $("cm-domain-counter").textContent = `第 ${activeDomainIdx + 1} / ${domains.length} 主題：${dom.icon} ${dom.label}`;
+    $("cm-domain-counter").textContent = `${activeDomainIdx + 1} / ${domains.length}`;
     $("cm-domain-body").innerHTML = `
       <div style="font-weight:900;color:#92400e;margin-bottom:8px;font-size:21px;">${dom.icon} ${dom.label}</div>
       <div>${c.facts[dom.id] || "持續擴充中！"}</div>
@@ -466,7 +665,9 @@
     const c = window.WORLD_DATA.getCountry(countryId);
     if (!c) return;
     activeModalCountry = c;
-    modalOpen = true;
+    modalOpen = true;clearInput();
+    $("hud").inert=true;$("title-screen").inert=true;$("map-pins").inert=true;
+    for(const card of document.querySelectorAll(".modal-card"))card.scrollTop=0;
     $("cm-flag").textContent = c.flag;
     $("cm-name").textContent = `${c.name}（${c.enName}）`;
 
@@ -477,13 +678,14 @@
     const latStr = `${Math.abs(c.lat).toFixed(2)}°${c.lat >= 0 ? "N" : "S"}`;
     const lonStr = `${Math.abs(c.lon).toFixed(2)}°${c.lon >= 0 ? "E" : "W"}`;
     $("cm-meta-grid").innerHTML = `
-      <div class="meta-chip"><strong>洲別與經緯度</strong>${c.continent}（${latStr}, ${lonStr}）</div>
+      <div class="meta-chip"><strong>${JOURNEYS[c.id][0]}・地圖定位</strong>${c.continent}（${latStr}, ${lonStr}）</div>
       <div class="meta-chip"><strong>首都</strong>${c.capital}</div>
       <div class="meta-chip"><strong>語言</strong>${c.language}</div>
       <div class="meta-chip"><strong>貨幣</strong>${c.currency.name}（${c.currency.code} / ${c.currency.symbol}）</div>
       <div class="meta-chip"><strong>時區</strong>${c.timezone}</div>
     `;
-    $("cm-summary").textContent = c.summary;
+    $("cm-summary").textContent = c.summary+"　"+JOURNEYS[c.id][4];
+    $("cm-summary").append(english(c));
 
     // Greetings with multi-language Web Speech API
     const gWrap = $("cm-greetings");
@@ -492,7 +694,7 @@
       const btn = document.createElement("button");
       btn.className = "greeting-btn";
       btn.innerHTML = `
-        <div class="greeting-native">🔊 ${g.native}</div>
+        <div class="greeting-native">${g.speech?"▷":"文字"} ${g.native}</div>
         <div class="greeting-sub">${g.phonetic} ・ ${g.meaning}</div>
       `;
       btn.addEventListener("click", () => {
@@ -501,6 +703,10 @@
       gWrap.appendChild(btn);
     });
 
+    const practice=document.createElement("div");practice.className="practice";
+    practice.innerHTML='<strong>美式英語・真人重播</strong><button data-audio="hello">▷ Hello　你好</button><button data-audio="thanks">▷ Thank you　謝謝</button>';
+    practice.querySelectorAll("button").forEach(b=>b.onclick=()=>TravelAudio.playClip(b.dataset.audio));
+    gWrap.append(english(c),practice);
     // 10-Domain Single-Card Culture Viewer
     const tabsWrap = $("cm-domain-tabs");
     tabsWrap.innerHTML = "";
@@ -548,7 +754,9 @@
   // Modals: Interactive NPCs, Cultural Tasks & Cross-Country Comparisons
   // -------------------------------------------------------------------------
   function openCampusNPCModal(npc) {
-    modalOpen = true;
+    modalOpen = true;clearInput();
+    $("hud").inert=true;$("title-screen").inert=true;$("map-pins").inert=true;
+    for(const card of document.querySelectorAll(".modal-card"))card.scrollTop=0;
     $("tm-badge").textContent = `🏫 南和基地・${npc.role}`;
     $("tm-title").textContent = `與【${npc.label}】對話`;
     $("tm-body").innerHTML = `<div class="npc-speech-box">「${npc.dialog}」</div>`;
@@ -562,6 +770,7 @@
     act.appendChild(btnClose);
 
     if (npc.id === "teacher") {
+      $("tm-body").append(english(getCountry("taiwan")));
       const btnTw = document.createElement("button");
       btnTw.className = "btn-success";
       btnTw.textContent = "🇹🇼 挑戰臺灣家鄉文化任務（領取啟航章）";
@@ -603,7 +812,9 @@
     const domainObj = window.WORLD_DATA.CULTURE_DOMAINS.find((d) => d.id === spot.domain);
     const factText = country.facts[spot.domain] || "";
 
-    modalOpen = true;
+    modalOpen = true;clearInput();
+    $("hud").inert=true;$("title-screen").inert=true;$("map-pins").inert=true;
+    for(const card of document.querySelectorAll(".modal-card"))card.scrollTop=0;
     $("tm-badge").textContent = `${country.flag} ${country.name}・${spot.name}`;
     $("tm-title").textContent = `${spot.icon} ${spot.npcTitle}的分享`;
 
@@ -623,6 +834,7 @@
         ${factText}
       </div>
     `;
+    body.append(english(country));
     $("spot-speak-btn").addEventListener("click", () => {
       window.TravelAudio.speakGreeting(greeting.speech, country.speechLang);
     });
@@ -648,7 +860,9 @@
   }
 
   function openQuizTask(task, country, isCompare, compareIdx) {
-    modalOpen = true;
+    modalOpen = true;clearInput();
+    $("hud").inert=true;$("title-screen").inert=true;$("map-pins").inert=true;
+    for(const card of document.querySelectorAll(".modal-card"))card.scrollTop=0;
     const totalCmp = window.QUEST_DATA.COMPARE_CHALLENGES.length;
     const cIdx = typeof compareIdx === "number" ? compareIdx : 0;
     $("tm-badge").textContent = isCompare
@@ -681,7 +895,8 @@
               saveState();
             }
             window.TravelAudio.playStampSuccess();
-            showBigBanner(task.icon, "完成跨國比較挑戰！", `獲得稱號：${task.badge}`);
+            updateHUD();
+            showBigBanner(task.icon, doneAll()?"世界旅行家・全程通關！":"完成跨國比較挑戰！", `獲得稱號：${task.badge}`);
           } else {
             if (!state.completedTasks.includes(task.id)) {
               state.completedTasks.push(task.id);
@@ -690,10 +905,13 @@
             awardCountryReward(country.id);
           }
           renderSolvedActions();
+          if(doneAll())fbWrap.insertAdjacentHTML("beforeend","<strong>🏆 六站集章和跨國挑戰都完成了！回南和分享旅程吧。</strong>");
+          fbWrap.scrollIntoView({block:"nearest"});
         } else {
           btn.classList.add("wrong");
           window.TravelAudio.playGentleTip();
-          fbWrap.innerHTML = `<div class="quiz-feedback tip">💡 ${opt.feedback}</div>`;
+          fbWrap.innerHTML = `<div class="quiz-feedback tip">💡 ${opt.feedback} 再試一次！</div>`;
+          fbWrap.scrollIntoView({block:"nearest"});
         }
       });
       optsWrap.appendChild(btn);
@@ -717,6 +935,13 @@
           openQuizTask(window.QUEST_DATA.COMPARE_CHALLENGES[cIdx + 1], null, true, cIdx + 1);
         });
         act.appendChild(nextBtn);
+      }
+      if(!isCompare || doneAll()){
+        const onward=document.createElement("button");
+        onward.className="btn-primary";
+        onward.textContent=doneAll()?"回南和看收藏":state.stamps.length===6?"跨國比較挑戰":"前往下一站";
+        onward.onclick=()=>{closeAllModals();goNext()};
+        act.append(onward);
       }
       const doneBtn = document.createElement("button");
       doneBtn.className = "btn-success btn-lg";
@@ -743,7 +968,9 @@
   // Modals: World Travel Atlas & Passport
   // -------------------------------------------------------------------------
   function openAtlasModal(initialTab) {
-    modalOpen = true;
+    modalOpen = true;clearInput();
+    $("hud").inert=true;$("title-screen").inert=true;$("map-pins").inert=true;
+    for(const card of document.querySelectorAll(".modal-card"))card.scrollTop=0;
     const tabName = initialTab || "passport";
     document.querySelectorAll(".atlas-tab").forEach((t) => {
       t.classList.toggle("active", t.dataset.tab === tabName);
@@ -759,7 +986,7 @@
     if (tabName === "passport") {
       content.innerHTML = `
         <p style="margin-top:0;font-weight:800;color:#334155;">
-          🧳 持照人：${state.playerName}｜已蒐集護照印章：<strong>${state.stamps.length} / ${countries.length}</strong>
+          ${doneAll()?"🏆 世界旅行家・全程通關！":"每站答對一題集章，再完成跨國挑戰。"}<br>護照印章　<strong>${state.stamps.length} / ${countries.length}</strong>　文化任務 ${state.completedTasks.length}/21　跨國挑戰 ${state.completedCompares.length}/${compares.length}
         </p>
         <div class="atlas-grid">
           ${countries
@@ -784,7 +1011,7 @@
     } else if (tabName === "souvenirs") {
       content.innerHTML = `
         <p style="margin-top:0;font-weight:800;color:#334155;">
-          🏛️ 已陳列於南和世界旅行展示館：<strong>${state.souvenirs.length} / ${countries.length}</strong>
+          🏛️ 已陳列於南和世界旅行展示館：<strong>${state.souvenirs.length} / ${countries.length}</strong>　文化任務 ${state.completedTasks.length}/21　跨國挑戰 ${state.completedCompares.length}/${compares.length}
         </p>
         <div class="atlas-grid">
           ${countries
@@ -853,23 +1080,11 @@
   // QR Code Modal
   // -------------------------------------------------------------------------
   function openQRModal() {
-    modalOpen = true;
-    const url = window.location.href;
-    $("qr-url-input").value = url;
-    const qrImg = $("qr-img");
-    const fallbackNote = $("qr-fallback-note");
-    if (url.startsWith("http://") || url.startsWith("https://")) {
-      qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=210x210&data=${encodeURIComponent(url)}`;
-      qrImg.classList.remove("hidden");
-      fallbackNote.classList.add("hidden");
-      qrImg.onerror = () => {
-        qrImg.classList.add("hidden");
-        fallbackNote.classList.remove("hidden");
-      };
-    } else {
-      qrImg.classList.add("hidden");
-      fallbackNote.classList.remove("hidden");
-    }
+    modalOpen = true;clearInput();
+    $("hud").inert=true;$("title-screen").inert=true;$("map-pins").inert=true;
+    for(const card of document.querySelectorAll(".modal-card"))card.scrollTop=0;
+    $("qr-url-input").value="https://garrolan.github.io/lan-teacher-studio/games/nanhe-world-traveler/";
+    $("qr-img").src="qr.svg";
     $("qr-modal").classList.remove("hidden");
   }
 
@@ -877,7 +1092,8 @@
   // Interaction Trigger (E Key or Big Action Button)
   // -------------------------------------------------------------------------
   function triggerInteract() {
-    if (modalOpen || currentLayer === "globe" || !nearestInteract) return;
+    if(modalOpen||currentLayer==="globe"||switching||journey)return;
+    if(!nearestInteract){$("places").click();return}
     window.TravelAudio.playTap();
     const item = nearestInteract;
     if (item.type === "globe" || item.type === "return_globe") {
@@ -896,8 +1112,11 @@
   // -------------------------------------------------------------------------
   window.addEventListener("keydown", (e) => {
     const code = e.code;
-    keys[code] = true;
-    if (!gameStarted) return;
+    if(code==="Escape"&&modalOpen){closeAllModals();return}
+    if (!gameStarted||modalOpen||switching||e.repeat) return;
+    if(code==="Escape")clearInput();
+    if(code==="Space")e.preventDefault();
+    keys[code]=true;
     if (code === "KeyE" && !modalOpen) triggerInteract();
     if (code === "KeyM" && !modalOpen) {
       if (currentLayer === "globe") enterCampus(false);
@@ -950,100 +1169,88 @@
   joyWrap.addEventListener("pointerup", resetJoy);
   joyWrap.addEventListener("pointercancel", resetJoy);
 
-  // Canvas Pointer Drag (Camera Orbit in Layer 1/3, Earth Rotation & Pin Click in Layer 2)
-  const domEl = renderer.domElement;
-  domEl.addEventListener("pointerdown", (e) => {
-    if (!gameStarted || modalOpen) return;
-    lastPointerX = e.clientX;
-    lastPointerY = e.clientY;
-    if (currentLayer === "globe") {
-      globeDragging = true;
-      globePointerMoved = false;
-      globeTargetRot = null;
-    } else {
-      camDragging = true;
+  const domEl=renderer.domElement,pointers=new Map(),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+  function zoom(factor){
+    if(currentLayer==="globe")globeZoom=clamp(globeZoom*factor,.7,2.18);
+    else camDist=clamp(camDist/factor,7.8,22);
+  }
+  const pinDistance=()=>{const [a,b]=pointers.values();return Math.hypot(a.x-b.x,a.y-b.y)};
+  // Keep a continuous gesture even if one finger lands on a city name.
+  const surface=(type,handler)=>{
+    domEl.addEventListener(type,handler);
+    $("map-pins").addEventListener(type,handler);
+  };
+  surface("pointerdown",e=>{
+    if(!gameStarted||modalOpen||switching)return;
+    e.target.setPointerCapture(e.pointerId);$("place-list").hidden=true;
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY});
+    globePointerMoved=pointers.size>1;
+    if(pointers.size===2)pinchStartDist=pinDistance();
+  });
+  surface("pointermove",e=>{
+    const p=pointers.get(e.pointerId);if(!p||modalOpen)return;
+    const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+    if(pointers.size>=2){
+      globePointerMoved=true;const d=pinDistance();if(pinchStartDist>4&&d>4)zoom(d/pinchStartDist);pinchStartDist=d;return;
+    }
+    if(Math.hypot(p.x-p.startX,p.y-p.startY)>5)globePointerMoved=true;
+    if(!globePointerMoved)return;
+    if(currentLayer==="globe"){
+      globeTargetRot=null;
+      const rot=globeWorld.globePivot.rotation,sensitivity=3.45/(Math.min(innerWidth,innerHeight)*globeZoom);
+      rot.y+=dx*sensitivity;rot.x=clamp(rot.x+dy*sensitivity,-Math.PI/2,Math.PI/2);
+    }else{
+      camYaw-=dx*.007;camPitch=clamp(camPitch+dy*.005,.105,1.02);
     }
   });
-
-  window.addEventListener("pointermove", (e) => {
-    if (!gameStarted || modalOpen) return;
-    const dx = e.clientX - lastPointerX;
-    const dy = e.clientY - lastPointerY;
-    lastPointerX = e.clientX;
-    lastPointerY = e.clientY;
-
-    if (currentLayer === "globe" && globeDragging) {
-      if (Math.abs(dx) + Math.abs(dy) > 3) globePointerMoved = true;
-      globeWorld.globePivot.rotation.y += dx * 0.0065;
-      globeWorld.globePivot.rotation.x = Math.max(
-        -1.15,
-        Math.min(1.15, globeWorld.globePivot.rotation.x + dy * 0.0065)
-      );
-    } else if (camDragging && currentLayer !== "globe") {
-      camYaw -= dx * 0.006;
-      camPitch = Math.max(0.22, Math.min(0.88, camPitch + dy * 0.0045));
+  surface("pointerup",e=>{
+    if(!pointers.delete(e.pointerId)||globePointerMoved||modalOpen||switching||pointers.size)return;
+    if(e.target.closest(".pin"))return;
+    const hit=(v)=>{
+      v.project(camera);if(v.z>1||v.z<0)return Infinity;
+      return Math.hypot(e.clientX-(v.x+1)*innerWidth/2,e.clientY-(1-v.y)*innerHeight/2);
+    };
+    if(currentLayer==="globe"){
+      const pin=globeWorld.pins.filter(p=>p.anchor.visible).map(p=>[p.c,hit(p.dot.getWorldPosition(projected))]).sort((a,b)=>a[1]-b[1])[0];
+      if(pin&&pin[1]<25)choose(pin[0]);
+    }else{
+      const nearest=list().map(it=>[it,Math.min(...[1,2.7,4].map(y=>hit(projected.set(it.x,y,it.z))))]).sort((a,b)=>a[1]-b[1])[0];
+      if(nearest&&nearest[1]<40)guideTo(nearest[0]);
     }
   });
-
-  window.addEventListener("pointerup", (e) => {
-    if (currentLayer === "globe" && globeDragging && !globePointerMoved && !modalOpen) {
-      // Raycast click on 3D Globe country pins
-      const rect = domEl.getBoundingClientRect();
-      pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-      raycaster.setFromCamera(pointerNDC, camera);
-      const hits = raycaster.intersectObjects(globeWorld.pinClickTargets, false);
-      if (hits.length > 0 && hits[0].object.userData.countryId) {
-        window.TravelAudio.playTap();
-        openCountryModal(hits[0].object.userData.countryId);
-      }
-    }
-    globeDragging = false;
-    camDragging = false;
-  });
-
-  // Wheel Zoom (Globe Zoom or Camera Distance)
-  domEl.addEventListener(
-    "wheel",
-    (e) => {
-      if (!gameStarted || modalOpen) return;
-      if (currentLayer === "globe") {
-        globeZoom = Math.max(8.2, Math.min(20.5, globeZoom + e.deltaY * 0.01));
-      } else {
-        camDist = Math.max(9.5, Math.min(22, camDist + e.deltaY * 0.01));
-      }
-    },
-    { passive: true }
-  );
-
-  // Touch Pinch Zoom on Globe
-  domEl.addEventListener(
-    "touchstart",
-    (e) => {
-      if (currentLayer === "globe" && e.touches.length === 2) {
-        pinchStartDist = Math.hypot(
-          e.touches[0].clientX - e.touches[1].clientX,
-          e.touches[0].clientY - e.touches[1].clientY
-        );
-      }
-    },
-    { passive: true }
-  );
-  domEl.addEventListener(
-    "touchmove",
-    (e) => {
-      if (currentLayer === "globe" && e.touches.length === 2 && pinchStartDist > 0) {
-        const cur = Math.hypot(
-          e.touches[0].clientX - e.touches[1].clientX,
-          e.touches[0].clientY - e.touches[1].clientY
-        );
-        const diff = pinchStartDist - cur;
-        globeZoom = Math.max(8.2, Math.min(20.5, globeZoom + diff * 0.03));
-        pinchStartDist = cur;
-      }
-    },
-    { passive: true }
-  );
+  for(const type of ["pointercancel","lostpointercapture"])surface(type,e=>pointers.delete(e.pointerId));
+  surface("wheel",e=>{
+    if(gameStarted&&!modalOpen){e.preventDefault();zoom(Math.exp(-e.deltaY*.0011))}
+  },{passive:false});
+  window.addEventListener("blur",clearInput);
+  $("open-route").onclick=()=>openCountryModal(routeId);
+  $("orient").onclick=resetView;
+  $("places").onclick=()=>{
+    $("place-list").hidden=!$("place-list").hidden;
+    $("places").setAttribute("aria-expanded",!$("place-list").hidden);
+  };
+  $("guide").onclick=$("waypoint").onclick=()=>guideAction();
+  $("minimap-canvas").onclick=e=>{
+    const b=active().bounds,r=e.target.getBoundingClientRect();
+    const dist=it=>Math.hypot((10+176*(it.x-b.minX)/(b.maxX-b.minX))/196*r.width-e.offsetX,
+      (10+136*(it.z-b.minZ)/(b.maxZ-b.minZ))/156*r.height-e.offsetY);
+    const it=list().slice().sort((a,b)=>dist(a)-dist(b))[0];
+    if(dist(it)<22)guideTo(it);else $("places").click();
+  };
+  function showCover(){
+    clearInput();closeAllModals();
+    $("title-screen").classList.remove("hidden");$("hud").classList.add("hidden");
+    $("ticket-count").textContent=state.stamps.length+"/6";gameStarted=false;
+    document.body.dataset.layer="cover";scene.background=null;
+    campusGroup.visible=countryGroup.visible=playerChar.root.visible=butterfly.visible=false;
+    for(const m of lights)m.visible=false;
+    globeGroup.visible=true;scene.fog=null;
+  }
+  function returnToGround(){
+    camera.clearViewOffset();clearInput();resetView();nearestInteract=null;butterfly.visible=true;
+    scene.fog=new THREE.Fog(0xd3f4ff,38,96);
+    $("interact-prompt").classList.add("hidden");
+  }
 
   // -------------------------------------------------------------------------
   // UI Button Bindings
@@ -1053,7 +1260,7 @@
     $("mode-quest-btn").classList.toggle("active", state.mode === "quest");
   }
   syncModeButtons();
-  $("player-name-input").value = state.playerName;
+
 
   $("mode-free-btn").addEventListener("click", () => {
     state.mode = "free";
@@ -1069,7 +1276,7 @@
   });
 
   $("btn-start-game").addEventListener("click", () => {
-    state.playerName = ($("player-name-input").value || "南和世界旅行家").trim();
+
     saveState();
     gameStarted = true;
     $("title-screen").classList.add("hidden");
@@ -1091,12 +1298,13 @@
   });
 
   $("btn-hud-globe").addEventListener("click", () => {
-    if (currentLayer !== "globe") enterGlobe();
+    if (currentLayer !== "globe") enterGlobe();else resetGlobe();
   });
   $("act-open-globe").addEventListener("click", () => enterGlobe());
   $("btn-hud-home").addEventListener("click", () => {
     if (currentLayer !== "campus") enterCampus(false);
     else {
+      clearInput();resetView();
       playerPos.set(0, 0, 8);
       showToast("已回到南和下操場起點！", "🏫");
     }
@@ -1106,12 +1314,7 @@
     const on = window.TravelAudio.toggle();
     $("btn-hud-sound").textContent = on ? "🔊" : "🔇";
   });
-  $("btn-hud-menu").addEventListener("click", () => {
-    closeAllModals();
-    $("title-screen").classList.remove("hidden");
-    $("hud").classList.add("hidden");
-    gameStarted = false;
-  });
+  $("btn-hud-menu").onclick=showCover;
 
   $("act-interact").addEventListener("click", triggerInteract);
   $("act-jump").addEventListener("click", () => {
@@ -1122,16 +1325,15 @@
   });
 
   $("btn-globe-zoom-in").addEventListener("click", () => {
-    globeZoom = Math.max(8.2, globeZoom - 1.8);
+    zoom(1.24);
     window.TravelAudio.playTap();
   });
   $("btn-globe-zoom-out").addEventListener("click", () => {
-    globeZoom = Math.min(20.5, globeZoom + 1.8);
+    zoom(1/1.24);
     window.TravelAudio.playTap();
   });
   $("btn-globe-reset").addEventListener("click", () => {
-    globeZoom = 13.8;
-    focusGlobeOnCountry("taiwan", false);
+    resetGlobe();
     window.TravelAudio.playTap();
   });
 
@@ -1171,16 +1373,17 @@
     if (confirm("確定要清除本機護照印章與紀念品紀錄重新開始嗎？")) {
       state = defaultState();
       saveState();
-      updateHUD();
-      renderAtlasTab("passport");
+      syncModeButtons();closeAllModals();
+      if(gameStarted)enterCampus(true);else showCover();
+      openAtlasModal("passport");
       showToast("已重新開始旅行紀錄！", "🔄");
     }
   });
 
   $("btn-copy-url").addEventListener("click", () => {
     const val = $("qr-url-input").value;
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(val).then(() => showToast("已複製遊戲網址！", "📋"));
+    if(!navigator.clipboard)$("qr-url-input").select();else {
+      navigator.clipboard.writeText(val).then(() => showToast("已複製遊戲網址！", "📋")).catch(()=>$("qr-url-input").select());
     }
   });
 
@@ -1202,10 +1405,11 @@
     // Interactive spots
     world.interactiveList.forEach((it) => {
       minimapCtx.beginPath();
-      minimapCtx.arc(mapX(it.x), mapZ(it.z), it.type === "globe" || it.type === "return_globe" ? 6 : 4.5, 0, Math.PI * 2);
-      minimapCtx.fillStyle =
-        it.type === "globe" || it.type === "return_globe" || it.type === "gallery" ? "#f59e0b" : "#ef4444";
+      minimapCtx.arc(mapX(it.x),mapZ(it.z),8,0,2*Math.PI);
+      minimapCtx.fillStyle=it===target?"#bd451c":it.type==="globe"||it.type==="return_globe"?"#ad7206":"#157d7c";
       minimapCtx.fill();
+      minimapCtx.fillStyle="white";minimapCtx.font="bold 11px sans-serif";minimapCtx.textAlign="center";
+      minimapCtx.fillText(world.interactiveList.indexOf(it)+1,mapX(it.x),mapZ(it.z)+4);
     });
 
     // Player dot
@@ -1221,6 +1425,7 @@
   // -------------------------------------------------------------------------
   // Main Animation Loop
   // -------------------------------------------------------------------------
+  let lastPaint=-1,lastMap=-1;
   const clock = new THREE.Clock();
 
   function animate() {
@@ -1230,27 +1435,12 @@
 
     updateConfetti(dt);
 
-    if (currentLayer === "globe") {
-      // Smooth auto-focus rotation when picking a country pill
-      if (globeTargetRot) {
-        globeWorld.globePivot.rotation.x += (globeTargetRot.rotX - globeWorld.globePivot.rotation.x) * Math.min(1, dt * 6);
-        let dy = globeTargetRot.rotY - globeWorld.globePivot.rotation.y;
-        while (dy > Math.PI) dy -= Math.PI * 2;
-        while (dy < -Math.PI) dy += Math.PI * 2;
-        globeWorld.globePivot.rotation.y += dy * Math.min(1, dt * 6);
-        if (Math.abs(dy) < 0.01 && Math.abs(globeTargetRot.rotX - globeWorld.globePivot.rotation.x) < 0.01) {
-          globeTargetRot = null;
-        }
-      } else if (!globeDragging && !modalOpen) {
-        // Gentle idle spin
-        globeWorld.globePivot.rotation.y += dt * 0.05;
-      }
-
-      globeWorld.update(dt, elapsed);
-      camera.position.set(0, 0.8, globeZoom);
-      camera.lookAt(0, 0, 0);
-      renderer.render(scene, camera);
-      return;
+    if(document.hidden)return;
+    if(modalOpen&&!confettiList.length&&elapsed-lastPaint<.18)return;
+    if(!gameStarted&&elapsed-lastPaint<.032)return;
+    lastPaint=elapsed;
+    if (!gameStarted||currentLayer==="globe") {
+      displayGlobe(dt,elapsed,!gameStarted);return;
     }
 
     // Layer 1 (Campus) or Layer 3 (Country)
@@ -1278,6 +1468,15 @@
     }
 
     const moving = Math.hypot(moveX, moveZ) > 0.08;
+    if(moving)journey=null;
+    let arrive=null;
+    if(journey){
+      const u=Math.min(1,(performance.now()-journey.start)/journey.duration);
+      playerPos.lerpVectors(journey.from,journey.end,u*u*(3-2*u));
+      playerPos.y+=Math.sin(u*Math.PI)*2;
+      playerVelY=0;playerYaw=Math.PI;
+      if(u===1){arrive=journey.it;journey=null}
+    }
     if (moving) {
       const len = Math.hypot(moveX, moveZ);
       const nx = moveX / Math.max(1, len);
@@ -1345,13 +1544,15 @@
     nearestInteract = best;
     const promptEl = $("interact-prompt");
     if (best && gameStarted && !modalOpen) {
-      $("interact-prompt-text").textContent = best.prompt;
+      if($("interact-prompt-text").textContent!==best.prompt)$("interact-prompt-text").textContent=best.prompt;
       promptEl.classList.remove("hidden");
     } else {
       promptEl.classList.add("hidden");
     }
 
-    if (gameStarted) drawMinimap(activeWorld);
+    if(arrive){nearestInteract=arrive;triggerInteract()}
+    if(elapsed-lastMap>.075){drawMinimap(activeWorld);lastMap=elapsed}
+    decorate(elapsed);
     renderer.render(scene, camera);
   }
 
@@ -1362,5 +1563,6 @@
     resizeConfetti();
   });
 
+  prepareWorld(campusGroup);showCover();
   animate();
 })();

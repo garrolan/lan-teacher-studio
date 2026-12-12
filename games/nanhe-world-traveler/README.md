@@ -1,65 +1,25 @@
-# 國際教育 3D 遊戲：《從南和出發——世界旅行家》
+# 從南和出發——世界旅行家
 
-一款以**新竹縣關西鎮南和國小**為起點與終點、專為國小學生設計的**三層世界架構國際教育 3D 探索冒險遊戲**。支援手機、平板與電腦瀏覽器開啟，不需註冊帳號、不蒐集學生個資，適合班級平板掃描 QR Code 立即遊玩。
+以新竹縣關西鎮南和國小為起點的國際教育 3D 遊戲。直接打開 index.html 或將本目錄原樣放到 HTTPS 靜態網站即可使用。需要支援 WebGL 的瀏覽器，無須登入。首頁的 QR 和複製按鈕固定指向[藍老師工作室公開入口](https://garrolan.github.io/lan-teacher-studio/games/nanhe-world-traveler/)。
 
----
+## 帶班玩法
 
-## 一、三層世界架構總覽
+1. 選「任務旅行」或「自由旅行」。到下操場，按「小蝶帶路」找老師，答對家鄉題拿啟航章。也可先自由參觀和童農場、蝴蝶館和展示館。
+2. 按「地球」或 M。拖曳旋轉，滾輪、雙指或加減鍵縮放。點城市或下方目的地看航線，再點同一站或黃色按鈕開啟速覽、問候語與文化小卡。按「南和」重新對準起點。
+3. 抵達後用搖桿、方向鍵或 WASD 移動，拖曳調整鏡頭，空白鍵跳躍，靠近後按 E 互動。可直接點角色或在地圖選景點讓小蝶帶路。答錯能看提示重試。每站答對一題即可獲得一章和一件紀念品，還能探索同一站其他任務。
+4. 六站集章後，在護照或找教導主任完成七題跨國挑戰即通關。全收集另有 21 題文化任務可完成。回南和展示館選一件紀念品，分享你發現的相同和不同之處。
 
-1. **第一層：南和國小旅行基地（`js/scene_campus.js`）**
-   - 參考南和國小真實校園配置（竹16校門口、圓環、教學大樓中廊、下操場、上操場跑道與階梯、行政樓、和童農場、蝴蝶館）。
-   - **神祕 3D 地球儀傳送台**位於下操場中央，靠近互動即可啟動 3D 地球。
-   - **南和世界旅行展示館**會隨玩家蒐集的紀念品動態亮起 3D 展品。
-   - 校園 NPC 嚴格使用通用稱謂（校長、教導主任、總務主任、老師、小旅伴），不杜撰真實教職員姓名。
+## 內容維護與隱私
 
-2. **第二層：可自由旋轉、縮放的 3D 互動地球（`js/scene_globe.js`）**
-   - 程式化繪製等距圓柱投影世界地圖，並依真實經緯度精準配置 6 國 3D 標記。
-   - 支援滑鼠／觸控 360° 自由旋轉、滾輪／雙指捏合／按鈕縮放，以及底部快速導航列。
-   - 點擊任一國家即可檢視國旗、經緯度、首都、時區、貨幣、**多語問候語發音**與**國際教育 10 大文化知識百科**。
+- data/countries.js 含六站、60 張主題卡和 18 則問候語。data/quests.js 含校園角色、21 題文化任務、隨機推薦和原有四題比較。data/journeys.js 增加英語短句與三題跨國交流情境。更改題目時保留既有 id，確保舊進度有效。
+- js/scene_campus.js、scene_globe.js、scene_countries.js 分別建立校園、地球和微縮場景，js/game.js 處理鏡頭、導航和獎勵。城市點依經緯度定位，南和位於新埔與關西交界。弧線以半徑 6,371 公里的球面估算兩標記間距離，僅供教學。微縮場景將不同地區的主題並置，景點相對位置和大小均為示意。
+- 進度只寫入目前瀏覽器的 nanhe_world_traveler_v1，不要求姓名、學號、定位、相機或麥克風。讀取舊進度時忽略暱稱。共用平板請於交接前從護照重設本機紀錄。封鎖儲存時只保留當次進度。程式無分析追蹤、外部 QR 請求或成績上傳。網站主機仍處理一般頁面請求。
+- js/audio.js 使用 Web Audio 音效。兩段真人美式英語位於問候語頁，點選即可重播。旅遊英語採裝置本機英語，六地原有問候語只用完全符合語系的本機聲音。海陸客語僅顯示文字，語音缺少或故障時可讀文字繼續作答。
+- 只發布本 build 目錄中的網站檔案。網址如有變更，須同時重製 qr.svg 及更新 js/game.js 的公開網址。網址不變時，現有紙本 QR 可繼續使用。
 
-3. **第三層：各國微型 3D 探索場景（`js/scene_countries.js`）**
-   - **初版 6 國皆已完成，全部可實際進入 3D 場景探索與互動任務！**
-     - 🇹🇼 **臺灣**：南和國小旅行基地起點＋臺灣家鄉文化任務站。
-     - 🇯🇵 **日本**：富士山遠景、櫻花樹、新幹線車站與動畫列車、24 小時便利商店、夏祭燈籠與鳥居廣場、日圓與語言交流亭。
-     - 🇬🇧 **英國**：泰晤士河與倫敦塔橋剪影、伊莉莎白塔（大笨鐘）、經典紅色雙層巴士與倫敦地鐵站、多元美食市集、免費公立博物館與英鎊亭。
-     - 🇪🇬 **埃及**：吉薩金字塔群、尼羅河綠洲與三角帆船動畫、開羅庫沙里與香料市集、現代太陽能發電園區與開羅地鐵（打破單一刻板印象）。
-     - 🇦🇺 **澳洲**：雪梨歌劇院白帆廣場、港灣渡輪、大堡礁珊瑚保育灣與熱帶魚、尤加利生態防曬公園、澳幣與屋頂太陽能創新站。
-     - 🇵🇭 **菲律賓**：巴拿威翠綠梯田遠景、星形竹燈（Parol）與 Bayanihan 廣場、彩繪吉普尼與電動巴士站、Halo-Halo 熱帶美食攤、眼鏡猴雨林與禮貌語言亭。
+## 素材與查核連結
 
----
-
-## 二、資料來源查證與素材授權說明
-
-### 1. 地理與文化知識參考來源
-- **地理座標、首都、時區、語言與貨幣**：參照 CIA World Factbook 公開國家檔案、中華民國外交部領事事務局各國簡介。
-- **建築、文化遺產與節慶**：參照聯合國教科文組織（UNESCO）世界遺產名錄、日本國家旅遊局（JNTO）、英國旅遊局（VisitBritain）、埃及與澳洲公開旅遊教育資訊。
-- **文化設計原則**：每國皆涵蓋「地理、建築、飲食、交通、節慶、服飾、語言、貨幣、生態、當代科技」10 大領域，呈現傳統與現代並存的真實生活，不採國籍、民族、宗教或性別刻板印象。
-
-### 2. 程式、美術與語音授權
-- **3D 引擎**：Three.js r128（`vendor/three.min.js`，MIT License，授權全文見 `vendor/three-LICENSE.txt`）。
-- **3D 模型與世界地圖貼圖**：100% 由 Three.js 幾何體與 HTML5 Canvas 程式化生成，無第三方未授權圖片或 3D 模型。
-- **音效與外語發音**：
-  - 互動音效由 Web Audio API 即時合成，無版權音樂風險。
-  - 各國問候語採用瀏覽器內建 **Web Speech API**（對應 BCP-47 語系：`zh-TW`、`ja-JP`、`en-GB`、`ar-EG`、`en-AU`、`fil-PH`），並同步提供羅馬拼音與中文發音對照。
-
----
-
-## 三、HTTPS 部署與 QR Code 使用方式
-
-1. 本專案為**純靜態網頁（無需建置或後端伺服器）**，可直接上傳至任何 HTTPS 靜態主機（如 GitHub Pages、Netlify、學校網頁空間）。
-2. 開啟首頁後點擊「**📱 QR 入口**」，系統會自動依當前 HTTPS 網址產生 QR Code，供班級平板與手機掃描進入。
-3. 學習進度（護照印章、紀念品、任務紀錄）僅儲存於瀏覽器本機 `localStorage`，不需登入、不上傳任何個人資料。
-
----
-
-## 四、如何擴充新國家與文化任務（法國、印度、羅馬尼亞、巴西、肯亞…）
-
-本專案採獨立資料與場景分離架構，新增一個國家只需 3 個步驟：
-
-1. **新增國家資料（`data/countries.js`）**
-   - 在 `COUNTRIES` 陣列中新增一筆國家物件，填入 `id`、`name`、`flag`、`lat`、`lon`、`speechLang`、`currency`、`greetings`、`facts`（10 大領域）、`souvenir`、`stamp`。
-   - 若尚未製作 3D 場景，先將 `sceneStatus` 設為 `"preview"`，3D 地球就會自動出現該國經緯度標記與完整知識入口！
-2. **新增文化任務（`data/quests.js`）**
-   - 在 `COUNTRY_TASKS` 新增該國的交通、飲食、節慶或文化解謎題目；若有跨國比較題，加入 `COMPARE_CHALLENGES`。
-3. **新增微縮 3D 場景（`js/scene_countries.js`）**
-   - 撰寫 `build<Country>Scene(parentGroup, country)` 並在 `buildCountryScene()` 註冊對應 `countryId`，再把 `sceneStatus` 改為 `"playable"` 即可立即探索！
+- Three.js r128，MIT 授權見 vendor/three-LICENSE.txt。角色、地標與場景以幾何模型和 Canvas 繪製。
+- data/land.js 來自 [Natural Earth 1:50m Land](https://www.naturalearthdata.com/downloads/50m-physical-vectors/)，採 [公有領域資料](https://www.naturalearthdata.com/about/terms-of-use/)，經緯度取至 0.1 度。此為海岸線示意，省略細小島嶼和行政邊界。
+- hello.wav 為 Dvortygirl 的 [Hello](https://commons.wikimedia.org/wiki/File:En-us-hello.ogg)，公有領域。thanks.wav 為 Mx. Granger 的 [Thank you](https://commons.wikimedia.org/wiki/File:En-us-thank_you_1.ogg)，[CC0](https://creativecommons.org/publicdomain/zero/1.0/)。兩段皆由 Ogg 轉為單聲道 24 kHz WAV 並調整音量。
+- [南和國小地理沿革](https://nhes.hcc.edu.tw/p/412-1067-25.php?Lang=zh-tw) · [校園定位參考](https://mapcarta.com/W362685871) · [JR 東日本乘車規定](https://www.jreast.co.jp/en/touchdego/) · [英國國會鐘塔](https://www.parliament.uk/about/living-heritage/building/palace/architecture/palacestructure/towers-of-parliament/) · [開羅時區](https://www.timeanddate.com/time/zone/egypt/cairo) · [雪梨歌劇院屋頂](https://www.sydneyoperahouse.com/our-story/utzon-departs-the-house) · [伊富高梯田](https://whc.unesco.org/en/list/722/) · [菲律賓語言](https://ncca.gov.ph/about-culture-and-arts/culture-profile/philippine-fast-facts/)。

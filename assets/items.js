@@ -1,5 +1,13 @@
 window.STUDIO_ITEMS = [
   {
+    title: "南和雙語生活實驗室｜教師研習",
+    description: "課室英語、雙語生活化校園與國際教育的研習素材，包含互動投影、HiTeach討論題目、3D遊戲與校園尋寶。此研習網站目前限站主登入。",
+    category: "website",
+    href: "https://nanhe-bilingual-lab-20270224.garrolan.chatgpt.site",
+    tag: "雙語與國際教育",
+    icon: "languages"
+  },
+  {
     title: "南和老師的一天｜雙語3D校園練習",
     description: "走進南和國小3D校園，在18個室內外地點探索72種情境，練習課室英語與校園英語。提供中英文對照與語音、自由練習和闖關模式，並可收藏實用句子。",
     category: "game",

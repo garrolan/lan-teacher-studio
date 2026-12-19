@@ -200,6 +200,12 @@ window.STUDIO_ITEMS = [
     featured: true
   },
   {
+    title: "【南和日常】聖誕快樂配送中！🎄｜分享快樂，幸福加倍｜南和國小聖誕特別篇",
+    category: "video",
+    href: "https://youtu.be/_Y0eR-gBiv4",
+    thumbnail: "https://i.ytimg.com/vi/_Y0eR-gBiv4/mqdefault.jpg"
+  },
+  {
     title: "南和國小115學年度第57屆校慶：南和傳說，蝴蝶花園的彩虹饗宴，校慶預告片",
     category: "video",
     href: "https://youtu.be/eXMQZPboT00",

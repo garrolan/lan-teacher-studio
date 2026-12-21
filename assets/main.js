@@ -112,21 +112,15 @@
     var items = window.STUDIO_ITEMS || [];
 
     if (listType === "all") {
-      items = items.filter(function (item) { return !item.gamesOnly; });
+      items = items;
     } else if (listType === "featured") {
       items = items.filter(function (item) {
-        return item.featured && !item.gamesOnly;
+        return item.featured;
       });
     } else {
       items = items.filter(function (item) {
-        return item.category === listType && (!item.gamesOnly || listType === "game");
+        return item.category === listType;
       });
-    }
-
-    if (listType === "game") {
-      items = items.filter(function (item) { return item.gamesOnly; }).concat(
-        items.filter(function (item) { return !item.gamesOnly; })
-      );
     }
 
     if (!items.length) {

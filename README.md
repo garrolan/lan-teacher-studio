@@ -67,3 +67,6 @@ https://garrolan.github.io/lan-teacher-studio/
 `lan-teacher-studio`
 
 GitHub Pages 設定選擇從 `main` 分支的根目錄發布即可，不需要額外建置指令。
+
+### 新增內容
+在 "assets/items.js" 新增一筆卡片資料並指定分類。首頁預設的「全部」、首頁分類篩選和右上導覽的獨立分類頁，應使用同一筆資料；不需要另做首頁專區。發佈後同時核對首頁及該分類頁。

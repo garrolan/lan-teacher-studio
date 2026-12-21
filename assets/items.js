@@ -1,5 +1,37 @@
 window.STUDIO_ITEMS = [
   {
+    title: "WORD小達人-單元一、單元二",
+    description: "南和國小四年級資訊課第一次定期評量，透過20題是非與選擇題，複習 Word 文字編輯、圖片、版面與文字方塊；答題立即解析，完成後可查看分數、回顧錯題並列印結果。",
+    category: "game",
+    href: "games/word-master-unit1-2.html",
+    tag: "四年級資訊",
+    icon: "file-text"
+  },
+  {
+    title: "Word 小達人｜第 3 章：資訊倫理上網守則",
+    description: "練習判斷表格欄列、圖片效果及安全上網。10 題，每題立即解析，答對得星星。",
+    category: "game",
+    href: "games/word-master-unit3.html",
+    tag: "四年級資訊",
+    icon: "file-text"
+  },
+  {
+    title: "Word 小達人｜第 4 章：好玩大富翁桌遊",
+    description: "練習判斷棋盤格式、儲存格合併、框線網底及圖片授權。10 題，每題立即解析，答對得星星。",
+    category: "game",
+    href: "games/word-master-unit4.html",
+    tag: "四年級資訊",
+    icon: "file-text"
+  },
+  {
+    title: "Word 小達人｜第 5 章：我最喜歡的運動",
+    description: "練習辨認段落、行距、縮排與文繞圖。10 題，每題立即解析，答對得星星。",
+    category: "game",
+    href: "games/word-master-unit5.html",
+    tag: "四年級資訊",
+    icon: "file-text"
+  },
+  {
     title: "南和雙語生活實驗室｜教師研習",
     description: "課室英語、雙語生活化校園與國際教育的研習素材，包含互動投影、HiTeach討論題目、3D遊戲與校園尋寶。此研習網站目前限站主登入。",
     category: "website",
@@ -274,42 +306,6 @@ window.STUDIO_ITEMS = [
     href: "games/baxian-caves-archaeology.html",
     tag: "五年級社會",
     icon: "compass"
-  },
-  {
-    title: "WORD小達人-單元一、單元二",
-    description: "南和國小四年級資訊課第一次定期評量，透過20題是非與選擇題，複習 Word 文字編輯、圖片、版面與文字方塊；答題立即解析，完成後可查看分數、回顧錯題並列印結果。",
-    category: "game",
-    href: "games/word-master-unit1-2.html",
-    gamesOnly: true,
-    tag: "四年級資訊",
-    icon: "file-text"
-  },
-  {
-    title: "Word 小達人｜第 3 章：資訊倫理上網守則",
-    description: "練習判斷表格欄列、圖片效果及安全上網。10 題，每題立即解析，答對得星星。",
-    category: "game",
-    href: "games/word-master-unit3.html",
-    gamesOnly: true,
-    tag: "四年級資訊",
-    icon: "file-text"
-  },
-  {
-    title: "Word 小達人｜第 4 章：好玩大富翁桌遊",
-    description: "練習判斷棋盤格式、儲存格合併、框線網底及圖片授權。10 題，每題立即解析，答對得星星。",
-    category: "game",
-    href: "games/word-master-unit4.html",
-    gamesOnly: true,
-    tag: "四年級資訊",
-    icon: "file-text"
-  },
-  {
-    title: "Word 小達人｜第 5 章：我最喜歡的運動",
-    description: "練習辨認段落、行距、縮排與文繞圖。10 題，每題立即解析，答對得星星。",
-    category: "game",
-    href: "games/word-master-unit5.html",
-    gamesOnly: true,
-    tag: "四年級資訊",
-    icon: "file-text"
   },
   {
     title: "校園尋寶｜拍照探險",

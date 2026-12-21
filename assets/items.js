@@ -284,6 +284,30 @@ window.STUDIO_ITEMS = [
     icon: "file-text"
   },
   {
+    title: "Word 小達人｜第 3 章：資訊倫理上網守則",
+    description: "練習判斷表格欄列、圖片效果及安全上網。10 題，每題立即解析，答對得星星。",
+    category: "game",
+    href: "games/word-master-unit3.html",
+    tag: "四年級資訊",
+    icon: "file-text"
+  },
+  {
+    title: "Word 小達人｜第 4 章：好玩大富翁桌遊",
+    description: "練習判斷棋盤格式、儲存格合併、框線網底及圖片授權。10 題，每題立即解析，答對得星星。",
+    category: "game",
+    href: "games/word-master-unit4.html",
+    tag: "四年級資訊",
+    icon: "file-text"
+  },
+  {
+    title: "Word 小達人｜第 5 章：我最喜歡的運動",
+    description: "練習辨認段落、行距、縮排與文繞圖。10 題，每題立即解析，答對得星星。",
+    category: "game",
+    href: "games/word-master-unit5.html",
+    tag: "四年級資訊",
+    icon: "file-text"
+  },
+  {
     title: "校園尋寶｜拍照探險",
     description: "教師自訂照片關卡，學生掃碼組隊、拍照闖關；集中收照片、核對並列印探索成果。",
     category: "game",

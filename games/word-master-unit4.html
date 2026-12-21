@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Word 2021 小小編輯室</title>
+<style>
+:root{--ink:#2b2233;--muted:#5e5066;--paper:#fffdfb;--soft:#faf1f7;--ring:#b8a1ba;--primary:#693467;--deep:#321b3f;--shade:#9f4587;--gold:#ffe2ac;--halo:#f5ddf0;color:var(--ink);background:var(--soft);font:17px/1.55 system-ui,"Microsoft JhengHei",sans-serif}
+:root[data-theme=amber]{--ink:#33211c;--muted:#634838;--soft:#fff4e2;--ring:#c5a076;--primary:#824015;--deep:#4c2716;--shade:#b2552c;--gold:#fff2af;--halo:#ffe5b2}
+:root[data-theme=ocean]{--ink:#152a3d;--muted:#3f526b;--soft:#eaf5ff;--ring:#8baabd;--primary:#1d5379;--deep:#163353;--shade:#2b6897;--gold:#fff0ae;--halo:#d1e7fa}
+*{box-sizing:border-box}body{margin:0;padding:clamp(.8rem,3vw,2rem);min-height:100vh;background:radial-gradient(ellipse at 80% 0%,var(--halo),transparent 72%)}[hidden]{display:none!important}
+header,main{max-width:920px;margin-inline:auto}header{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(113deg,var(--deep),var(--shade));color:#fff;border-radius:24px 24px 9px 9px;padding:clamp(1.2rem,4vw,2.4rem);min-height:172px}
+header .kicker{color:var(--gold);font-weight:750;letter-spacing:.12em;font-size:.77rem}header h1{font-size:clamp(1.65rem,5vw,2.7rem);line-height:1.2;margin:.35rem 0;color:#fff;max-width:78%;overflow-wrap:anywhere}header p{margin:0;color:#fff0e7;font-size:.94rem}header svg{z-index:-1;position:absolute;width:clamp(112px,28vw,280px);right:0;bottom:-11%;opacity:.67}
+main{margin-top:.95rem;display:grid;gap:.9rem}section,nav{background:var(--paper);border:1px solid var(--ring);border-radius:15px;padding:clamp(.85rem,3vw,1.45rem)}
+.seat{display:flex;align-items:center;flex-wrap:wrap;gap:.55rem;color:var(--muted)}input[type=text]{font:inherit;color:var(--ink);border:1px solid var(--ring);border-radius:8px;width:5rem;padding:.43rem .55rem;background:#fff}
+nav{display:grid;gap:.55rem}nav .meter{width:100%;accent-color:var(--primary)}#qnav{display:flex;flex-wrap:wrap;gap:.4rem}
+button{font:inherit;color:var(--primary);background:var(--paper);border:1px solid var(--ring);border-radius:10px;min-height:44px;cursor:pointer;padding:.42rem .8rem}button:hover:not(:disabled){background:var(--halo)}button:focus-visible,input:focus-visible{outline:3px solid var(--primary);outline-offset:3px}button:disabled{opacity:.53;cursor:default}button.strong{background:var(--primary);color:#fff;border-color:var(--primary);font-weight:720}button.strong:hover:not(:disabled){background:var(--deep)}
+#qnav button{min-width:46px;padding:.42rem .55rem;font-weight:750}#qnav button.done{background:var(--halo)}#qnav button[aria-current=true]{outline:2px solid var(--primary);outline-offset:1px}#qnav button.todo::after{content:'·';margin-left:.12rem}
+#status{font-weight:700;color:var(--primary);margin:0}h2{font-size:clamp(1.25rem,3.5vw,1.68rem);line-height:1.42;margin:.35rem 0 .75rem;white-space:pre-wrap;overflow-wrap:anywhere}h2:focus{outline:none}
+.kind,.micro{font-size:.89rem;color:var(--muted)}.kind{margin:0;font-weight:700}.choice{display:flex;align-items:flex-start;gap:.62rem;min-height:48px;margin:.45rem 0;padding:.62rem .7rem;border:1px solid var(--ring);border-radius:9px;background:var(--paper);white-space:pre-wrap;overflow-wrap:anywhere;cursor:pointer}.choice:has(input:checked){background:var(--halo);border-color:var(--primary)}input[type=radio],input[type=checkbox]{accent-color:var(--primary);margin:.35rem .1rem 0;width:1.05rem;height:1.05rem;flex:none}
+.order-pool{display:grid;gap:.44rem}.order-pool button{text-align:left;white-space:pre-wrap;overflow-wrap:anywhere}.order-list{padding-left:1.72rem}.order-list li{margin:.4rem 0;padding:.35rem .5rem;background:var(--soft);border-radius:8px;overflow-wrap:anywhere}.order-tools{display:flex;gap:.35rem;flex-wrap:wrap;margin:.28rem 0}.order-tools button{min-width:44px;padding:.26rem .49rem}
+.controls{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:space-between;margin-top:1.2rem}.controls>div{display:flex;gap:.55rem;flex-wrap:wrap}.controls .final{margin-inline-start:auto}
+figure{margin:.6rem 0;border-radius:10px;background:var(--soft);border:1px solid var(--ring);padding:.55rem;max-width:315px}figure svg{display:block;width:100%;height:auto;color:var(--primary)}
+dialog{color:var(--ink);padding:1.2rem;border:1px solid var(--ring);border-radius:16px;max-width:min(94vw,500px)}dialog::backdrop{background:#1e142975}.score{color:var(--primary);font-size:clamp(2.3rem,9vw,4rem);font-weight:800;margin:0}.review-card{padding:.75rem;border:1px solid var(--ring);border-radius:10px;margin:.65rem 0}.review-card h3{font-size:1.02rem;margin:.2rem 0}.review-card p{margin:.35rem 0}.review-card strong{color:var(--primary)}
+@media(max-width:480px){header svg{opacity:.25}header h1{max-width:100%}#qnav button{min-width:42px}.choice{min-height:48px}}
+.rules{padding-inline-start:1.3rem;margin:.65rem 0 1rem}.rules li{margin:.55rem 0}.progress-text{font-weight:750;display:flex;justify-content:space-between;gap:.45rem;flex-wrap:wrap}.star-count{color:var(--primary)}#qnav button.won{background:var(--halo);border-color:var(--primary)}.q-mark{font-size:.76rem;margin-inline-start:.15rem}.feedback{margin-top:1rem;border:1px solid var(--ring);border-left:5px solid var(--primary);border-radius:12px;background:var(--soft);padding:.8rem 1rem;overflow-wrap:anywhere}.feedback h3{margin:.03rem 0 .36rem;color:var(--primary);font-size:1.16rem}.feedback p{margin:.35rem 0}.feedback.won{background:var(--halo)}.badge{display:inline-block;padding:.36rem .8rem;border-radius:999px;background:var(--halo);color:var(--primary);font-weight:800}.choice.locked{cursor:default}.choice input:disabled{opacity:1}.order-summary{white-space:pre-wrap;overflow-wrap:anywhere;padding:.6rem .8rem;background:var(--soft);border-radius:8px}
+</style>
+</head>
+<body>
+<header><div class="kicker">南和國小 · 四年級資訊 · Word 2021</div><h1 id="title">小小編輯室</h1><p id="meta">單元練習</p><svg aria-hidden="true" viewBox="0 0 236 180" fill="none"><g transform="translate(75 20) rotate(12 62 65)"><rect x="8" y="12" width="113" height="145" rx="12" fill="#261331" fill-opacity=".5"/><rect x="1" y="3" width="113" height="145" rx="12" fill="#fff4e9"/><path d="M22 36h70M22 66h63M22 83h70M22 100h41M22 117h55" stroke="#925374" stroke-width="5" stroke-linecap="round"/><path d="m35 29 8 10 11-15" stroke="#4d3159" stroke-width="4" stroke-linecap="round"/></g><path d="M206 32v24m-12-12h24M39 99v20m-10-10h20m184 34v12m-6-6h12" stroke="#ffe3ad" stroke-width="3" stroke-linecap="round"/></svg></header>
+<main>
+<p id="error" role="alert" hidden>試題資料無法載入。請老師重新提供檔案。</p>
+<section id="intro" aria-labelledby="introTitle" hidden>
+<h2 id="introTitle" tabindex="-1">出發前，先看遊戲規則</h2>
+<ol class="rules"><li>共 10 題，每題 10 分。單選選一項，複選把所有正確項目都勾起來，排序把選項全排好。</li><li>每題只有一次機會。按「確認答案」後就會看到正確答案與解析，不能再改。</li><li>答對一題得一顆星。讀過解析再前進，最後看你的星星、分數和獎章！</li></ol>
+<div class="controls"><button id="start" class="strong final" type="button">開始挑戰 ▸</button></div>
+</section>
+<div id="exam" hidden>
+<nav aria-label="挑戰進度" style="margin-block:0 .8rem"><div id="progressText" class="progress-text"></div><progress id="meter" class="meter" aria-label="已確認題數" max="10" value="0"></progress><div id="qnav"></div><div class="micro">實心星星代表答對；有外框的是目前題目。</div></nav>
+<section aria-labelledby="prompt"><p id="kind" class="kind"></p><h2 id="prompt" tabindex="-1"></h2><div id="picture"></div><div id="options"></div><p id="status" role="status"></p><div id="feedback" class="feedback" role="status" hidden></div><div class="controls"><div><button id="prev" type="button">上一題</button></div><button id="action" class="strong final" type="button">確認答案</button></div></section>
+</div>
+<section id="result" aria-labelledby="resultTitle" hidden><p id="badge" class="badge"></p><h2 id="resultTitle" tabindex="-1">挑戰完成</h2><p id="score" class="score"></p><p id="scoreDetail"></p><p id="encourage"></p><div class="controls"><button id="restart" type="button">再挑戰一次</button></div></section>
+</main>
+<script id="quizData" type="application/json">{"chapter":4,"title":"好玩大富翁桌遊","theme":"amber","questions":[{"type":"single","skill":"平均分配欄","prompt":"棋盤有 5 欄，每欄寬窄不一。希望總寬不變、每欄一樣寬，應使用什麼？","options":["平均分配列","調整頁面邊界","平均分配欄","把每一欄的文字置中"],"answer":[2],"why":"平均分配欄會把選定欄位的寬度分成一樣。"},{"type":"single","skill":"平均分配列","prompt":"棋盤的上下四排高矮不一，欄寬已經調好。想讓四排一樣高，應使用什麼？","options":["平均分配列","平均分配欄","水平置中","套用粗外框"],"answer":[0],"why":"一排一排是列；平均分配列調整的是列高。"},{"type":"single","skill":"儲存格對齊","prompt":"「起點」已在格子左右的正中間，卻仍貼近格子的上緣。要讓它在整格的中央，該怎麼設定？","options":["把整張棋盤放在頁面中央","只把文字靠右","把儲存格設成靠上置中","把儲存格設成水平、垂直都置中"],"answer":[3],"why":"儲存格的對齊可以同時處理左右和上下位置，兩個方向都置中才會在正中央。"},{"type":"single","skill":"選取與合併","prompt":"要把棋盤正中央相鄰的四格改成一個規則區，周圍每格仍各自獨立，該怎麼做？","options":["選四個角落格，再合併","選取中央相鄰的四格，再合併儲存格","放大中央格的字體","只取消中央格子的外框"],"answer":[1],"why":"選中央相鄰的四格，合併就會把它們變成一個大儲存格，不會改到外圍。"},{"type":"single","skill":"外框與內框","prompt":"主任想讓印出的棋盤外面有一圈粗線，格子之間仍保留細線。粗線應套在哪裡？","options":["所有內框線","棋盤外框線","整張紙的頁面框線","只套棋盤最上面一條線"],"answer":[1],"why":"外框線在棋盤四周，不必改格子裡面的細線，也不必加在整張紙上。"},{"type":"single","skill":"儲存格網底","prompt":"想把機會格的底色改成黃色，但不改文字顏色或線條，最適合用什麼？","options":["黃色的文字醒目提示","黃色字型","黃色網底","黃色框線"],"answer":[2],"why":"網底填的是儲存格背景，能保留原來的字體與框線。"},{"type":"single","skill":"插入線上圖片","prompt":"棋盤上有一格要放一張可以合法使用的車站圖。位置和大小由你控制，哪一個做法合適？","options":["先選目標儲存格，再插入線上圖片並調整大小","把整頁換成車站照片的背景","在目標格貼上網址就當成圖片","在目標格輸入車站名稱，再套網底"],"answer":[0],"why":"把游標放在指定的儲存格，再使用插入圖片的功能，才能把圖放進指定位置。"},{"type":"multi","skill":"圖片授權","prompt":"桌遊會放在學校網站。你找到一張標示「可重用，但必須標姓名與來源」的車站照片。公開前要做哪些事？請選 2 項。","options":["只存成螢幕截圖，就可以不寫來源","確認標示來自原圖頁，而且授權允許這次使用","網路搜得到就可以上傳，不必再查","在作品中標註作者與來源"],"answer":[1,3],"why":"網路上找得到不代表可以重用；使用前確認授權，並按照原作者要求署名及標示來源。"},{"type":"multi","skill":"桌遊可讀性","prompt":"試玩時，大家常看不清楚哪些是「機會」、哪些是「命運」。若要讓彩色和黑白列印都好辨認，哪些改法適合？請選 2 項。","options":["把兩種格子都改成一樣亮的字體","在格子上加上類別文字或不同符號","每種格子都只靠兩個相近的底色區分","檢查文字和底色夠不夠清楚"],"answer":[1,3],"why":"文字或符號在黑白印出時也能區分類別；足夠的對比讓棋盤更好讀。"},{"type":"order","skill":"棋盤製作流程","prompt":"小隊要做一張棋盤，中央不能有小格子的分隔線，試玩的同學也要看得到完整的玩法。把工作排成最合理的順序。","options":["在規則區輸入玩法","請同學照印出的棋盤試玩","插入尚未合併的棋盤表格","選取中央四個相鄰格子並合併"],"answer":[2,3,0,1],"why":"依指定的製作順序，先有表格，才能合併中央格，再填寫規則與試玩。"}]}</script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id), TYPES=['single','multi','order'];
+function add(parent,tag,value,klass){const x=document.createElement(tag);if(value!=null)x.textContent=value;if(klass)x.className=klass;parent.append(x);return x}
+function btn(p,t,cb){const b=add(p,'button',t);b.type='button';b.addEventListener('click',cb);return b}
+function valid(d){return Number.isInteger(d?.chapter)&&typeof d.title==='string'&&['plum','amber','ocean'].includes(d.theme)&&Array.isArray(d.questions)&&d.questions.length===10&&d.questions.every(q=>typeof q.prompt==='string'&&TYPES.includes(q.type)&&Array.isArray(q.options)&&q.options.length>=2&&q.options.every(x=>typeof x==='string')&&Array.isArray(q.answer)&&q.answer.length>0&&new Set(q.answer).size===q.answer.length&&q.answer.every(i=>Number.isInteger(i)&&i>=0&&i<q.options.length)&&((q.type!=='single'||q.answer.length===1)&&(q.type!=='order'||q.answer.length===q.options.length))&&typeof q.why==='string'&&typeof q.skill==='string')}
+function letter(i){return String.fromCharCode(65+i)}
+function graphic(k){
+const images={
+grid:'<path d="M28 18h184v108H28zm0 34h184m-184 37h184M90 18v108m61-108v108"/>',
+board:'<rect x="26" y="24" width="188" height="106" rx="7"/><path d="M53 46h82M53 65h117m-117 19h93m-93 19h53"/><rect x="167" y="82" width="26" height="25" rx="4"/>',
+wrap:'<path d="M32 29h162M32 48h79m-79 20h73m-73 20h77m-77 20h170m-170 20h132"/><rect x="132" y="46" width="49" height="43" rx="6"/>'
+};
+if(!Object.hasOwn(images,k))return;
+const f=add(el('picture'),'figure');f.setAttribute('aria-hidden','true');f.innerHTML='<svg viewBox="0 0 240 145" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">'+images[k]+'</svg>';
+}
+let data;try{data=JSON.parse(el('quizData').textContent);if(!valid(data))throw Error()}catch{el('error').hidden=false;}
+if(data&&valid(data))launch(data);
+function launch(d){
+ const qs=d.questions,total=qs.length;
+ let ans,marks,cur,view;const nav=el('qnav'),intro=el('intro'),exam=el('exam'),result=el('result'),action=el('action');
+ document.documentElement.dataset.theme=d.theme;document.title=d.title;el('title').textContent=d.title;
+ el('meta').textContent='第 '+d.chapter+' 章｜'+total+' 題・每題 10 分';
+ function reset(){ans=qs.map(()=>[]);marks=qs.map(()=>null);cur=0;view='intro';intro.hidden=false;exam.hidden=true;result.hidden=true;el('introTitle').focus()}
+ const fills=i=>qs[i].type==='order'?ans[i].length===qs[i].options.length:ans[i].length>0;
+ const frontier=()=>{const n=marks.indexOf(null);return n<0?total:n};
+ const stars=()=>marks.filter(x=>x===true).length;
+ const names=(q,ids)=>ids.map(j=>letter(j)+' '+q.options[j]).join(q.type==='order'?' → ':'、');
+ function refresh(){
+  const n=frontier();el('progressText').replaceChildren();add(el('progressText'),'span','已確認 '+n+' / '+total+' 題');add(el('progressText'),'span','★ 星星 '+stars(),'star-count');el('meter').value=n;
+  for(let i=0;i<total;i++){const b=nav.children[i],mark=marks[i];b.replaceChildren();add(b,'span',String(i+1));if(mark!==null)add(b,'span',mark?'★':'✓','q-mark').setAttribute('aria-hidden','true');b.className=mark===true?'won':mark===false?'done':'';b.disabled=i>n;b.setAttribute('aria-label','第 '+(i+1)+' 題，'+(mark===true?'答對':mark===false?'已確認':i===n?'可作答':'尚未開放'));if(i===cur)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current')}
+ }
+ function orderUI(o,q,i){
+  const a=ans[i],pool=add(o,'div',null,'order-pool'),list=add(o,'ol',null,'order-list');
+  function redraw(focus){
+   pool.replaceChildren();list.replaceChildren();
+   q.options.forEach((v,j)=>{const b=btn(pool,letter(j)+'　'+v,()=>{if(marks[i]!==null)return;a.push(j);redraw(a.length-1)});b.disabled=a.includes(j)});
+   a.forEach((j,at)=>{const li=add(list,'li',letter(j)+'　'+q.options[j]),tools=add(li,'div',null,'order-tools');
+    function move(dx){if(marks[i]!==null)return;const at2=at+dx;if(at2<0||at2>=a.length)return;[a[at],a[at2]]=[a[at2],a[at]];redraw(at2)}
+    const up=btn(tools,'上移',()=>move(-1));up.disabled=at===0;up.setAttribute('aria-label','第 '+(at+1)+' 個上移');
+    const down=btn(tools,'下移',()=>move(1));down.disabled=at===a.length-1;down.setAttribute('aria-label','第 '+(at+1)+' 個下移');
+    const rem=btn(tools,'移除',()=>{if(marks[i]!==null)return;a.splice(at,1);redraw(Math.min(at,a.length-1));if(!a.length)pool.querySelector('button:not(:disabled)')?.focus()});rem.setAttribute('aria-label','移除第 '+(at+1)+' 個');
+    if(focus===at)rem.focus();
+   });
+  }redraw();
+ }
+ function show(i,focus='prompt'){
+  if(view!=='exam'||i<0||i>=total||i>frontier())return;
+  cur=i;const q=qs[i],a=ans[i],mark=marks[i],locked=mark!==null,out=el('options'),f=el('feedback');
+  out.replaceChildren();f.replaceChildren();el('picture').replaceChildren();el('status').textContent='';
+  el('kind').textContent='第 '+(i+1)+' 題 · '+({single:'單選（選 1 個）',multi:'複選（可以選一個以上）',order:'排序（點選後可用上移、下移調整）'}[q.type]);
+  el('prompt').textContent=q.prompt;if(q.diagram)graphic(q.diagram);
+  if(q.type==='order'){if(locked)add(out,'p','你的排序：'+names(q,a),'order-summary');else orderUI(out,q,i);}
+  else q.options.forEach((value,j)=>{
+   const l=add(out,'label',null,'choice'+(locked?' locked':'')),inp=add(l,'input');inp.type=q.type==='single'?'radio':'checkbox';inp.name='choice';inp.checked=a.includes(j);inp.disabled=locked;add(l,'span',letter(j)+'　'+value);
+   inp.addEventListener('change',()=>{if(marks[i]!==null)return;if(q.type==='single')ans[i]=[j];else{const k=a.indexOf(j);if(inp.checked&&k<0)a.push(j);else if(!inp.checked&&k>=0)a.splice(k,1)}});
+  });
+  f.hidden=!locked;f.className='feedback'+(mark===true?' won':'');
+  if(locked){add(f,'h3',mark?'★ 答對了！獲得 1 顆星':'先記下這個技巧，下題再試！');add(f,'p','正確答案：'+names(q,q.answer));add(f,'p',q.why);if(q.skill)add(f,'p','複習重點：'+q.skill,'micro');}
+  action.textContent=locked?(i===total-1?'看結果 ▸':'下一題 ▸'):'確認答案';
+  el('prev').disabled=i===0;refresh();
+  if(focus==='feedback'){f.tabIndex=-1;f.focus()}else if(focus==='prompt')el('prompt').focus();
+ }
+ function correct(q,given){const x=q.type==='order'?given:[...given].sort((a,b)=>a-b),y=q.type==='order'?q.answer:[...q.answer].sort((a,b)=>a-b);return x.length===y.length&&x.every((v,i)=>v===y[i])}
+ function finish(){
+  if(frontier()!==total)return;view='result';exam.hidden=true;result.hidden=false;
+  const n=stars(),score=n*10;let badge,word;
+  if(score===100){badge='🏅 完美編輯家';word='十題全對！下次做 Word 文件時，挑一項技巧實際試試看。';}
+  else if(score>=90){badge='🏅 金星編輯家';word='幾乎全對！把剛才那個容易混淆的步驟再做一次，會更熟。';}
+  else if(score>=70){badge='🌟 實力編輯員';word='你的基本功已經很不錯。挑一兩個剛才練到的技巧，在 Word 試做一次。';}
+  else{badge='🌱 練習進步獎';word='每個技巧都是練出來的。先挑一道印象最深的解析，照著操作一遍，就多會了一招。';}
+  el('badge').textContent=badge;el('score').textContent=score+' / 100';el('scoreDetail').textContent='答對 '+n+' 題，共 '+total+' 題 · ★ '+n+' 顆星';el('encourage').textContent=word;el('resultTitle').focus();
+ }
+ for(let i=0;i<total;i++)btn(nav,String(i+1),()=>show(i));
+ el('start').addEventListener('click',()=>{if(view!=='intro')return;view='exam';intro.hidden=true;exam.hidden=false;show(0)});
+ let transitionGuard=0;
+ action.addEventListener('click',e=>{
+  if(view!=='exam'||e.detail>1||Date.now()<transitionGuard)return;
+  if(marks[cur]===null){
+   if(!fills(cur)){el('status').textContent=qs[cur].type==='order'?'請先把所有選項排好。':'請先選擇答案。';return}
+   marks[cur]=correct(qs[cur],ans[cur]);transitionGuard=Date.now()+220;show(cur,'feedback');return;
+  }
+  if(cur===total-1)finish();else show(cur+1)
+ });
+ action.addEventListener('keydown',e=>{if(e.repeat&&(e.key==='Enter'||e.key===' '))e.preventDefault()});
+ el('prev').addEventListener('click',()=>show(cur-1));
+ el('restart').addEventListener('click',()=>{if(view==='result'&&window.confirm('重新挑戰會清除這一輪答案與星星。確定重新開始？')){transitionGuard=0;reset()}});
+ reset();
+}
+</script>
+</body>
+</html>

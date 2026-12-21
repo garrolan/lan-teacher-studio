@@ -280,6 +280,7 @@ window.STUDIO_ITEMS = [
     description: "南和國小四年級資訊課第一次定期評量，透過20題是非與選擇題，複習 Word 文字編輯、圖片、版面與文字方塊；答題立即解析，完成後可查看分數、回顧錯題並列印結果。",
     category: "game",
     href: "games/word-master-unit1-2.html",
+    gamesOnly: true,
     tag: "四年級資訊",
     icon: "file-text"
   },
@@ -288,6 +289,7 @@ window.STUDIO_ITEMS = [
     description: "練習判斷表格欄列、圖片效果及安全上網。10 題，每題立即解析，答對得星星。",
     category: "game",
     href: "games/word-master-unit3.html",
+    gamesOnly: true,
     tag: "四年級資訊",
     icon: "file-text"
   },
@@ -296,6 +298,7 @@ window.STUDIO_ITEMS = [
     description: "練習判斷棋盤格式、儲存格合併、框線網底及圖片授權。10 題，每題立即解析，答對得星星。",
     category: "game",
     href: "games/word-master-unit4.html",
+    gamesOnly: true,
     tag: "四年級資訊",
     icon: "file-text"
   },
@@ -304,6 +307,7 @@ window.STUDIO_ITEMS = [
     description: "練習辨認段落、行距、縮排與文繞圖。10 題，每題立即解析，答對得星星。",
     category: "game",
     href: "games/word-master-unit5.html",
+    gamesOnly: true,
     tag: "四年級資訊",
     icon: "file-text"
   },

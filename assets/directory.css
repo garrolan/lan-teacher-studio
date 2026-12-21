@@ -568,3 +568,17 @@ h3 {
     padding: 1.25rem;
   }
 }
+
+.word-quiz-quick {
+  width: min(100% - 2rem, 1080px);
+  margin: 1.3rem auto;
+  padding: 1.15rem;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.word-quiz-quick h2 { color: var(--ink); font-size: clamp(1.12rem, 3vw, 1.4rem); margin: 0 0 .68rem; }
+.word-quiz-quick ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: .55rem; margin: 0; padding: 0; list-style: none; }
+.word-quiz-quick a { display: block; min-height: 48px; padding: .64rem .8rem; border: 1px solid var(--line); border-radius: 11px; background: var(--blue-soft); color: var(--blue); text-decoration: none; font-weight: 700; overflow-wrap: anywhere; }
+.word-quiz-quick a:hover { text-decoration: underline; }
+.word-quiz-quick a span { display: block; margin-bottom: .13rem; color: var(--muted); font-size: .85rem; }

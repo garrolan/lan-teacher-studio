@@ -1,5 +1,14 @@
 window.STUDIO_ITEMS = [
   {
+    title: "即時投票箱｜QR Code 投票與開票",
+    description: "免登入建立投票房間，自訂選項及每人票數，手機掃碼作答，投影即時統計並可截止公布、下載 CSV。",
+    category: "tool",
+    href: "https://lan-live-vote.garrolan.chatgpt.site/",
+    tag: "教師晨會・課堂互動",
+    icon: "vote",
+    featured: true
+  },
+  {
     title: "WORD小達人-單元一、單元二",
     description: "南和國小四年級資訊課第一次定期評量，透過20題是非與選擇題，複習 Word 文字編輯、圖片、版面與文字方塊；答題立即解析，完成後可查看分數、回顧錯題並列印結果。",
     category: "game",
